@@ -1,0 +1,1763 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b0e14">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="킬팀 운드표">
+<title>KILL TEAM // 올인원 택티컬 운드표 & 전투 시뮬레이터</title>
+<script>
+  // 크롬 홈 화면 추가(웹 앱 인식)를 위한 동적 Manifest 및 SVG 아이콘 등록
+  (function setupWebAppManifest() {
+    try {
+      const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#0b0e14"/><rect x="14" y="14" width="164" height="164" rx="30" fill="none" stroke="#f59e0b" stroke-width="6"/><text x="96" y="116" font-size="76" font-weight="900" fill="#f59e0b" text-anchor="middle" font-family="sans-serif">KT</text></svg>`;
+      const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+
+      const appleIcon = document.createElement('link');
+      appleIcon.rel = 'apple-touch-icon';
+      appleIcon.href = iconUrl;
+      document.head.appendChild(appleIcon);
+
+      if (window.location.protocol !== 'file:') {
+        const manifest = {
+          name: '킬팀 택티컬 운드표',
+          short_name: '킬팀 운드표',
+          start_url: window.location.href,
+          display: 'standalone',
+          background_color: '#0b0e14',
+          theme_color: '#0b0e14',
+          icons: [{ src: iconUrl, sizes: '192x192', type: 'image/svg+xml' }]
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = URL.createObjectURL(blob);
+        document.head.appendChild(link);
+      }
+    } catch (e) {}
+  })();
+</script>
+<style>
+  /* =========================================================================
+     다크 택티컬 HUD 디자인 시스템 (순수 CSS - 외부 의존성 0)
+     ========================================================================= */
+  :root {
+    --bg: #0b0e14;
+    --card: #151a24;
+    --deep: #0e121b;
+    --border: #263042;
+    --border-light: #364359;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --dim: #64748b;
+    --orange: #f59e0b;
+    --orange-bg: rgba(245, 158, 11, 0.16);
+    --red: #ef4444;
+    --red-bg: rgba(239, 68, 68, 0.16);
+    --emerald: #10b981;
+    --emerald-bg: rgba(16, 185, 129, 0.16);
+    --cyan: #06b6d4;
+    --cyan-bg: rgba(6, 182, 212, 0.16);
+    --purple: #a855f7;
+    --radius: 14px;
+    --radius-sm: 10px;
+  }
+
+  * {
+    box-sizing: border-box;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+    overflow-x: hidden;
+    background-color: var(--bg);
+    background-image:
+      radial-gradient(circle at 50% 0%, rgba(245, 158, 11, 0.08) 0%, transparent 45%),
+      linear-gradient(rgba(38, 48, 66, 0.15) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(38, 48, 66, 0.15) 1px, transparent 1px);
+    background-size: 100% 100%, 24px 24px, 24px 24px;
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", Roboto, sans-serif;
+    font-size: 14px;
+    line-height: 1.4;
+    user-select: none;
+    overscroll-behavior-y: none;
+  }
+
+  .mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hidden { display: none !important; }
+  .flex { display: flex; }
+  .flex-col { display: flex; flex-direction: column; }
+  .items-center { align-items: center; }
+  .justify-between { justify-content: space-between; }
+  .justify-center { justify-content: center; }
+  .gap-1 { gap: 4px; }
+  .gap-2 { gap: 8px; }
+  .gap-3 { gap: 12px; }
+  .w-full { width: 100%; }
+  .flex-1 { flex: 1; min-width: 0; }
+  .shrink-0 { flex-shrink: 0; }
+  .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .text-center { text-align: center; }
+  .text-right { text-align: right; }
+
+  .container {
+    width: 100%;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 0 12px;
+  }
+
+  /* 버튼 공통 */
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    border: none;
+    outline: none;
+    transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+  }
+  button:active:not(:disabled) { transform: scale(0.96); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .btn {
+    min-height: 44px;
+    padding: 8px 14px;
+    border-radius: var(--radius-sm);
+    font-weight: 700;
+    font-size: 13px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+  }
+  .btn-sm { min-height: 36px; padding: 6px 10px; font-size: 12px; }
+  .btn-xs { min-height: 30px; padding: 4px 8px; font-size: 11px; border-radius: 8px; }
+  .btn-orange { background: var(--orange); color: #090d14; border-color: rgba(255,255,255,0.25); font-weight: 800; }
+  .btn-emerald { background: var(--emerald); color: #06130e; border-color: rgba(255,255,255,0.25); font-weight: 800; }
+  .btn-cyan { background: var(--cyan); color: #041317; border-color: rgba(255,255,255,0.25); font-weight: 800; }
+  .btn-red { background: var(--red); color: #fff; border-color: rgba(255,255,255,0.2); font-weight: 800; }
+  .btn-ghost-orange { background: var(--orange-bg); color: var(--orange); border-color: rgba(245, 158, 11, 0.5); }
+  .btn-ghost-cyan { background: var(--cyan-bg); color: var(--cyan); border-color: rgba(6, 182, 212, 0.5); }
+  .btn-ghost-emerald { background: var(--emerald-bg); color: var(--emerald); border-color: rgba(16, 185, 129, 0.5); }
+  .btn-ghost-red { background: var(--red-bg); color: #fca5a5; border-color: rgba(239, 68, 68, 0.5); }
+
+  /* 헤더 */
+  .sticky-header {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: rgba(11, 14, 20, 0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+    padding: 10px 0;
+  }
+
+  .brand-bar {
+    width: 6px;
+    height: 32px;
+    border-radius: 3px;
+    background: var(--orange);
+    box-shadow: 0 0 10px rgba(245, 158, 11, 0.7);
+  }
+
+  .seg-control {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    background: #070a0f;
+    padding: 4px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+  }
+  .seg-btn {
+    min-height: 40px;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--muted);
+    font-weight: 700;
+    font-size: 12px;
+    border: 1px solid transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .seg-btn.active-cyan { background: rgba(6, 182, 212, 0.18); color: var(--cyan); border-color: rgba(6, 182, 212, 0.55); }
+  .seg-btn.active-orange { background: rgba(245, 158, 11, 0.18); color: var(--orange); border-color: rgba(245, 158, 11, 0.55); }
+
+  /* 배지 */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-size: 10px;
+    font-weight: 700;
+    border: 1px solid var(--border);
+    background: var(--deep);
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .badge-orange { background: var(--orange-bg); color: var(--orange); border-color: rgba(245,158,11,0.45); }
+  .badge-red { background: var(--red); color: #fff; border-color: var(--red); }
+  .badge-soft-red { background: var(--red-bg); color: #fca5a5; border-color: rgba(239,68,68,0.45); }
+  .badge-emerald { background: var(--emerald-bg); color: var(--emerald); border-color: rgba(16,185,129,0.45); }
+  .badge-cyan { background: var(--cyan-bg); color: var(--cyan); border-color: rgba(6,182,212,0.45); }
+  .badge-purple { background: rgba(168,85,247,0.18); color: #d8b4fe; border-color: rgba(168,85,247,0.45); }
+
+  /* 카드 */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 13px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    transition: border-color 0.2s ease, opacity 0.2s ease;
+  }
+  .card-selected {
+    background: rgba(245, 158, 11, 0.08);
+    border-color: var(--orange);
+    box-shadow: 0 0 14px rgba(245, 158, 11, 0.16);
+  }
+  .card-injured {
+    background: #1d1218;
+    border-color: var(--red);
+    animation: injuredPulse 2.2s infinite ease-in-out;
+  }
+  .card-dead {
+    background: #0e1218;
+    border-color: #1e293b;
+    opacity: 0.55;
+    filter: grayscale(65%);
+  }
+  .card-expended {
+    background: #101520;
+    border-color: #1f2937;
+    opacity: 0.85;
+  }
+  @keyframes injuredPulse {
+    0%, 100% { border-color: rgba(239, 68, 68, 0.95); box-shadow: 0 0 14px rgba(239, 68, 68, 0.28); }
+    50% { border-color: rgba(239, 68, 68, 0.4); box-shadow: 0 0 4px rgba(239, 68, 68, 0.08); }
+  }
+
+  /* 팩션 카드 */
+  .faction-card {
+    display: flex;
+    width: 100%;
+    text-align: left;
+    padding: 0;
+    overflow: hidden;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+  }
+  .faction-stripe { width: 8px; flex-shrink: 0; }
+  .faction-body { padding: 14px; flex: 1; min-width: 0; }
+  .faction-emblem {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--deep);
+    border: 1px solid var(--border-light);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.65);
+  }
+  .faction-emblem svg { width: 30px; height: 30px; display: block; }
+  .faction-emblem-sm {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: var(--deep);
+    border: 1px solid var(--border);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    vertical-align: middle;
+    margin-right: 4px;
+    flex-shrink: 0;
+  }
+  .faction-emblem-sm svg { width: 15px; height: 15px; display: block; }
+
+  /* HP 바 */
+  .hp-track {
+    width: 100%;
+    height: 10px;
+    background: #070a0f;
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .hp-fill { height: 100%; transition: width 0.2s ease; }
+  .hp-ok { background: linear-gradient(90deg, #10b981, #2dd4bf); }
+  .hp-mid { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+  .hp-low { background: linear-gradient(90deg, #dc2626, #f43f5e); }
+  .hp-dead { background: #334155; }
+
+  /* TP 인디케이터 */
+  .tp-box {
+    width: 22px;
+    height: 22px;
+    border-radius: 5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 800;
+    background: var(--deep);
+    border: 1px solid var(--border);
+    color: var(--dim);
+  }
+  .tp-box.active {
+    background: var(--orange);
+    color: #090d14;
+    border-color: var(--orange);
+    box-shadow: 0 0 8px rgba(245, 158, 11, 0.7);
+  }
+  .tp-box.past { background: #334155; color: #cbd5e1; }
+
+  /* 그리드 유틸 */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+
+  /* 무기 테이블 */
+  .weapon-box {
+    background: var(--deep);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    overflow: hidden;
+  }
+  .weapon-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+  }
+  .weapon-table th {
+    font-size: 9px;
+    color: var(--dim);
+    text-transform: uppercase;
+    padding: 4px 4px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  .weapon-table td {
+    padding: 6px 4px;
+    border-top: 1px solid rgba(38, 48, 66, 0.65);
+    vertical-align: middle;
+  }
+
+  /* 인풋 */
+  input[type="text"], input[type="number"], textarea, select {
+    width: 100%;
+    min-height: 42px;
+    padding: 8px 11px;
+    border-radius: 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    outline: none;
+  }
+  input:focus, textarea:focus, select:focus { border-color: var(--orange); }
+
+  /* 모달 / 바텀 시트 */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgba(0, 0, 0, 0.8);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .modal-backdrop.center { align-items: center; padding: 14px; }
+  .modal-sheet {
+    width: 100%;
+    max-width: 480px;
+    max-height: 92vh;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 22px 22px 0 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.7);
+    animation: sheetUp 0.18s ease-out;
+  }
+  .modal-backdrop.center .modal-sheet { border-radius: 18px; max-height: 88vh; }
+  @keyframes sheetUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .modal-head {
+    padding: 13px 16px;
+    background: var(--deep);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .modal-body {
+    padding: 14px 16px;
+    overflow-y: auto;
+    flex: 1;
+  }
+  .modal-foot {
+    padding: 12px 16px;
+    background: var(--deep);
+    border-top: 1px solid var(--border);
+  }
+
+  /* 주사위 디자인 */
+  .dice-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    padding: 8px 0;
+  }
+  .die {
+    width: 48px;
+    height: 48px;
+    border-radius: 11px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 20px;
+    border: 2px solid var(--border);
+    background: var(--deep);
+    color: var(--text);
+    position: relative;
+    cursor: pointer;
+    transition: transform 0.12s ease, box-shadow 0.15s ease;
+  }
+  .die:active { transform: scale(0.9); }
+  .die-crit {
+    background: rgba(245, 158, 11, 0.22);
+    border-color: var(--orange);
+    color: #fde68a;
+    box-shadow: 0 0 12px rgba(245, 158, 11, 0.4);
+  }
+  .die-hit {
+    background: rgba(16, 185, 129, 0.22);
+    border-color: var(--emerald);
+    color: #a7f3d0;
+    box-shadow: 0 0 10px rgba(16, 185, 129, 0.3);
+  }
+  .die-miss {
+    background: #111622;
+    border-color: #334155;
+    color: #64748b;
+  }
+  .die-auto {
+    background: rgba(6, 182, 212, 0.22);
+    border-color: var(--cyan);
+    color: #a5f3fc;
+  }
+  .die-tag {
+    font-size: 8px;
+    font-weight: 800;
+    line-height: 1;
+    margin-top: -2px;
+    letter-spacing: 0.03em;
+  }
+  .die-rerolled::after {
+    content: '↻';
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    width: 16px;
+    height: 16px;
+    border-radius: 999px;
+    background: var(--cyan);
+    color: #041317;
+    font-size: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  @keyframes dieRollAnim {
+    0% { transform: rotate(0deg) scale(0.8); }
+    50% { transform: rotate(12deg) scale(1.08); }
+    100% { transform: rotate(0deg) scale(1); }
+  }
+  .die-anim { animation: dieRollAnim 0.22s ease-out; }
+
+  /* 플로팅 주사위 버튼 */
+  .fab-dice {
+    position: fixed;
+    right: 16px;
+    bottom: 20px;
+    z-index: 45;
+    min-height: 54px;
+    padding: 0 18px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #f59e0b, #ea580c);
+    color: #090d14;
+    font-weight: 900;
+    font-size: 14px;
+    box-shadow: 0 8px 24px rgba(245, 158, 11, 0.45);
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* 하단 고정 바 (로스터 픽창) */
+  .bottom-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 35;
+    background: rgba(11, 14, 20, 0.96);
+    backdrop-filter: blur(10px);
+    border-top: 1px solid var(--border);
+    padding: 10px 0 12px;
+  }
+
+  .chip-scroll {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+  .chip-scroll::-webkit-scrollbar { display: none; }
+
+  /* 특수 규칙 알림 박스 */
+  .rule-alert {
+    background: rgba(245, 158, 11, 0.1);
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 12px;
+  }
+  .rule-alert-cyan {
+    background: rgba(6, 182, 212, 0.1);
+    border: 1px solid rgba(6, 182, 212, 0.45);
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 12px;
+  }
+
+  /* 현장 조건 체크 박스 (거리·시야·통제 범위) */
+  .cond-check-box {
+    background: rgba(245, 158, 11, 0.09);
+    border: 1.5px dashed var(--orange);
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .cond-check-box.danger {
+    background: rgba(239, 68, 68, 0.14);
+    border-color: var(--red);
+  }
+  .cond-check-title {
+    font-size: 11px;
+    font-weight: 900;
+    color: var(--orange);
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  /* 전투 전술 조건 토글 칩 */
+  .tactical-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .t-chip {
+    min-height: 36px;
+    padding: 6px 10px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 700;
+    border: 1px solid var(--border);
+    background: var(--deep);
+    color: var(--muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    line-height: 1.2;
+  }
+  .t-chip.active-cyan {
+    background: var(--cyan-bg);
+    border-color: rgba(6, 182, 212, 0.7);
+    color: #a5f3fc;
+  }
+  .t-chip.active-orange {
+    background: var(--orange-bg);
+    border-color: rgba(245, 158, 11, 0.75);
+    color: #fde68a;
+  }
+  .t-chip.active-purple {
+    background: rgba(168, 85, 247, 0.22);
+    border-color: rgba(168, 85, 247, 0.75);
+    color: #e9d5ff;
+  }
+  .t-chip.faction-ring {
+    box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.45);
+  }
+  .status-chip {
+    min-height: 28px;
+    padding: 3px 8px;
+    border-radius: 8px;
+    font-size: 10px;
+    font-weight: 700;
+    border: 1px solid var(--border);
+    background: var(--deep);
+    color: var(--dim);
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .status-chip.on-cyan { background: var(--cyan-bg); border-color: rgba(6,182,212,0.55); color: var(--cyan); }
+  .status-chip.on-orange { background: var(--orange-bg); border-color: rgba(245,158,11,0.55); color: var(--orange); }
+  .status-chip.on-purple { background: rgba(168,85,247,0.2); border-color: rgba(168,85,247,0.55); color: #d8b4fe; }
+
+  /* 토스트 */
+  #toast-wrap {
+    position: fixed;
+    bottom: 84px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 90;
+    pointer-events: none;
+    width: 92%;
+    max-width: 440px;
+    display: flex;
+    justify-content: center;
+  }
+  .toast {
+    background: rgba(15, 23, 42, 0.96);
+    border: 1px solid var(--orange);
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 700;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
+    text-align: center;
+  }
+
+  /* 스페이싱 유틸 */
+  .space-y-2 > * + * { margin-top: 8px; }
+  .space-y-3 > * + * { margin-top: 12px; }
+  .space-y-4 > * + * { margin-top: 16px; }
+  .mt-1 { margin-top: 4px; }
+  .mt-2 { margin-top: 8px; }
+  .mt-3 { margin-top: 12px; }
+  .mb-2 { margin-bottom: 8px; }
+  .mb-3 { margin-bottom: 12px; }
+
+  /* =========================================================================
+     갤럭시 Z 폴드8 최적화 (접었을 때 커버 스크린 / 폈을 때 메인 대화면)
+     ========================================================================= */
+  .unfolded-only { display: none !important; }
+  .dual-grid { display: none; }
+  .fab-dice { bottom: calc(18px + env(safe-area-inset-bottom)); }
+  .bottom-bar { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+
+  /* 1) 접었을 때: 좁은 커버 스크린 (340px ~ 412px) 한 손 조작 최적화 */
+  @media (max-width: 412px) {
+    .container { padding: 0 9px; }
+    .card { padding: 11px; }
+    .grid-4 { gap: 4px; }
+    .grid-4 .btn-sm { padding: 6px 3px; font-size: 11px; gap: 2px; }
+    .die { width: 44px; height: 44px; font-size: 18px; }
+  }
+
+  /* 2) 폈을 때: 정사각형 대화면 (680px 이상) - 힌지 기준 좌/우 분할 & 2열 그리드 */
+  @media (min-width: 680px) {
+    .unfolded-only { display: inline-flex !important; }
+    .container { max-width: 1120px; padding: 0 20px; }
+
+    /* 1단계 팩션 선택 & 2단계 로스터 픽창: 2열 그리드로 한눈에 파악 */
+    #faction-list,
+    #r-leader-list,
+    #r-pool-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      align-items: start;
+    }
+    #faction-list > * + *,
+    #r-leader-list > * + *,
+    #r-pool-list > * + * {
+      margin-top: 0;
+    }
+
+    /* 3단계 단일 팀 보기 모드: 오퍼레이티브 2열 그리드 */
+    #op-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      align-items: start;
+    }
+    #op-list > * + * { margin-top: 0; }
+
+    /* 3단계 양팀 동시 분할 뷰: 폴드 중앙 힌지 기준으로 좌(내 팀) / 우(상대 팀) 분리 */
+    .dual-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+      align-items: start;
+    }
+    .dual-pane {
+      background: rgba(14, 18, 27, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+    }
+    .dual-pane.pane-my { border-top: 3px solid var(--cyan); }
+    .dual-pane.pane-enemy { border-top: 3px solid var(--orange); }
+
+    /* 모달/시트: 대화면에서는 중앙 팝업으로 쾌적하게 표시 */
+    .modal-backdrop { align-items: center; padding: 20px; }
+    .modal-sheet { max-width: 620px; border-radius: 18px; max-height: 88vh; }
+    .fab-dice { right: 24px; bottom: 24px; }
+  }
+
+  /* =========================================================================
+     좌측 슬라이드 메뉴 (Drawer) & 테러 온 데블란 전용 UI
+     ========================================================================= */
+  .drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    background: rgba(0, 0, 0, 0.72);
+    backdrop-filter: blur(3px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease;
+  }
+  .drawer-backdrop.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .left-drawer {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 288px;
+    max-width: 84vw;
+    z-index: 82;
+    background: #0d111a;
+    border-right: 1px solid var(--border-light);
+    box-shadow: 12px 0 36px rgba(0, 0, 0, 0.75);
+    transform: translateX(-105%);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    display: flex;
+    flex-direction: column;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .left-drawer.open {
+    transform: translateX(0);
+  }
+  .drawer-item {
+    width: 100%;
+    text-align: left;
+    padding: 13px 14px;
+    border-radius: 12px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 11px;
+  }
+  .drawer-item.active-kt {
+    background: rgba(6, 182, 212, 0.14);
+    border-color: rgba(6, 182, 212, 0.65);
+  }
+  .drawer-item.active-devlan {
+    background: rgba(239, 68, 68, 0.16);
+    border-color: rgba(239, 68, 68, 0.7);
+  }
+  .menu-trigger-btn {
+    min-width: 40px;
+    min-height: 40px;
+    padding: 0;
+    border-radius: 10px;
+    background: var(--card);
+    border: 1px solid var(--border-light);
+    color: var(--text);
+    font-size: 18px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .devlan-card-face {
+    background: linear-gradient(155deg, #1b1218 0%, #0d111a 100%);
+    border: 2px solid var(--red);
+    border-radius: 16px;
+    padding: 16px;
+    box-shadow: 0 0 24px rgba(239, 68, 68, 0.25);
+  }
+  .devlan-num-pill {
+    width: 54px;
+    height: 68px;
+    border-radius: 12px;
+    background: #140d12;
+    border: 2px solid var(--orange);
+    color: var(--orange);
+    font-size: 28px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: inset 0 0 14px rgba(245, 158, 11, 0.22);
+  }
+  .discard-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 28px;
+    height: 28px;
+    padding: 0 6px;
+    border-radius: 7px;
+    background: var(--deep);
+    border: 1px solid var(--border);
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--muted);
+  }
+  .discard-chip.rt {
+    border-color: rgba(239, 68, 68, 0.55);
+    color: #fca5a5;
+    background: rgba(239, 68, 68, 0.14);
+  }
+  .mission-card-btn {
+    width: 100%;
+    text-align: left;
+    padding: 12px;
+    border-radius: 13px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+  .mission-card-btn.selected {
+    background: rgba(239, 68, 68, 0.12);
+    border-color: var(--red);
+    box-shadow: 0 0 16px rgba(239, 68, 68, 0.18);
+  }
+  .devlan-map-wrap {
+    background: #0a0e16;
+    border: 1px solid var(--border-light);
+    border-radius: 12px;
+    padding: 8px;
+  }
+  .devlan-map-wrap svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 8px;
+  }
+  .map-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    margin-top: 6px;
+    font-size: 10px;
+    color: var(--muted);
+  }
+  .map-dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 2px;
+    margin-right: 3px;
+    vertical-align: middle;
+  }
+
+  /* =========================================================================
+     v5 신규 개편 UI (간소화 로스터 카드, 3탭 조종 창, 규칙 팝업, 특성 발동 확인)
+     ========================================================================= */
+  .op-card-clickable {
+    cursor: pointer;
+    position: relative;
+  }
+  .op-card-clickable:hover {
+    border-color: var(--border-light);
+  }
+  .op-card-clickable:active {
+    transform: scale(0.992);
+  }
+  .rule-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 3px 8px;
+    border-radius: 7px;
+    font-size: 10px;
+    font-weight: 700;
+    border: 1px solid var(--border-light);
+    background: var(--deep);
+    color: #cbd5e1;
+    cursor: pointer;
+    white-space: nowrap;
+    line-height: 1.25;
+  }
+  .rule-pill:hover {
+    border-color: var(--orange);
+    color: #fff;
+  }
+  .rule-pill-orange { background: var(--orange-bg); color: #fde68a; border-color: rgba(245,158,11,0.55); }
+  .rule-pill-cyan { background: var(--cyan-bg); color: #a5f3fc; border-color: rgba(6,182,212,0.55); }
+  .rule-pill-emerald { background: var(--emerald-bg); color: #6ee7b7; border-color: rgba(16,185,129,0.55); }
+  .rule-pill-red { background: var(--red-bg); color: #fca5a5; border-color: rgba(239,68,68,0.55); }
+  .rule-pill-purple { background: rgba(168,85,247,0.2); color: #e9d5ff; border-color: rgba(168,85,247,0.55); }
+
+  .ap-pip-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .ap-pip {
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+    background: var(--cyan);
+    box-shadow: 0 0 6px rgba(6,182,212,0.65);
+    display: inline-block;
+  }
+  .ap-pip.spent {
+    background: #1e293b;
+    border: 1px solid #334155;
+    box-shadow: none;
+  }
+
+  .ctrl-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+    background: #070a0f;
+    padding: 4px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+  }
+  .ctrl-tab {
+    min-height: 38px;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 800;
+    border: 1px solid transparent;
+    padding: 4px 6px;
+  }
+  .ctrl-tab.active {
+    background: rgba(245,158,11,0.2);
+    color: #fde68a;
+    border-color: rgba(245,158,11,0.65);
+  }
+
+  .action-card {
+    background: var(--deep);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .action-card.used {
+    border-color: rgba(16,185,129,0.55);
+    background: rgba(16,185,129,0.08);
+  }
+  .action-card.blocked {
+    opacity: 0.55;
+    border-style: dashed;
+    border-color: rgba(239,68,68,0.55);
+  }
+
+  .ability-confirm-card {
+    background: var(--deep);
+    border: 1.5px solid rgba(245,158,11,0.6);
+    border-radius: 13px;
+    padding: 12px;
+  }
+  .ability-restriction {
+    background: rgba(239,68,68,0.12);
+    border: 1px dashed rgba(239,68,68,0.55);
+    border-radius: 9px;
+    padding: 8px 10px;
+    font-size: 11px;
+    color: #fecaca;
+    line-height: 1.45;
+  }
+  .draw-lock-banner {
+    background: rgba(16,185,129,0.14);
+    border: 1px solid rgba(16,185,129,0.55);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 11px;
+    color: #a7f3d0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .card-tap-hint {
+    font-size: 10px;
+    color: var(--dim);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 6px;
+    padding-top: 5px;
+    border-top: 1px dashed rgba(54,67,89,0.55);
+  }
+</style>
+</head>
+<body>
+
+
+<!-- ========================================================================= -->
+<!-- 1단계: 킬팀 선택창 (view-factions)                                        -->
+<!-- ========================================================================= -->
+<div id="view-factions" class="hidden flex-col" style="min-height:100vh;">
+  <header class="sticky-header">
+    <div class="container space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <button class="menu-trigger-btn" onclick="openLeftDrawer()" aria-label="모드 메뉴">☰</button>
+          <div class="brand-bar"></div>
+          <div>
+            <div class="mono" style="font-size:10px;color:var(--orange);font-weight:800;letter-spacing:0.08em;">STEP 1 // FACTION SELECT</div>
+            <div style="font-size:16px;font-weight:900;color:#fff;">킬팀 선택창</div>
+          </div>
+        </div>
+        <button class="btn btn-xs btn-ghost-orange" onclick="openSaveSlotsModal()">💾 저장 슬롯</button>
+      </div>
+
+      <div class="seg-control">
+        <button id="f-target-my" class="seg-btn active-cyan" onclick="setPickerTarget('my')">🛡️ 내 킬팀 편성</button>
+        <button id="f-target-enemy" class="seg-btn" onclick="setPickerTarget('enemy')">⚔️ 상대 킬팀 / NPO 편성</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container space-y-3" style="padding-top:14px;padding-bottom:84px;">
+    <button id="btn-resume-game" class="hidden card w-full text-left" style="border-color:var(--emerald);background:rgba(16,185,129,0.1);" onclick="goToView('tracker')">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <div style="font-weight:900;font-size:13px;color:var(--emerald);">⚡ 진행 중인 운드표로 바로 돌아가기</div>
+          <div id="resume-desc" class="mono" style="font-size:11px;color:#cbd5e1;margin-top:2px;"></div>
+        </div>
+        <span style="color:var(--emerald);font-weight:900;">→</span>
+      </div>
+    </button>
+
+    <div id="faction-list" class="space-y-3"></div>
+  </main>
+
+  <button class="fab-dice" onclick="openDiceTray('free')">🎲 주사위</button>
+</div>
+
+<!-- ========================================================================= -->
+<!-- 2단계: 로스터 픽창 (view-roster)                                          -->
+<!-- ========================================================================= -->
+<div id="view-roster" class="hidden flex-col" style="min-height:100vh;">
+  <header class="sticky-header">
+    <div class="container space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 flex-1" style="min-width:0;">
+          <button class="btn btn-sm" style="min-width:38px;padding:0;" onclick="goToView('factions')" aria-label="뒤로">←</button>
+          <div class="flex-1" style="min-width:0;">
+            <div class="flex items-center gap-2">
+              <span id="r-target-badge" class="badge badge-cyan">내 킬팀</span>
+              <span id="r-count-badge" class="badge mono">0/0</span>
+            </div>
+            <div id="r-faction-name" style="font-weight:900;font-size:15px;color:#fff;margin-top:2px;" class="truncate"></div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button class="btn btn-xs btn-ghost-orange" onclick="applyRecommended()">★ 추천 조합</button>
+          <button class="btn btn-xs" onclick="resetDraft()">초기화</button>
+        </div>
+      </div>
+      <div id="r-rule-text" style="font-size:11px;color:var(--muted);"></div>
+    </div>
+  </header>
+
+  <main class="container space-y-4" style="padding-top:14px;padding-bottom:130px;">
+    <section id="r-leader-sec" class="space-y-2">
+      <div class="flex items-center justify-between">
+        <span style="font-size:12px;font-weight:800;color:var(--orange);">★ 리더 선택</span>
+        <span id="r-leader-hint" class="mono" style="font-size:10px;color:var(--muted);"></span>
+      </div>
+      <div id="r-leader-list" class="space-y-2"></div>
+    </section>
+
+    <section class="space-y-2">
+      <div class="flex items-center justify-between">
+        <span style="font-size:12px;font-weight:800;color:var(--cyan);">👥 오퍼레이티브 풀</span>
+        <span class="mono" style="font-size:10px;color:var(--muted);">중복 모델은 +/- 수량 조절</span>
+      </div>
+      <div id="r-pool-list" class="space-y-2"></div>
+    </section>
+  </main>
+
+  <div class="bottom-bar">
+    <div class="container space-y-2">
+      <div id="r-summary-chips" class="chip-scroll"></div>
+      <button id="btn-deploy" class="btn btn-orange w-full" style="min-height:48px;font-size:14px;" onclick="deployRoster()">전장 투입 →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- 3단계: 택티컬 운드표 (view-tracker)                                       -->
+<!-- ========================================================================= -->
+<div id="view-tracker" class="hidden flex-col" style="min-height:100vh;">
+  <header class="sticky-header">
+    <div class="container space-y-2">
+      <!-- 1행: 좌측 모드 메뉴 + TP + 선공 + 다음 라운드 + 설정 -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <button class="menu-trigger-btn" onclick="openLeftDrawer()" aria-label="모드 메뉴">☰</button>
+          <div class="brand-bar"></div>
+          <div>
+            <div id="hud-mode-sub" class="mono" style="font-size:9px;color:var(--cyan);font-weight:800;letter-spacing:0.08em;">KILL TEAM // KT24</div>
+            <div class="flex items-center gap-1 mt-1">
+              <span class="mono" style="font-size:10px;color:var(--muted);font-weight:700;">TP</span>
+              <div id="hud-tp" class="flex gap-1 mono"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1">
+          <button id="btn-fold-layout" class="btn btn-sm btn-ghost-orange unfolded-only" onclick="toggleFoldView()" title="폴드 대화면 레이아웃 전환">◫ 양팀 분할</button>
+          <button class="btn btn-sm btn-ghost-cyan" onclick="openDiceTray('init')" title="선공 굴림">🎲 선공</button>
+          <button class="btn btn-sm btn-orange" onclick="handleNextRound()">다음 라운드 »</button>
+          <button class="btn btn-sm" style="min-width:40px;padding:0;" onclick="openMenuModal()" aria-label="매치 설정">⚙️</button>
+        </div>
+      </div>
+
+      <!-- 테러 온 데블란 모드 전용 상단 바 (카드 뽑기 / 미션 상태) -->
+      <div id="hud-devlan-bar" class="hidden"></div>
+
+      <!-- 단일 팀 모드 HUD (접었을 때 또는 폈을 때 2열 집중 모드) -->
+      <div id="hud-single-controls" class="space-y-2">
+        <!-- 2행: 내 킬팀 / 상대 킬팀(NPO) 전환 -->
+        <div class="seg-control">
+          <button id="tab-my" class="seg-btn" onclick="switchTeam('my')">
+            <span>🛡️ 내 킬팀</span>
+            <span id="cnt-my" class="badge mono">0/0</span>
+          </button>
+          <button id="tab-enemy" class="seg-btn" onclick="switchTeam('enemy')">
+            <span id="tab-enemy-label">⚔️ 상대 킬팀</span>
+            <span id="cnt-enemy" class="badge mono">0/0</span>
+          </button>
+        </div>
+
+        <!-- 3행: CP / VP -->
+        <div class="grid-2">
+          <div class="flex items-center justify-between" style="background:var(--card);border:1px solid var(--border);border-radius:11px;padding:4px;">
+            <button class="btn btn-sm" style="width:40px;height:40px;padding:0;font-size:18px;" onclick="adjustRes('cp', -1)">-</button>
+            <div class="text-center">
+              <div class="mono" style="font-size:9px;color:var(--orange);font-weight:800;">CP</div>
+              <div id="val-cp" class="mono" style="font-size:19px;font-weight:900;color:#fff;line-height:1.1;">3</div>
+            </div>
+            <button class="btn btn-sm" style="width:40px;height:40px;padding:0;font-size:18px;color:var(--orange);" onclick="adjustRes('cp', 1)">+</button>
+          </div>
+          <div class="flex items-center justify-between" style="background:var(--card);border:1px solid var(--border);border-radius:11px;padding:4px;">
+            <button class="btn btn-sm" style="width:40px;height:40px;padding:0;font-size:18px;" onclick="adjustRes('vp', -1)">-</button>
+            <div class="text-center">
+              <div class="mono" style="font-size:9px;color:var(--cyan);font-weight:800;">VP</div>
+              <div id="val-vp" class="mono" style="font-size:19px;font-weight:900;color:#fff;line-height:1.1;">0</div>
+            </div>
+            <button class="btn btn-sm" style="width:40px;height:40px;padding:0;font-size:18px;color:var(--cyan);" onclick="adjustRes('vp', 1)">+</button>
+          </div>
+        </div>
+
+        <!-- 4행: 팩션 고유 규칙 배너 -->
+        <div id="hud-faction-banner"></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container space-y-3" style="padding-top:12px;padding-bottom:100px;">
+    <!-- 단일 팀 보기 컨테이너 -->
+    <div id="tracker-single-wrap" class="space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex-1">
+          <div id="hud-team-name" style="font-weight:800;font-size:13px;color:#fff;" class="truncate"></div>
+          <div style="font-size:10px;color:var(--muted);">요원 카드를 터치해 이동·AP·공격·엄폐 조종 · 배지 터치로 규칙 설명 확인</div>
+        </div>
+        <button class="btn btn-xs btn-ghost-cyan" onclick="openOpModal()">+ 모델</button>
+      </div>
+
+      <div id="op-list" class="space-y-3"></div>
+
+      <div id="empty-box" class="hidden card text-center" style="padding:36px 16px;border-style:dashed;">
+        <div style="font-size:28px;">🛡️</div>
+        <div style="font-weight:800;margin-top:6px;">배치된 오퍼레이티브가 없습니다</div>
+        <div style="font-size:12px;color:var(--muted);margin:6px 0 16px;">킬팀 선택창에서 로스터를 편성하거나 직접 모델을 추가하세요.</div>
+        <div class="flex justify-center gap-2">
+          <button class="btn btn-orange" onclick="goToView('factions')">🎯 킬팀 선택</button>
+          <button class="btn" onclick="openOpModal()">+ 직접 추가</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 폴드8 대화면 전용: 양팀 동시 분할 뷰 (좌: 내 킬팀 | 우: 상대 킬팀/NPO) -->
+    <div id="tracker-dual-wrap" class="hidden dual-grid">
+      <section class="dual-pane pane-my space-y-3">
+        <div id="dual-head-my" class="space-y-2"></div>
+        <div id="dual-list-my" class="space-y-3"></div>
+      </section>
+      <section class="dual-pane pane-enemy space-y-3">
+        <div id="dual-head-enemy" class="space-y-2"></div>
+        <div id="dual-list-enemy" class="space-y-3"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- 하단 플로팅 만능 주사위 트레이 버튼 -->
+  <button class="fab-dice" onclick="openDiceTray('free')">🎲 주사위</button>
+</div>
+
+<!-- ========================================================================= -->
+<!-- 4단계: 테러 온 데블란 전용 허브 (view-devlan)                             -->
+<!-- ========================================================================= -->
+<div id="view-devlan" class="hidden flex-col" style="min-height:100vh;">
+  <header class="sticky-header">
+    <div class="container space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <button class="menu-trigger-btn" onclick="openLeftDrawer()" aria-label="모드 메뉴">☰</button>
+          <div class="brand-bar" style="background:var(--red);box-shadow:0 0 10px rgba(239,68,68,0.7);"></div>
+          <div>
+            <div class="mono" style="font-size:10px;color:#fca5a5;font-weight:800;letter-spacing:0.08em;">JOINT OPS // PVE CAMPAIGN</div>
+            <div style="font-size:16px;font-weight:900;color:#fff;">테러 온 데블란</div>
+          </div>
+        </div>
+        <span class="badge badge-soft-red mono">MISSION 01~09</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container space-y-4" style="padding-top:14px;padding-bottom:96px;">
+    <!-- 1. 내 킬팀 선택 카드 -->
+    <section class="card space-y-2" style="border-color:rgba(6,182,212,0.5);">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <div class="mono" style="font-size:10px;color:var(--cyan);font-weight:800;">STEP 1 // 내 킬팀</div>
+          <div id="dv-my-team-label" style="font-weight:900;font-size:15px;color:#fff;margin-top:2px;">미편성</div>
+        </div>
+        <button class="btn btn-sm btn-ghost-cyan" onclick="pickMyTeamForDevlan()">내 킬팀 선택/변경 →</button>
+      </div>
+      <div style="font-size:11px;color:var(--muted);">솔로/협동 1개 킬팀으로 레드 테러 + 터마건트 + 리퍼 스웜에 맞서 싸웁니다. (시작 CP 2 · 장비 최대 4개)</div>
+    </section>
+
+    <!-- 2. 미션 01~09 선택 -->
+    <section class="space-y-2">
+      <div class="flex items-center justify-between">
+        <span style="font-size:12px;font-weight:800;color:#fca5a5;">STEP 2 // 미션 선택 (01 ~ 09)</span>
+        <span class="mono" style="font-size:10px;color:var(--muted);">01→02→03→04 후 승/패 분기</span>
+      </div>
+      <div id="dv-mission-list" class="space-y-2"></div>
+    </section>
+
+    <!-- 3. 선택된 미션 브리핑 & 초기 배치 가이드 -->
+    <section id="dv-briefing" class="space-y-3"></section>
+  </main>
+
+  <div class="bottom-bar">
+    <div class="container">
+      <button id="btn-start-devlan" class="btn btn-red w-full" style="min-height:48px;font-size:14px;" onclick="startDevlanMission()">🦂 미션 시작 (NPO 자동 배치 & 운드표) →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- 모달: 테러 온 데블란 카드 덱 & 미션 진행 도우미                           -->
+<!-- ========================================================================= -->
+<div id="modal-devlan-deck" class="modal-backdrop hidden" style="z-index:72;">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <div class="flex-1">
+        <div class="mono" style="font-size:10px;color:#fca5a5;font-weight:800;">TERROR ON DEVLAN // NPO DECK</div>
+        <div id="dvd-title" style="font-weight:900;font-size:15px;color:#fff;" class="truncate">NPO 활성화 카드 덱</div>
+      </div>
+      <button class="btn btn-xs" onclick="closeDevlanDeckModal()">✕</button>
+    </div>
+    <div id="dvd-body" class="modal-body space-y-3"></div>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- 모달: 테러 온 데블란 미션 시작 전 초기 배치 주사위 & 전술 맵              -->
+<!-- ========================================================================= -->
+<div id="modal-devlan-setup" class="modal-backdrop hidden" style="z-index:73;">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <div class="flex-1">
+        <div class="mono" style="font-size:10px;color:var(--orange);font-weight:800;">MISSION SETUP // DICE & MAP</div>
+        <div id="dvs-title" style="font-weight:900;font-size:15px;color:#fff;" class="truncate">미션 초기 배치</div>
+      </div>
+      <button class="btn btn-xs" onclick="closeDevlanSetupModal()">✕</button>
+    </div>
+    <div id="dvs-body" class="modal-body space-y-3"></div>
+    <div class="modal-foot">
+      <button id="dvs-confirm-btn" class="btn btn-emerald w-full" style="min-height:46px;font-size:14px;" onclick="confirmStartDevlanMission()">✅ 배치 완료 · 전투 시작! →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- 모달: 전투 해결기 (사격 & 근접)                                           -->
+<!-- ========================================================================= -->
+<div id="modal-combat" class="modal-backdrop hidden">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <div class="flex-1">
+        <div id="cb-subtitle" class="mono" style="font-size:10px;color:var(--orange);font-weight:800;">COMBAT RESOLVER</div>
+        <div id="cb-title" style="font-weight:900;font-size:15px;color:#fff;" class="truncate">전투 해결기</div>
+      </div>
+      <button class="btn btn-xs" onclick="closeCombatModal()">✕</button>
+    </div>
+    <div id="cb-body" class="modal-body space-y-3"></div>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- 모달: 반응형 트리거 / 피격 처리 (FNP, 메딕 구출, 사망 체크)               -->
+<!-- ========================================================================= -->
+<div id="modal-trigger" class="modal-backdrop center hidden" style="z-index:75;">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <div id="tr-title" style="font-weight:900;font-size:15px;color:var(--orange);">⚡ 특수효과 발동</div>
+      <button class="btn btn-xs" onclick="closeTriggerModal()">✕</button>
+    </div>
+    <div id="tr-body" class="modal-body space-y-3"></div>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- 모달: 만능 주사위 트레이 (자유 굴림 / 선공 / 빠른 판정)                   -->
+<!-- ========================================================================= -->
+<div id="modal-dice" class="modal-backdrop hidden" style="z-index:70;">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <div style="font-weight:900;font-size:15px;color:#fff;">🎲 만능 주사위 트레이</div>
+      <button class="btn btn-xs" onclick="closeDiceTray()">✕</button>
+    </div>
+    <div class="modal-body space-y-3">
+      <div class="grid-3" style="background:#070a0f;padding:4px;border-radius:11px;border:1px solid var(--border);">
+        <button id="dt-tab-free" class="btn btn-xs" onclick="switchDiceTab('free')">자유 굴림</button>
+        <button id="dt-tab-init" class="btn btn-xs" onclick="switchDiceTab('init')">선공(이니셔티브)</button>
+        <button id="dt-tab-check" class="btn btn-xs" onclick="switchDiceTab('check')">빠른 판정</button>
+      </div>
+      <div id="dt-content" class="space-y-3"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- 모달: 무장 변경 바텀 시트                                                 -->
+<!-- ========================================================================= -->
+<div id="modal-loadout" class="modal-backdrop hidden" style="z-index:65;">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <div class="flex-1">
+        <div class="mono" style="font-size:10px;color:var(--orange);font-weight:800;">WEAPON LOADOUT</div>
+        <div id="lo-title" style="font-weight:900;font-size:14px;color:#fff;" class="truncate">무장 설정</div>
+      </div>
+      <button class="btn btn-xs" onclick="closeLoadoutModal()">✕</button>
+    </div>
+    <div id="lo-body" class="modal-body space-y-4"></div>
+    <div class="modal-foot">
+      <button class="btn btn-orange w-full" onclick="closeLoadoutModal()">완료</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- 모달: 커스텀 무기 추가                                                    -->
+<!-- ========================================================================= -->
+<div id="modal-cw" class="modal-backdrop center hidden" style="z-index:72;">
+  <div class="modal-sheet" style="max-width:380px;">
+    <div class="modal-head">
+      <div style="font-weight:800;font-size:14px;">커스텀 무기 추가</div>
+      <button class="btn btn-xs" onclick="closeCwModal()">✕</button>
+    </div>
+    <form class="modal-body space-y-3" onsubmit="saveCustomWeapon(event)">
+      <input type="hidden" id="cw-op-id">
+      <input type="hidden" id="cw-team">
+      <div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">무기 이름</div>
+        <input type="text" id="cw-name" required placeholder="예: 크랙 수류탄, 파워 소드">
+      </div>
+      <div class="grid-2">
+        <button type="button" id="cw-type-r" class="btn btn-sm btn-ghost-cyan" onclick="setCwType('ranged')">🎯 사격</button>
+        <button type="button" id="cw-type-m" class="btn btn-sm" onclick="setCwType('melee')">⚔️ 근접</button>
+      </div>
+      <input type="hidden" id="cw-type" value="ranged">
+      <div class="grid-3">
+        <div>
+          <div class="mono" style="font-size:10px;color:var(--muted);margin-bottom:3px;">ATK</div>
+          <input type="number" id="cw-atk" value="4" min="1" max="10" required>
+        </div>
+        <div>
+          <div class="mono" style="font-size:10px;color:var(--muted);margin-bottom:3px;">HIT</div>
+          <input type="text" id="cw-hit" value="3+" required>
+        </div>
+        <div>
+          <div class="mono" style="font-size:10px;color:var(--muted);margin-bottom:3px;">DMG</div>
+          <input type="text" id="cw-dmg" value="3/4" required>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">특수 규칙 (예: Lethal 5+, Piercing 1, Balanced, Brutal)</div>
+        <input type="text" id="cw-wr" placeholder="쉼표로 구분">
+      </div>
+      <div class="grid-2">
+        <button type="button" class="btn" onclick="closeCwModal()">취소</button>
+        <button type="submit" class="btn btn-orange">저장</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- 모달: 오퍼레이티브 추가 / 수정 + 커스텀 트리거 설정                       -->
+<!-- ========================================================================= -->
+<div id="modal-op" class="modal-backdrop center hidden" style="z-index:68;">
+  <div class="modal-sheet" style="max-width:400px;">
+    <div class="modal-head">
+      <div id="op-modal-title" style="font-weight:800;font-size:14px;">오퍼레이티브 설정</div>
+      <button class="btn btn-xs" onclick="closeOpModal()">✕</button>
+    </div>
+    <form class="modal-body space-y-3" onsubmit="saveOperative(event)">
+      <input type="hidden" id="op-id">
+      <input type="hidden" id="op-team">
+      <div class="grid-2">
+        <div>
+          <div style="font-size:11px;color:var(--muted);margin-bottom:3px;">모델 이름</div>
+          <input type="text" id="op-name" required placeholder="예: 헤비 거너">
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--muted);margin-bottom:3px;">역할 배지</div>
+          <input type="text" id="op-role" placeholder="예: 중화기">
+        </div>
+      </div>
+      <div class="grid-4">
+        <div>
+          <div class="mono" style="font-size:10px;color:var(--muted);margin-bottom:3px;">최대 W</div>
+          <input type="number" id="op-w" value="14" min="1" max="50" required>
+        </div>
+        <div>
+          <div class="mono" style="font-size:10px;color:var(--muted);margin-bottom:3px;">APL</div>
+          <input type="number" id="op-apl" value="3" min="1" max="6" required>
+        </div>
+        <div>
+          <div class="mono" style="font-size:10px;color:var(--muted);margin-bottom:3px;">SV</div>
+          <input type="text" id="op-sv" value="3+" required>
+        </div>
+        <div>
+          <div class="mono" style="font-size:10px;color:var(--muted);margin-bottom:3px;">M</div>
+          <input type="text" id="op-m" value='6"' required>
+        </div>
+      </div>
+
+      <!-- 커스텀 트리거 편집 -->
+      <div style="border-top:1px solid var(--border);padding-top:10px;" class="space-y-2">
+        <div style="font-size:11px;font-weight:800;color:var(--orange);">⚡ 반응형 특수효과 (트리거) 설정</div>
+        <div class="grid-2">
+          <div>
+            <div style="font-size:10px;color:var(--muted);margin-bottom:3px;">고통 무시 (FNP)</div>
+            <select id="op-fnp">
+              <option value="0">없음</option>
+              <option value="5">FNP 5+</option>
+              <option value="6">FNP 6+</option>
+            </select>
+          </div>
+          <div>
+            <div style="font-size:10px;color:var(--muted);margin-bottom:3px;">피해 경감</div>
+            <select id="op-dr">
+              <option value="0">없음</option>
+              <option value="1">피해 경감 -1</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <label class="flex items-center gap-2" style="font-size:12px;cursor:pointer;">
+            <input type="checkbox" id="op-death-check" style="width:18px;min-height:18px;">
+            <span>사망 시 D6 체크</span>
+          </label>
+          <label class="flex items-center gap-2" style="font-size:12px;cursor:pointer;">
+            <input type="checkbox" id="op-ignore-inj" style="width:18px;min-height:18px;">
+            <span>부상 페널티 무시</span>
+          </label>
+        </div>
+        <div>
+          <div style="font-size:10px;color:var(--muted);margin-bottom:3px;">커스텀 반응 알림 문구 (피격 시 표시)</div>
+          <input type="text" id="op-custom-alert" placeholder="예: 근접 피격 시 상대에게 공포 체크">
+        </div>
+        <div>
+          <div style="font-size:10px;color:var(--muted);margin-bottom:3px;">현장 조건 체크 문구 (예: 3인치 이내 & 시야 확보)</div>
+          <input type="text" id="op-custom-cond" placeholder="예: 3인치 이내 & 시야(LOS) 확보 상태인가요?">
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <button type="button" class="btn" onclick="closeOpModal()">취소</button>
+        <button type="submit" class="btn btn-cyan">저장하기</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- 모달: 사이드 메뉴 (☰)                                                    -->
+<!-- ========================================================================= -->
+<div id="modal-menu" class="modal-backdrop hidden" style="z-index:65;">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <div>
+        <div class="mono" style="font-size:10px;color:var(--orange);font-weight:800;">TACTICAL MENU</div>
+        <div id="menu-sub" style="font-weight:800;font-size:14px;">매치 & 로스터 관리</div>
+      </div>
+      <button class="btn btn-xs" onclick="closeMenuModal()">✕</button>
+    </div>
+    <div class="modal-body space-y-2">
+      <button class="btn w-full btn-ghost-orange" style="justify-content:space-between;" onclick="closeMenuModal();state.pickerTarget=state.activeTeam;goToView('factions');">
+        <span>🎯 킬팀 변경 / 새 로스터 짜기 (1단계)</span><span>→</span>
+      </button>
+      <button id="menu-repick" class="btn w-full" style="justify-content:space-between;" onclick="menuRepick()">
+        <span>✏️ 현재 킬팀 로스터 수정 (2단계)</span><span>→</span>
+      </button>
+      <button class="btn w-full btn-ghost-cyan" style="justify-content:space-between;" onclick="toggleNpoMode()">
+        <span id="menu-npo-label">🤖 상대 팀 NPO AI 모드 전환</span><span id="menu-npo-state" class="badge">OFF</span>
+      </button>
+      <button class="btn w-full btn-ghost-orange" style="justify-content:space-between;" onclick="closeMenuModal();openSaveSlotsModal();">
+        <span>💾 현재 상황 저장 / 불러오기 (슬롯)</span><span class="mono" style="font-size:11px;">SAVE</span>
+      </button>
+      <button class="btn w-full" style="justify-content:space-between;" onclick="openJsonModal()">
+        <span>💾 JSON 백업 / 불러오기</span><span class="mono" style="font-size:11px;">JSON</span>
+      </button>
+      <button class="btn w-full btn-ghost-red" onclick="confirmResetGame()">🔄 라운드 / 게임 전체 초기화</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- 모달: JSON 백업 / 복원                                                    -->
+<!-- ========================================================================= -->
+<div id="modal-json" class="modal-backdrop center hidden" style="z-index:72;">
+  <div class="modal-sheet" style="max-width:420px;">
+    <div class="modal-head">
+      <div style="font-weight:800;font-size:14px;">💾 JSON 데이터 백업 / 복원</div>
+      <button class="btn btn-xs" onclick="closeJsonModal()">✕</button>
+    </div>
+    <div class="modal-body space-y-3">
+      <textarea id="json-area" rows="8" class="mono" style="font-size:11px;"></textarea>
+      <div class="grid-2">
+        <button class="btn" onclick="copyJson()">📋 복사하기</button>
+        <button class="btn btn-cyan" onclick="importJson()">📥 불러오기</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- 모달: 자유 편성 팀 이름 입력                                              -->
+<!-- ========================================================================= -->
+<div id="modal-custom-team" class="modal-backdrop center hidden" style="z-index:70;">
+  <div class="modal-sheet" style="max-width:360px;">
+    <div class="modal-head">
+      <div style="font-weight:800;font-size:14px;">자유 편성 (Custom Team)</div>
+      <button class="btn btn-xs" onclick="closeCustomTeamModal()">✕</button>
+    </div>
+    <form class="modal-body space-y-3" onsubmit="submitCustomTeam(event)">
+      <input type="text" id="ct-name" required placeholder="킬팀 이름 (예: 코만도스)">
+      <div class="grid-2">
+        <button type="button" class="btn" onclick="closeCustomTeamModal()">취소</button>
+        <button type="submit" class="btn btn-orange">운드표로 이동 →</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- 모달: 커스텀 확인창 (alert/confirm 절대 미사용)                            -->
+<!-- ========================================================================= -->
+<div id="modal-confirm" class="modal-backdrop center hidden" style="z-index:85;">
+  <div class="modal-sheet" style="max-width:340px;">
+    <div class="modal-body text-center space-y-3" style="padding:20px 16px;">
+      <div id="cf-title" style="font-weight:900;font-size:16px;color:#fff;">확인</div>
+      <div id="cf-msg" style="font-size:13px;color:var(--muted);"></div>
+      <div class="grid-2 mt-3">
+        <button class="btn" onclick="closeConfirm()">취소</button>
+        <button id="cf-ok" class="btn btn-orange">확인</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- 모달: 현재 상황 저장 / 불러오기 슬롯 (킬팀 & 데블란 공용)                 -->
+<!-- ========================================================================= -->
+<div id="modal-save-slots" class="modal-backdrop center hidden" style="z-index:76;">
+  <div class="modal-sheet" style="max-width:420px;">
+    <div class="modal-head">
+      <div>
+        <div class="mono" style="font-size:10px;color:var(--orange);font-weight:800;">SITUATION SNAPSHOTS</div>
+        <div style="font-weight:800;font-size:14px;color:#fff;">💾 현재 상황 저장 / 불러오기</div>
+      </div>
+      <button class="btn btn-xs" onclick="closeSaveSlotsModal()">✕</button>
+    </div>
+    <div id="save-slots-body" class="modal-body space-y-3"></div>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- 좌측 슬라이드 메뉴 (백드롭 & 드로어)                                      -->
+<!-- ========================================================================= -->
+<div id="left-drawer-backdrop" class="drawer-backdrop" onclick="closeLeftDrawer()"></div>
+<aside id="left-drawer" class="left-drawer" aria-label="모드 전환 메뉴">
+  <div class="modal-head">
+    <div>
+      <div class="mono" style="font-size:10px;color:var(--orange);font-weight:800;">MODE NAVIGATION</div>
+      <div style="font-weight:900;font-size:15px;color:#fff;">택티컬 메뉴</div>
+    </div>
+    <button class="btn btn-xs" onclick="closeLeftDrawer()">✕</button>
+  </div>
+  <div class="modal-body space-y-3">
+    <button id="drawer-btn-kt" class="drawer-item" onclick="switchAppMode('killteam')">
+      <span style="font-size:20px;">⚔️</span>
+      <div class="flex-1">
+        <div style="font-weight:900;font-size:13px;color:#fff;">킬팀 (일반 대전)</div>
+        <div style="font-size:11px;color:var(--muted);">1:1 로스터 편성 · 운드표 · NPO AI</div>
+      </div>
+      <span style="color:var(--muted);">→</span>
+    </button>
+
+    <button id="drawer-btn-devlan" class="drawer-item" onclick="switchAppMode('devlan')">
+      <span style="font-size:20px;">🦂</span>
+      <div class="flex-1">
+        <div style="font-weight:900;font-size:13px;color:#fca5a5;">테러 온 데블란 모드</div>
+        <div style="font-size:11px;color:var(--muted);">미션 01~09 · 초기 배치 · 1~13 덱</div>
+      </div>
+      <span style="color:var(--muted);">→</span>
+    </button>
+
+    <div style="border-top:1px solid var(--border);padding-top:10px;" class="space-y-2">
+      <button class="btn btn-sm btn-ghost-orange w-full" style="justify-content:space-between;" onclick="closeLeftDrawer();openSaveSlotsModal();">
+        <span>💾 현재 상황 저장 / 불러오기</span><span class="mono" style="font-size:10px;">SLOT</span>
+      </button>
+      <button class="btn btn-sm w-full" style="justify-content:space-between;" onclick="closeLeftDrawer();openDiceTray('free');">
+        <span>🎲 만능 주사위 트레이</span><span class="mono" style="font-size:10px;">DICE</span>
+      </button>
+    </div>
+  </div>
+</aside>
+
+<!-- 토스트 알림 -->
+<div id="toast-wrap"></div>
+
+
+<!-- ========================================================================= -->
+<!-- 모달: 요원 전용 조종 창 (3탭: 이동&AP / 공격·무장 / 엄폐·은신·특성)        -->
+<!-- ========================================================================= -->
+<div id="modal-op-control" class="modal-backdrop hidden" style="z-index:62;">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <div class="flex-1" style="min-width:0;">
+        <div id="oc-sub" class="mono" style="font-size:10px;color:var(--cyan);font-weight:800;">OPERATIVE CONTROL</div>
+        <div id="oc-title" style="font-weight:900;font-size:16px;color:#fff;" class="truncate">요원 조종</div>
+      </div>
+      <div class="flex items-center gap-1 shrink-0">
+        <button id="oc-edit-btn" class="btn btn-xs" title="모델 편집">✎ 편집</button>
+        <button class="btn btn-xs" onclick="closeOpControlModal()">✕</button>
+      </div>
+    </div>
+    <div id="oc-ap-strip" style="padding:10px 16px;background:#0a0e16;border-bottom:1px solid var(--border);"></div>
+    <div style="padding:10px 16px 0;background:var(--card);">
+      <div class="ctrl-tabs">
+        <button id="oc-tab-move" class="ctrl-tab" onclick="switchOpControlTab('move')">🏃 이동 &amp; AP</button>
+        <button id="oc-tab-attack" class="ctrl-tab" onclick="switchOpControlTab('attack')">🔫 공격·무장</button>
+        <button id="oc-tab-defense" class="ctrl-tab" onclick="switchOpControlTab('defense')">🛡️ 엄폐·은신·특성</button>
+      </div>
+    </div>
+    <div id="oc-body" class="modal-body space-y-3"></div>
+    <div id="oc-foot" class="modal-foot"></div>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- 모달: 전 9개 킬팀 공격·방어 특성 발동 확인 팝업                           -->
+<!-- ========================================================================= -->
+<div id="modal-ability-confirm" class="modal-backdrop center hidden" style="z-index:84;">
+  <div class="modal-sheet" style="max-width:430px;">
+    <div class="modal-head">
+      <div class="flex-1" style="min-width:0;">
+        <div id="ac-sub" class="mono" style="font-size:10px;color:var(--orange);font-weight:800;">FACTION ABILITY TRIGGER</div>
+        <div id="ac-title" style="font-weight:900;font-size:15px;color:#fff;" class="truncate">⚡ 특성 발동 확인</div>
+      </div>
+      <button class="btn btn-xs" onclick="skipAllAbilityConfirms()">✕</button>
+    </div>
+    <div id="ac-body" class="modal-body space-y-3"></div>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- 모달: 유닛 특성 & 무기 규칙 터치 설명 팝업                                -->
+<!-- ========================================================================= -->
+<div id="modal-rule-info" class="modal-backdrop center hidden" style="z-index:88;" onclick="if(event.target===this)closeRulePopup()">
+  <div class="modal-sheet" style="max-width:390px;">
+    <div class="modal-head">
+      <div class="flex-1" style="min-width:0;">
+        <div id="ri-cat" class="mono" style="font-size:10px;color:var(--cyan);font-weight:800;">RULE REFERENCE</div>
+        <div id="ri-title" style="font-weight:900;font-size:15px;color:#fff;" class="truncate">규칙 설명</div>
+      </div>
+      <button class="btn btn-xs" onclick="closeRulePopup()">✕</button>
+    </div>
+    <div id="ri-body" class="modal-body space-y-3"></div>
+    <div class="modal-foot">
+      <button class="btn btn-orange w-full btn-sm" onclick="closeRulePopup()">확인</button>
+    </div>
+  </div>
+</div>
+
+<script src="./data.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
