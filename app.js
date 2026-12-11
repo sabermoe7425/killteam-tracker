@@ -224,6 +224,10 @@ function defaultState() {
     activeTeam: 'my',
     npoMode: false,
     foldDualView: true,
+    turnLockEnabled: true,
+    turnOwner: 'free',
+    enemyActsLeft: 0,
+    ga2Chain: false,
     snapshots: [null, null, null],
     devlan: {
       missionId: 1,
@@ -262,6 +266,97 @@ function getRemAp(op) {
   return Math.max(0, op.remAp);
 }
 
+// 교대 활성화 턴 잠금 헬퍼
+function isTeamTurnLocked(teamKey) {
+  if (!state.turnLockEnabled) return false;
+  if (!state.turnOwner || state.turnOwner === 'free') return false;
+  if (state.turnOwner === teamKey) return false;
+  // 안전장치: 한쪽 팀에 생존 모델이 아예 없으면 잠그지 않음
+  const myAlive = state.teams.my.operatives.some(o => o.currentWounds > 0);
+  const enAlive = state.teams.enemy.operatives.some(o => o.currentWounds > 0);
+  if (!myAlive || !enAlive) return false;
+  return true;
+}
+
+function flashTurnBar() {
+  const bar = document.querySelector('#hud-turn-bar .turn-bar');
+  if (!bar) return;
+  bar.classList.remove('turn-flash');
+  void bar.offsetWidth;
+  bar.classList.add('turn-flash');
+}
+
+function passTurnManually() {
+  const next = state.turnOwner === 'my' ? 'enemy' : 'my';
+  state.turnOwner = next;
+  state.ga2Chain = false;
+  state.enemyActsLeft = next === 'enemy' ? 1 : 0;
+  saveState();
+  renderTracker();
+  toast(next === 'my' ? '🛡️ 내 킬팀 차례로 전환되었습니다.' : `⚔️ ${state.npoMode ? 'NPO' : '상대 킬팀'} 차례로 넘겼습니다.`);
+}
+
+function toggleTurnLock() {
+  state.turnLockEnabled = !state.turnLockEnabled;
+  if (!state.turnLockEnabled) {
+    state.turnOwner = 'free';
+    state.enemyActsLeft = 0;
+    state.ga2Chain = false;
+  }
+  saveState();
+  if (!document.getElementById('modal-menu').classList.contains('hidden')) openMenuModal();
+  renderTracker();
+  toast(state.turnLockEnabled ? '🔒 교대 턴 잠금 켜짐 (1명씩 번갈아 조종)' : '🔓 교대 턴 잠금 꺼짐 (자유 조종 모드)');
+}
+
+function buildTurnBarHtml() {
+  const myAlive = state.teams.my.operatives.some(o => o.currentWounds > 0);
+  const enAlive = state.teams.enemy.operatives.some(o => o.currentWounds > 0);
+  if (!myAlive && !enAlive) return '';
+
+  if (!state.turnLockEnabled) {
+    return `
+      <div class="turn-bar turn-free">
+        <span class="truncate">🔓 교대 턴 잠금 OFF (자유 조종 모드)</span>
+        <button class="btn btn-xs btn-ghost-emerald shrink-0" style="min-height:26px;padding:2px 8px;" onclick="toggleTurnLock()">🔒 잠금 켜기</button>
+      </div>`;
+  }
+
+  const dualActive = isUnfolded() && state.foldDualView !== false;
+  const enemyName = state.npoMode ? 'NPO' : '상대 킬팀';
+
+  if (state.turnOwner === 'my') {
+    const myReady = state.teams.my.operatives.filter(o => o.currentWounds > 0 && o.ready).length;
+    const msg = state.ga2Chain
+      ? '⚡ 내 킬팀 GA2 연속 차례 (트루퍼 1명 더)'
+      : (myReady > 0 ? '🛡️ 내 킬팀 차례 — 요원 1명 터치해 조종' : '⚡ 내 차례 (대기 0명 · 교전 요원 반격 또는 넘기기)');
+    return `
+      <div class="turn-bar turn-my">
+        <span class="truncate">${msg}</span>
+        <div class="flex items-center gap-1 shrink-0">
+          ${!dualActive && state.activeTeam !== 'my' ? `<button class="btn btn-xs btn-cyan" style="min-height:26px;padding:2px 8px;" onclick="switchTeam('my')">내 팀 보기</button>` : ''}
+          <button class="btn btn-xs" style="min-height:26px;padding:2px 8px;" onclick="passTurnManually()">⇄ 턴 넘기기</button>
+        </div>
+      </div>`;
+  } else if (state.turnOwner === 'enemy') {
+    const leftTxt = (state.appMode === 'devlan' && state.enemyActsLeft > 1) ? ` (남은 ${state.enemyActsLeft}명)` : '';
+    return `
+      <div class="turn-bar turn-enemy">
+        <span class="truncate">🔒 ${enemyName} 차례${leftTxt} — 완료 시 내 요원 잠금 해제</span>
+        <div class="flex items-center gap-1 shrink-0">
+          ${!dualActive && state.activeTeam !== 'enemy' ? `<button class="btn btn-xs btn-orange" style="min-height:26px;padding:2px 8px;" onclick="switchTeam('enemy')">${enemyName} 보기</button>` : ''}
+          <button class="btn btn-xs" style="min-height:26px;padding:2px 8px;" onclick="passTurnManually()">⇄ 내 턴으로</button>
+        </div>
+      </div>`;
+  } else {
+    return `
+      <div class="turn-bar turn-free">
+        <span class="truncate">⚖️ 교대 턴 대기 — 선공 팀의 요원을 터치해 시작하세요</span>
+        <button class="btn btn-xs btn-ghost-cyan shrink-0" style="min-height:26px;padding:2px 8px;" onclick="openDiceTray('init')">🎲 선공</button>
+      </div>`;
+  }
+}
+
 let state = loadState();
 let draft = { factionId:'nemesis_claw', leaderKey:'nc_visionary', counts:{}, slotSelections:{} };
 let openDrawers = new Set();
@@ -278,6 +373,10 @@ function loadState() {
     const p = JSON.parse(raw);
     if (!p || !p.teams || !p.teams.my || !p.teams.enemy) return defaultState();
     if (!p.appMode) p.appMode = 'killteam';
+    if (typeof p.turnLockEnabled !== 'boolean') p.turnLockEnabled = true;
+    if (!p.turnOwner) p.turnOwner = 'free';
+    if (typeof p.enemyActsLeft !== 'number') p.enemyActsLeft = 0;
+    if (typeof p.ga2Chain !== 'boolean') p.ga2Chain = false;
     if (!p.devlan) p.devlan = defaultState().devlan;
     if (!Array.isArray(p.snapshots) || p.snapshots.length !== 3) p.snapshots = [null, null, null];
     ['my','enemy'].forEach(k => {
@@ -695,6 +794,9 @@ function deployRoster() {
   };
   if (k === 'enemy') state.npoMode = !!f.isNpo;
   state.activeTeam = k;
+  state.turnOwner = 'free';
+  state.enemyActsLeft = 0;
+  state.ga2Chain = false;
   saveState();
   if (state.appMode === 'devlan' && k === 'my') {
     goToView('devlan');
@@ -1210,6 +1312,9 @@ function confirmStartDevlanMission() {
   };
 
   state.activeTeam = 'my';
+  state.turnOwner = 'my';
+  state.enemyActsLeft = 0;
+  state.ga2Chain = false;
   saveState();
   closeDevlanSetupModal();
   goToView('tracker');
@@ -1365,6 +1470,28 @@ function drawDevlanCard(isForced = false) {
     }
   }
 
+  // 카드 결과에 따라 상대(NPO) 턴 잠금 횟수 자동 판정
+  const resTitle = (dv.lastResult && dv.lastResult.title) || '';
+  const readyEnemyCnt = state.teams.enemy.operatives.filter(o => o.currentWounds > 0 && o.ready).length;
+  if (m02RetiredRedraw) {
+    state.turnOwner = 'enemy';
+    state.enemyActsLeft = 1;
+  } else if (resTitle.includes('스킵')) {
+    state.turnOwner = 'my';
+    state.enemyActsLeft = 0;
+  } else if (resTitle.includes('2명 연속')) {
+    const acts = Math.min(2, readyEnemyCnt);
+    state.enemyActsLeft = acts;
+    state.turnOwner = acts > 0 ? 'enemy' : 'my';
+  } else if (rtActivated || resTitle.includes('활성화') || resTitle.includes('습격')) {
+    state.enemyActsLeft = readyEnemyCnt > 0 ? 1 : 0;
+    state.turnOwner = readyEnemyCnt > 0 ? 'enemy' : 'my';
+  } else {
+    // 증원 전용 카드 등: 자동 소환만 하고 즉시 내 턴 복귀
+    state.turnOwner = 'my';
+    state.enemyActsLeft = 0;
+  }
+
   devlanDrawLock = true;
   dv.m02RetiredRedraw = m02RetiredRedraw;
   saveState();
@@ -1376,7 +1503,8 @@ function drawDevlanCard(isForced = false) {
     devlanAutoCloseTimer = setTimeout(() => {
       devlanAutoCloseTimer = null;
       closeDevlanDeckModal();
-      toast(`🃏 NPO 카드 [${card}] ${dv.lastResult ? dv.lastResult.title : ''}`);
+      const turnHint = state.turnOwner === 'enemy' ? ' (NPO 조종 완료 시 내 팀 잠금 해제)' : ' (다시 내 차례!)';
+      toast(`🃏 NPO 카드 [${card}] ${resTitle}${turnHint}`);
     }, 2800);
   }
 }
@@ -1394,7 +1522,7 @@ function openRtUndergroundActivationPopup(rtId) {
       </div>
       <div class="grid-2">
         <button class="btn" onclick="closeTriggerModal()">닫기</button>
-        <button class="btn btn-orange" onclick="consumeRedTerrorRegen('${rt.id}');closeTriggerModal();">♻️ 토큰 1개 소모 &amp; 종료</button>
+        <button class="btn btn-orange" onclick="consumeRedTerrorRegen('${rt.id}', true);closeTriggerModal();">♻️ 토큰 1개 소모 &amp; 종료</button>
       </div>`;
   } else {
     document.getElementById('tr-title').textContent = '🌋 레드 테러 지상 출현 (Emerge)!';
@@ -1641,6 +1769,9 @@ function advanceToNextDevlanMission(healAliveOps = false) {
   state.devlan.missionId = nextM.id;
   state.devlan.branchOutcome = null;
   state.devlan.nextMissionId = null;
+  state.turnOwner = 'my';
+  state.enemyActsLeft = 0;
+  state.ga2Chain = false;
   saveState();
 
   closeDevlanDeckModal();
@@ -1854,12 +1985,19 @@ function rollM9HeroicDefiance() {
   document.getElementById('m9-btn-area').innerHTML = `<button class="btn btn-emerald w-full" onclick="closeTriggerModal()">확인</button>`;
 }
 
-function consumeRedTerrorRegen(id) {
+function consumeRedTerrorRegen(id, endActivation = false) {
   const rt = getOp(id, 'enemy');
   if (!rt) return;
   if ((rt.rtRegenTokens || 0) > 0) {
     rt.rtRegenTokens -= 1;
-    toast(`♻️ 재생 토큰 1개 소모 (남은 토큰 ${rt.rtRegenTokens}개)`);
+    if (endActivation) {
+      rt.ready = false;
+      state.enemyActsLeft = Math.max(0, (state.enemyActsLeft || 1) - 1);
+      if (state.enemyActsLeft === 0) state.turnOwner = 'my';
+      toast(`♻️ 재생 토큰 소모 & 레드 테러 턴 종료! (남은 토큰 ${rt.rtRegenTokens}개 · 이제 내 차례)`);
+    } else {
+      toast(`♻️ 재생 토큰 1개 소모 (남은 토큰 ${rt.rtRegenTokens}개)`);
+    }
   } else if (rt.rtUnderground && rt.rtMode === 'lurk') {
     rt.rtMode = 'hunt';
     toast('🦂 재생 완료! 레드 테러가 HUNT 모드로 전환합니다!');
@@ -2010,6 +2148,9 @@ function renderTracker() {
     modeSub.style.color = 'var(--cyan)';
     dvBar.classList.add('hidden');
   }
+
+  const turnBarEl = document.getElementById('hud-turn-bar');
+  if (turnBarEl) turnBarEl.innerHTML = buildTurnBarHtml();
 
   const tpWrap = document.getElementById('hud-tp');
   const maxTp = (state.appMode === 'devlan' && state.devlan.missionId === 9) ? 5 : 4;
@@ -2191,7 +2332,8 @@ function buildOperativeCardHtml(op, team, teamKey) {
   const injured = !dead && op.currentWounds < (op.maxWounds / 2);
   const pct = Math.max(0, Math.min(100, Math.round((op.currentWounds / op.maxWounds) * 100)));
   const hpCls = dead ? 'hp-dead' : (injured ? 'hp-low' : (pct <= 70 ? 'hp-mid' : 'hp-ok'));
-  const cardCls = dead ? 'card-dead' : (injured ? 'card-injured' : (!op.ready ? 'card-expended' : ''));
+  const turnLocked = !dead && isTeamTurnLocked(teamKey);
+  const cardCls = (dead ? 'card-dead' : (injured ? 'card-injured' : (!op.ready ? 'card-expended' : ''))) + (turnLocked ? ' card-turn-locked' : '');
   const maxAp = getMaxAp(op);
   const remAp = dead ? 0 : getRemAp(op);
   const tr = op.triggers || {};
@@ -2276,8 +2418,8 @@ function buildOperativeCardHtml(op, team, teamKey) {
     ${op.memo ? `<div style="font-size:11px;color:#fde68a;margin-top:6px;">📝 ${esc(op.memo)}</div>` : ''}
 
     <div class="card-tap-hint">
-      <span>터치하여 조종 창 열기 (이동·AP / 공격·무장 / 엄폐·은신)</span>
-      <span class="mono" style="color:var(--orange);font-weight:800;">▸</span>
+      <span>${turnLocked ? `🔒 ${teamKey==='my' ? (state.npoMode ? 'NPO 턴 대기 중 (지금은 이동 불가)' : '상대 턴 대기 중 (지금은 이동 불가)') : '내 킬팀 턴 대기 중 (지금은 이동 불가)'}` : '터치하여 조종 창 열기 (이동·AP / 공격·무장 / 엄폐·은신)'}</span>
+      <span class="mono" style="color:${turnLocked ? 'var(--dim)' : 'var(--orange)'};font-weight:800;">${turnLocked ? '🔒' : '▸'}</span>
     </div>
   </article>`;
 }
@@ -2288,6 +2430,14 @@ function buildOperativeCardHtml(op, team, teamKey) {
 function openOpControlModal(opId, teamKey = state.activeTeam, tab = 'move') {
   const op = getOp(opId, teamKey);
   if (!op) return;
+  if (op.currentWounds > 0 && isTeamTurnLocked(teamKey)) {
+    const waitLabel = teamKey === 'my'
+      ? (state.npoMode ? '상대 NPO 요원의 턴이 끝날 때까지' : '상대방 요원의 턴이 끝날 때까지')
+      : '내 요원의 턴이 끝날 때까지';
+    toastWarn(`⛔ 지금은 움직일 수 없습니다! ${waitLabel} 기다려 주세요.`);
+    flashTurnBar();
+    return;
+  }
   opControlCtx = { opId, teamKey, tab };
   document.getElementById('modal-op-control').classList.remove('hidden');
   renderOpControlModal();
@@ -2383,16 +2533,86 @@ function finishOperativeActivation(teamKey, opId) {
   if (!op) return;
   op.ready = false;
   op.remAp = 0;
+
+  // GA2 (그룹 활성화 2) 예외 처리: 대기 중인 다른 GA2 모델이 있으면 연달아 1명 더 가능
+  const isGa2 = op.triggers && Array.isArray(op.triggers.tags) && op.triggers.tags.includes('GA2');
+  const otherGa2Ready = isGa2 && state.teams[teamKey].operatives.some(o =>
+    o.id !== op.id && o.currentWounds > 0 && o.ready && o.triggers && Array.isArray(o.triggers.tags) && o.triggers.tags.includes('GA2')
+  );
+  if (isGa2 && !state.ga2Chain && otherGa2Ready) {
+    state.ga2Chain = true;
+    state.turnOwner = teamKey;
+    saveState();
+    closeOpControlModal();
+    renderTracker();
+    toast(`⚡ GA2 발동! 대기 중인 트루퍼 1명을 연달아 활성화할 수 있습니다.`);
+    return;
+  }
+  state.ga2Chain = false;
+
+  // 테러 온 데블란 모드
+  if (state.appMode === 'devlan') {
+    if (teamKey === 'my') {
+      saveState();
+      closeOpControlModal();
+      renderTracker();
+      triggerForcedDevlanDraw(op.name);
+      return;
+    } else {
+      state.enemyActsLeft = Math.max(0, (state.enemyActsLeft || 1) - 1);
+      const enemyHasReady = state.teams.enemy.operatives.some(o => o.currentWounds > 0 && o.ready);
+      if (state.enemyActsLeft > 0 && enemyHasReady) {
+        state.turnOwner = 'enemy';
+        saveState();
+        closeOpControlModal();
+        renderTracker();
+        toast(`🤖 NPO 연속 활성화: ${state.enemyActsLeft}명 더 움직여 주세요!`);
+      } else {
+        state.enemyActsLeft = 0;
+        state.turnOwner = 'my';
+        saveState();
+        closeOpControlModal();
+        renderTracker();
+        toast(`🛡️ NPO 턴 종료! 이제 내 요원을 움직일 수 있습니다.`);
+      }
+      return;
+    }
+  }
+
+  // 일반 킬팀 교대 턴 전환
+  const otherTeam = teamKey === 'my' ? 'enemy' : 'my';
+  const otherHasAlive = state.teams[otherTeam].operatives.some(o => o.currentWounds > 0);
+  if (state.turnLockEnabled && otherHasAlive) {
+    state.turnOwner = otherTeam;
+  }
   saveState();
   closeOpControlModal();
   renderTracker();
 
-  // 요구사항 ⑤-1: 테러 온 데블란 모드에서 내 요원 턴 종료 시 강제 NPO 카드 1장 드로우!
-  if (state.appMode === 'devlan' && teamKey === 'my') {
-    triggerForcedDevlanDraw(op.name);
+  if (state.turnLockEnabled && otherHasAlive) {
+    toast(otherTeam === 'enemy'
+      ? `✓ ${op.name} 턴 종료! 상대방 요원 턴이 끝날 때까지 내 팀이 잠깁니다.`
+      : `✓ ${op.name} 턴 종료! 이제 내 요원을 움직일 수 있습니다.`);
   } else {
     toast(`✓ ${op.name} 활성화 완료!`);
   }
+}
+
+function finishCounteractActivation(teamKey, opId) {
+  const op = getOp(opId, teamKey);
+  if (!op) return;
+  closeOpControlModal();
+  if (state.appMode === 'devlan' && teamKey === 'my') {
+    triggerForcedDevlanDraw(op.name + ' 반격');
+    return;
+  }
+  const otherTeam = teamKey === 'my' ? 'enemy' : 'my';
+  if (state.turnLockEnabled && state.teams[otherTeam].operatives.some(o => o.currentWounds > 0)) {
+    state.turnOwner = otherTeam;
+  }
+  saveState();
+  renderTracker();
+  toast(`⚡ ${op.name} 반격(Counteract) 완료! 상대 차례로 넘어갑니다.`);
 }
 
 function renderOpControlModal() {
@@ -2622,8 +2842,10 @@ function renderOpControlModal() {
     `;
   }
 
-  // 하단 고정 푸터: 턴 종료(활성화 완료) 버튼 (데블란 모드 내 요원이면 강제 1장 드로우 안내)
+  // 하단 고정 푸터: 턴 종료(활성화 완료) 및 반격(Counteract) 지원
   const devlanEndHint = (state.appMode === 'devlan' && teamKey === 'my') ? ' (→ NPO 카드 1장 자동 드로우)' : '';
+  const teamReadyCnt = team.operatives.filter(o => o.currentWounds > 0 && o.ready).length;
+  const canCounteract = !dead && !op.ready && teamReadyCnt === 0 && op.order === 'engage';
   document.getElementById('oc-foot').innerHTML = dead ? `
     <div class="grid-2">
       <button class="btn btn-emerald" onclick="healWounds('${op.id}',1,'${teamKey}');renderOpControlModal();">💚 1W 부활</button>
@@ -2633,12 +2855,20 @@ function renderOpControlModal() {
     <button class="btn btn-emerald w-full" style="min-height:46px;font-size:14px;" onclick="finishOperativeActivation('${teamKey}','${op.id}')">
       ✓ 턴 종료 (활성화 완료)${devlanEndHint}
     </button>
+  ` : (canCounteract ? `
+    <div class="space-y-2">
+      <button class="btn btn-orange w-full" style="min-height:44px;font-size:13px;" onclick="finishCounteractActivation('${teamKey}','${op.id}')">⚡ 반격(Counteract 1AP) 완료 → 턴 넘기기</button>
+      <div class="grid-2">
+        <button class="btn btn-xs btn-ghost-cyan" onclick="resetOpActivationAp()">↩️ 대기 상태로 복구</button>
+        <button class="btn btn-xs" onclick="closeOpControlModal()">닫기</button>
+      </div>
+    </div>
   ` : `
     <div class="grid-2">
       <button class="btn btn-ghost-cyan" onclick="resetOpActivationAp()">↩️ 대기 상태로 되돌리기</button>
       <button class="btn" onclick="closeOpControlModal()">닫기</button>
     </div>
-  `);
+  `));
 }
 
 function switchTeam(t) { state.activeTeam = t; saveState(); renderTracker(); }
@@ -2659,6 +2889,9 @@ function handleNextRound() {
 
   openConfirm('다음 터닝 포인트로 진행', msg, () => {
     state.tp = nextTp;
+    state.turnOwner = state.appMode === 'devlan' ? 'my' : 'free';
+    state.enemyActsLeft = 0;
+    state.ga2Chain = false;
     const prescNotes = [];
     ['my','enemy'].forEach(k => {
       const team = state.teams[k];
@@ -3863,6 +4096,11 @@ function cpRerollFree() {
 function rollInitiative() {
   diceTray.initMy = rollD6();
   diceTray.initEnemy = rollD6();
+  if (diceTray.initMy !== diceTray.initEnemy && state.turnLockEnabled) {
+    state.turnOwner = diceTray.initMy > diceTray.initEnemy ? 'my' : 'enemy';
+    saveState();
+    if (state.view === 'tracker') renderTracker();
+  }
   renderDiceTray();
 }
 function rollQuickCheck() {
@@ -4105,6 +4343,11 @@ function openMenuModal() {
   const npoBadge = document.getElementById('menu-npo-state');
   npoBadge.textContent = state.npoMode ? 'ON' : 'OFF';
   npoBadge.className = 'badge ' + (state.npoMode ? 'badge-emerald' : '');
+  const tlBadge = document.getElementById('menu-turnlock-state');
+  if (tlBadge) {
+    tlBadge.textContent = state.turnLockEnabled ? 'ON' : 'OFF';
+    tlBadge.className = 'badge ' + (state.turnLockEnabled ? 'badge-emerald' : '');
+  }
   document.getElementById('modal-menu').classList.remove('hidden');
 }
 function closeMenuModal() { document.getElementById('modal-menu').classList.add('hidden'); }
@@ -4277,6 +4520,12 @@ function toast(msg) {
   wrap.innerHTML = `<div class="toast">${esc(msg)}</div>`;
   if (toastTimer) clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { wrap.innerHTML = ''; }, 2400);
+}
+function toastWarn(msg) {
+  const wrap = document.getElementById('toast-wrap');
+  wrap.innerHTML = `<div class="toast toast-warn">${esc(msg)}</div>`;
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { wrap.innerHTML = ''; }, 2800);
 }
 
 // ============================================================================

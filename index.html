@@ -1042,6 +1042,63 @@
     padding-top: 5px;
     border-top: 1px dashed rgba(54,67,89,0.55);
   }
+
+  /* 교대 턴 잠금 & 경고 토스트 UI */
+  .card-turn-locked {
+    opacity: 0.62;
+    border-style: dashed;
+    border-color: #334155;
+  }
+  .card-turn-locked:hover {
+    border-color: rgba(239, 68, 68, 0.55);
+  }
+  .turn-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 11px;
+    font-size: 11px;
+    font-weight: 800;
+    border: 1px solid var(--border);
+    background: var(--card);
+    transition: box-shadow 0.2s ease, border-color 0.2s ease;
+  }
+  .turn-bar.turn-my {
+    background: rgba(6, 182, 212, 0.14);
+    border-color: rgba(6, 182, 212, 0.6);
+    color: #a5f3fc;
+  }
+  .turn-bar.turn-enemy {
+    background: rgba(245, 158, 11, 0.14);
+    border-color: rgba(245, 158, 11, 0.65);
+    color: #fde68a;
+  }
+  .turn-bar.turn-free {
+    background: rgba(148, 163, 184, 0.08);
+    border-color: var(--border-light);
+    color: var(--muted);
+  }
+  .turn-bar.turn-flash {
+    animation: turnFlash 0.45s ease;
+  }
+  @keyframes turnFlash {
+    0%, 100% { box-shadow: none; }
+    50% { box-shadow: 0 0 18px rgba(239, 68, 68, 0.85); border-color: var(--red); }
+  }
+  .toast.toast-warn {
+    background: rgba(42, 12, 18, 0.97);
+    border: 1.5px solid var(--red);
+    color: #fecaca;
+    box-shadow: 0 10px 28px rgba(239, 68, 68, 0.4);
+    animation: toastShake 0.28s ease;
+  }
+  @keyframes toastShake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+  }
 </style>
 </head>
 <body>
@@ -1171,6 +1228,7 @@
 
       <!-- 테러 온 데블란 모드 전용 상단 바 (카드 뽑기 / 미션 상태) -->
       <div id="hud-devlan-bar" class="hidden"></div>
+      <div id="hud-turn-bar"></div>
 
       <!-- 단일 팀 모드 HUD (접었을 때 또는 폈을 때 2열 집중 모드) -->
       <div id="hud-single-controls" class="space-y-2">
@@ -1566,6 +1624,9 @@
       </button>
       <button class="btn w-full btn-ghost-cyan" style="justify-content:space-between;" onclick="toggleNpoMode()">
         <span id="menu-npo-label">🤖 상대 팀 NPO AI 모드 전환</span><span id="menu-npo-state" class="badge">OFF</span>
+      </button>
+      <button class="btn w-full btn-ghost-emerald" style="justify-content:space-between;" onclick="toggleTurnLock()">
+        <span>🔒 교대 턴 잠금 (내 턴↔상대 턴)</span><span id="menu-turnlock-state" class="badge badge-emerald">ON</span>
       </button>
       <button class="btn w-full btn-ghost-orange" style="justify-content:space-between;" onclick="closeMenuModal();openSaveSlotsModal();">
         <span>💾 현재 상황 저장 / 불러오기 (슬롯)</span><span class="mono" style="font-size:11px;">SAVE</span>
