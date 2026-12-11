@@ -350,6 +350,383 @@ function ensureOpStatusFields(o) {
   if (typeof o.markerTag !== 'string') o.markerTag = '';
 }
 
+
+// ============================================================================
+// 2-F. 요원 사진 저장소 (IndexedDB · 미등록 시 기존 UI 100% 유지)
+// ============================================================================
+const PORTRAIT_DB_NAME = 'kt_portraits_v1';
+const PORTRAIT_STORE_NAME = 'images';
+let portraitCache = {};
+let portraitDbReady = false;
+let pendingOpPhoto = undefined; // undefined=변경없음, ''=삭제, 'data:...'=새 사진
+
+function openPortraitDB() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) { resolve(null); return; }
+    try {
+      const req = indexedDB.open(PORTRAIT_DB_NAME, 1);
+      req.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains(PORTRAIT_STORE_NAME)) {
+          db.createObjectStore(PORTRAIT_STORE_NAME);
+        }
+      };
+      req.onsuccess = (e) => resolve(e.target.result);
+      req.onerror = () => resolve(null);
+    } catch (err) { resolve(null); }
+  });
+}
+
+async function initPortraitStore() {
+  try {
+    const db = await openPortraitDB();
+    if (!db) { portraitDbReady = true; return; }
+    await new Promise((resolve) => {
+      const tx = db.transaction(PORTRAIT_STORE_NAME, 'readonly');
+      const store = tx.objectStore(PORTRAIT_STORE_NAME);
+      const req = store.openCursor();
+      req.onsuccess = (e) => {
+        const cursor = e.target.result;
+        if (cursor) {
+          if (typeof cursor.value === 'string') portraitCache[cursor.key] = cursor.value;
+          cursor.continue();
+        } else {
+          resolve();
+        }
+      };
+      req.onerror = () => resolve();
+    });
+    portraitDbReady = true;
+    if (getPortraitCount() > 0) refreshActiveViewForPortraits();
+  } catch (e) {
+    portraitDbReady = true;
+  }
+}
+
+async function savePortraitEntries(map) {
+  const entries = Object.entries(map || {}).filter(([k, v]) => k && typeof v === 'string' && v.startsWith('data:image/'));
+  if (!entries.length) return 0;
+  entries.forEach(([k, v]) => { portraitCache[k] = v; });
+  try {
+    const db = await openPortraitDB();
+    if (db) {
+      await new Promise((resolve) => {
+        const tx = db.transaction(PORTRAIT_STORE_NAME, 'readwrite');
+        const store = tx.objectStore(PORTRAIT_STORE_NAME);
+        entries.forEach(([k, v]) => store.put(v, k));
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      });
+    }
+  } catch (e) {}
+  return entries.length;
+}
+
+async function deletePortraitKeys(keys) {
+  const arr = Array.isArray(keys) ? keys : [keys];
+  arr.forEach(k => { delete portraitCache[k]; });
+  try {
+    const db = await openPortraitDB();
+    if (db) {
+      await new Promise((resolve) => {
+        const tx = db.transaction(PORTRAIT_STORE_NAME, 'readwrite');
+        const store = tx.objectStore(PORTRAIT_STORE_NAME);
+        arr.forEach(k => store.delete(k));
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      });
+    }
+  } catch (e) {}
+}
+
+async function clearAllPortraitsStore() {
+  portraitCache = {};
+  try {
+    const db = await openPortraitDB();
+    if (db) {
+      await new Promise((resolve) => {
+        const tx = db.transaction(PORTRAIT_STORE_NAME, 'readwrite');
+        tx.objectStore(PORTRAIT_STORE_NAME).clear();
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      });
+    }
+  } catch (e) {}
+}
+
+function getPortraitCount() {
+  return Object.keys(portraitCache).length;
+}
+
+function refreshActiveViewForPortraits() {
+  if (state.view === 'factions') renderFactions();
+  else if (state.view === 'roster') renderRoster();
+  else if (state.view === 'tracker') renderTracker();
+  if (opControlCtx) renderOpControlModal();
+}
+
+function resolveTemplatePortraitKey(tpl) {
+  if (!tpl || !tpl.key) return '';
+  const selMap = (draft && draft.slotSelections && draft.slotSelections[tpl.key]) || {};
+  for (const s of (tpl.slots || [])) {
+    const optId = selMap[s.id] || s.selected;
+    const varKey = `${tpl.key}__${optId}`;
+    if (portraitCache[varKey]) return varKey;
+  }
+  return portraitCache[tpl.key] ? tpl.key : '';
+}
+
+function resolveOpTplKey(op, team) {
+  if (!op) return '';
+  if (op.tplKey) return op.tplKey;
+  const f = team && team.factionId && FACTIONS[team.factionId];
+  if (!f) return '';
+  const baseName = String(op.name || '').replace(/\s*#\d+$/, '').trim();
+  const found = [...(f.leaders || []), ...(f.pool || [])].find(t => t.name === baseName);
+  return found ? found.key : '';
+}
+
+function resolveOperativePortraitKey(op, team) {
+  if (!op) return '';
+  const customKey = `op__${op.id}`;
+  if (portraitCache[customKey]) return customKey;
+  const tplKey = resolveOpTplKey(op, team);
+  if (!tplKey) return '';
+  for (const s of (op.slots || [])) {
+    if (s.selected) {
+      const varKey = `${tplKey}__${s.selected}`;
+      if (portraitCache[varKey]) return varKey;
+    }
+  }
+  return portraitCache[tplKey] ? tplKey : '';
+}
+
+function openPortraitPreview(key, title, ev) {
+  if (ev) ev.stopPropagation();
+  const src = portraitCache[key];
+  if (!src) return;
+  document.getElementById('pp-title').textContent = title || '요원 사진';
+  document.getElementById('pp-img').src = src;
+  document.getElementById('modal-portrait-preview').classList.remove('hidden');
+}
+
+function closePortraitPreview() {
+  document.getElementById('modal-portrait-preview').classList.add('hidden');
+}
+
+function openPortraitModal() {
+  document.getElementById('modal-portraits').classList.remove('hidden');
+  renderPortraitModal();
+}
+
+function closePortraitModal() {
+  document.getElementById('modal-portraits').classList.add('hidden');
+}
+
+function renderPortraitModal() {
+  const total = getPortraitCount();
+  const body = document.getElementById('portrait-modal-body');
+
+  // 팩션별 등록 현황 집계
+  const rows = [];
+  Object.values(FACTIONS).forEach(f => {
+    const tplKeys = [...(f.leaders || []), ...(f.pool || [])].map(t => t.key);
+    const matchedKeys = Object.keys(portraitCache).filter(k =>
+      k === `faction__${f.id}` || tplKeys.some(tk => k === tk || k.startsWith(tk + '__'))
+    );
+    if (matchedKeys.length > 0) {
+      rows.push({ id: f.id, name: f.name, count: matchedKeys.length, total: tplKeys.length, keys: matchedKeys });
+    }
+  });
+  const customKeys = Object.keys(portraitCache).filter(k => k.startsWith('op__'));
+
+  body.innerHTML = `
+    <div class="card space-y-2" style="padding:12px;">
+      <div class="flex items-center justify-between">
+        <span style="font-weight:800;font-size:13px;color:#fff;">저장된 요원 사진</span>
+        <span class="badge ${total > 0 ? 'badge-emerald' : ''} mono">${total}장</span>
+      </div>
+      <div style="font-size:11px;color:var(--muted);line-height:1.45;">
+        사진을 등록하지 않으면 기존 화면 그대로 유지됩니다.<br>
+        사진 팩(<code>.json</code>)은 이 기기 브라우저에만 저장되며, 새 팩을 불러와도 기존 사진에 자동 병합됩니다.
+      </div>
+      <div class="grid-3 mt-2">
+        <button class="btn btn-xs btn-cyan" onclick="document.getElementById('portrait-pack-input').click()">📥 불러오기</button>
+        <button class="btn btn-xs btn-ghost-orange" ${total === 0 ? 'disabled' : ''} onclick="exportPortraitPack()">📤 백업</button>
+        <button class="btn btn-xs btn-ghost-red" ${total === 0 ? 'disabled' : ''} onclick="confirmClearPortraits()">🗑️ 비우기</button>
+      </div>
+    </div>
+
+    ${rows.length || customKeys.length ? `
+      <div class="card space-y-2" style="padding:10px;">
+        <div class="mono" style="font-size:10px;color:var(--orange);font-weight:800;">등록된 사진 목록</div>
+        ${rows.map(r => `
+          <div class="flex items-center justify-between gap-2" style="padding:6px 8px;background:var(--deep);border:1px solid var(--border);border-radius:9px;">
+            <div class="flex items-center gap-2 flex-1" style="min-width:0;">
+              ${getFactionIconHtml(r.id, true)}
+              <span style="font-weight:800;font-size:12px;color:#fff;" class="truncate">${esc(r.name)}</span>
+              <span class="badge badge-emerald mono">${r.count}장</span>
+            </div>
+            <button class="btn btn-xs btn-ghost-red shrink-0" onclick="deleteFactionPortraits('${r.id}')">삭제</button>
+          </div>
+        `).join('')}
+        ${customKeys.length ? `
+          <div class="flex items-center justify-between gap-2" style="padding:6px 8px;background:var(--deep);border:1px solid var(--border);border-radius:9px;">
+            <span style="font-weight:800;font-size:12px;color:#fff;">📷 개별 등록 사진</span>
+            <span class="badge badge-cyan mono">${customKeys.length}장</span>
+          </div>
+        ` : ''}
+      </div>
+    ` : `
+      <div class="text-center" style="padding:10px;font-size:11px;color:var(--dim);">
+        등록된 사진이 없습니다. 요원 편집(✎)에서 개별 등록하거나 사진 팩(.json)을 불러올 수 있습니다.
+      </div>
+    `}
+  `;
+}
+
+async function handlePortraitPackImport(ev) {
+  const file = ev.target && ev.target.files && ev.target.files[0];
+  if (ev.target) ev.target.value = '';
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const parsed = JSON.parse(text);
+    const imgMap = (parsed && parsed.images && typeof parsed.images === 'object') ? parsed.images : parsed;
+    if (!imgMap || typeof imgMap !== 'object') throw new Error('invalid');
+    const added = await savePortraitEntries(imgMap);
+    if (added === 0) {
+      toast('⚠️ 불러올 수 있는 이미지 데이터가 없습니다.');
+      return;
+    }
+    renderPortraitModal();
+    refreshActiveViewForPortraits();
+    toast(`🖼️ 요원 사진 ${added}장 불러오기 완료! (총 ${getPortraitCount()}장)`);
+  } catch (e) {
+    toast('⚠️ 올바른 사진 팩(.json) 파일이 아닙니다.');
+  }
+}
+
+function exportPortraitPack() {
+  const total = getPortraitCount();
+  if (total === 0) { toast('백업할 사진이 없습니다.'); return; }
+  const payload = {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    count: total,
+    images: portraitCache
+  };
+  const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `kt_portraits_${total}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast(`📤 요원 사진 ${total}장 백업 파일 다운로드 시작!`);
+}
+
+function deleteFactionPortraits(fid) {
+  const f = FACTIONS[fid];
+  if (!f) return;
+  const tplKeys = [...(f.leaders || []), ...(f.pool || [])].map(t => t.key);
+  const keys = Object.keys(portraitCache).filter(k =>
+    k === `faction__${f.id}` || tplKeys.some(tk => k === tk || k.startsWith(tk + '__'))
+  );
+  openConfirm('사진 삭제', `'${f.name}' 사진 ${keys.length}장을 삭제할까요?`, async () => {
+    await deletePortraitKeys(keys);
+    renderPortraitModal();
+    refreshActiveViewForPortraits();
+    toast(`🗑️ ${f.name} 사진 삭제됨`);
+  });
+}
+
+function confirmClearPortraits() {
+  openConfirm('요원 사진 전체 비우기', `이 기기에 저장된 요원 사진 ${getPortraitCount()}장을 모두 삭제하고 기본 UI로 되돌릴까요?`, async () => {
+    await clearAllPortraitsStore();
+    renderPortraitModal();
+    refreshActiveViewForPortraits();
+    toast('🗑️ 저장된 요원 사진을 모두 비웠습니다.');
+  });
+}
+
+function compressImageFile(file, maxDim = 320, quality = 0.82) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        let out = '';
+        try { out = canvas.toDataURL('image/webp', quality); } catch (e) {}
+        if (!out || !out.startsWith('data:image/webp')) {
+          out = canvas.toDataURL('image/jpeg', quality);
+        }
+        resolve(out);
+      };
+      img.onerror = reject;
+      img.src = reader.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+async function handleOpPhotoSelect(ev) {
+  const file = ev.target && ev.target.files && ev.target.files[0];
+  if (ev.target) ev.target.value = '';
+  if (!file) return;
+  try {
+    pendingOpPhoto = await compressImageFile(file, 320, 0.82);
+    renderOpModalPhotoPreview();
+    toast('📷 사진 준비 완료! [저장하기]를 누르면 적용됩니다.');
+  } catch (e) {
+    toast('⚠️ 이미지를 불러오지 못했습니다.');
+  }
+}
+
+function removeCurrentOpPhoto() {
+  pendingOpPhoto = '';
+  renderOpModalPhotoPreview();
+  toast('사진 삭제 예약됨 ([저장하기]를 누르면 반영)');
+}
+
+function renderOpModalPhotoPreview() {
+  const opId = document.getElementById('op-id').value;
+  const existing = opId ? (portraitCache[`op__${opId}`] || '') : '';
+  const src = pendingOpPhoto !== undefined ? pendingOpPhoto : existing;
+  const prevEl = document.getElementById('op-photo-preview');
+  const stEl = document.getElementById('op-photo-status');
+  const delBtn = document.getElementById('op-photo-del');
+  if (!prevEl || !stEl || !delBtn) return;
+  if (src) {
+    prevEl.innerHTML = `<img class="op-portrait-xs" src="${src}" alt="미리보기">`;
+    prevEl.classList.remove('hidden');
+    stEl.textContent = '개별 사진 적용 중';
+    delBtn.classList.remove('hidden');
+  } else {
+    prevEl.innerHTML = '';
+    prevEl.classList.add('hidden');
+    stEl.textContent = '미등록 시 기본 UI 유지';
+    delBtn.classList.add('hidden');
+  }
+}
+
+function forceRefreshApp() {
+  saveState();
+  const base = window.location.href.split('?')[0].split('#')[0];
+  window.location.replace(`${base}?u=${Date.now()}`);
+}
+
 // ============================================================================
 // 3. 상태 관리 (localStorage 'kt_tactical_v4' 호환 유지)
 // ============================================================================
@@ -358,6 +735,7 @@ function defaultState() {
     appMode: 'killteam',
     view: 'factions',
     pickerTarget: 'my',
+    armyFilter: 'all',
     tp: 1,
     activeTeam: 'my',
     npoMode: false,
@@ -580,6 +958,7 @@ function loadState() {
     const p = JSON.parse(raw);
     if (!p || !p.teams || !p.teams.my || !p.teams.enemy) return defaultState();
     if (!p.appMode) p.appMode = 'killteam';
+    if (!p.armyFilter) p.armyFilter = 'all';
     if (typeof p.turnLockEnabled !== 'boolean') p.turnLockEnabled = true;
     if (!p.turnOwner) p.turnOwner = 'free';
     if (typeof p.enemyActsLeft !== 'number') p.enemyActsLeft = 0;
@@ -631,6 +1010,8 @@ function getOpWeapons(op) {
 // 4. 화면 전환 & 좌측 슬라이드 메뉴
 // ============================================================================
 function openLeftDrawer() {
+  const dp = document.getElementById('drawer-portrait-cnt');
+  if (dp) dp.textContent = getPortraitCount() > 0 ? `${getPortraitCount()}장` : 'PHOTO';
   document.getElementById('drawer-btn-kt').className = 'drawer-item' + (state.appMode === 'killteam' ? ' active-kt' : '');
   document.getElementById('drawer-btn-devlan').className = 'drawer-item' + (state.appMode === 'devlan' ? ' active-devlan' : '');
   document.getElementById('left-drawer-backdrop').classList.add('open');
@@ -670,11 +1051,34 @@ function setPickerTarget(t) {
   renderFactions();
 }
 
+function setArmyFilter(armyId) {
+  state.armyFilter = armyId || 'all';
+  saveState();
+  renderFactions();
+}
+
 function renderFactions() {
   const bMy = document.getElementById('f-target-my');
   const bEn = document.getElementById('f-target-enemy');
   bMy.className = 'seg-btn' + (state.pickerTarget === 'my' ? ' active-cyan' : '');
   bEn.className = 'seg-btn' + (state.pickerTarget === 'enemy' ? ' active-orange' : '');
+
+  const pBtn = document.getElementById('btn-f-portraits');
+  if (pBtn) {
+    const pCnt = getPortraitCount();
+    pBtn.textContent = pCnt > 0 ? `🖼️ 사진 (${pCnt})` : '🖼️ 사진';
+    pBtn.className = 'btn btn-xs ' + (pCnt > 0 ? 'btn-ghost-cyan' : '');
+  }
+
+  const allFactions = Object.values(FACTIONS);
+  const curArmy = state.armyFilter || 'all';
+  const filterBar = document.getElementById('army-filter-bar');
+  if (filterBar && typeof ARMY_CATEGORIES !== 'undefined') {
+    filterBar.innerHTML = ARMY_CATEGORIES.map(cat => {
+      const cnt = cat.id === 'all' ? allFactions.length : allFactions.filter(f => f.army === cat.id).length;
+      return `<button type="button" class="army-pill ${curArmy === cat.id ? 'active' : ''}" onclick="setArmyFilter('${cat.id}')">${cat.icon} ${cat.name}${cnt > 0 ? `<span class="army-cnt mono">${cnt}</span>` : ''}</button>`;
+    }).join('');
+  }
 
   const myLen = state.teams.my.operatives.length;
   const enLen = state.teams.enemy.operatives.length;
@@ -687,14 +1091,20 @@ function renderFactions() {
     resBtn.classList.add('hidden');
   }
 
+  const filtered = curArmy === 'all' ? allFactions : allFactions.filter(f => f.army === curArmy);
   const list = document.getElementById('faction-list');
-  const cards = Object.values(FACTIONS).map(f => `
+  const cards = filtered.map(f => {
+    const fImg = portraitCache[`faction__${f.id}`];
+    const iconHtml = fImg
+      ? `<img class="faction-portrait-img" src="${fImg}" alt="${esc(f.name)}">`
+      : getFactionIconHtml(f.id, false);
+    return `
     <button class="faction-card" onclick="openRosterPicker('${f.id}')">
       <div class="faction-stripe" style="background:${f.color};"></div>
       <div class="faction-body">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2 flex-1" style="min-width:0;">
-            ${getFactionIconHtml(f.id, false)}
+            ${iconHtml}
             <div class="flex-1" style="min-width:0;">
               <div class="flex items-center gap-2" style="flex-wrap:wrap;">
                 <span style="font-weight:900;font-size:15px;">${f.name}</span>
@@ -708,8 +1118,15 @@ function renderFactions() {
         <div style="font-size:11px;color:#cbd5e1;margin-top:8px;">⚡ ${f.ruleSummary}</div>
         <div style="font-size:10px;color:var(--orange);margin-top:4px;font-weight:700;">${f.ruleText}</div>
       </div>
-    </button>
-  `).join('');
+    </button>`;
+  }).join('');
+
+  const curCatObj = (typeof ARMY_CATEGORIES !== 'undefined') ? ARMY_CATEGORIES.find(c => c.id === curArmy) : null;
+  const emptyArmyCard = filtered.length === 0 ? `
+    <div class="card text-center" style="padding:20px 14px;border-style:dashed;">
+      <div style="font-weight:800;font-size:13px;color:var(--muted);">${curCatObj ? `${curCatObj.icon} ${curCatObj.name}` : '해당 진영'} 킬팀이 아직 등록되지 않았습니다</div>
+      <div style="font-size:11px;color:var(--dim);margin-top:4px;">추후 팩션 추가 시 이 카테고리에 자동 표시되며, 아래 [자유 편성]으로도 바로 만들 수 있습니다.</div>
+    </div>` : '';
 
   const customCard = `
     <button class="faction-card" style="border-style:dashed;" onclick="openCustomTeamModal()">
@@ -731,7 +1148,7 @@ function renderFactions() {
       </div>
     </button>
   `;
-  list.innerHTML = cards + customCard;
+  list.innerHTML = cards + emptyArmyCard + customCard;
 }
 
 function openCustomTeamModal() {
@@ -872,8 +1289,8 @@ function renderRoster() {
     document.getElementById('r-leader-list').innerHTML = f.leaders.map(tpl => {
       const sel = draft.leaderKey === tpl.key;
       const ws = getDraftWeapons(tpl);
-      return `
-      <div class="card ${sel ? 'card-selected' : ''}" onclick="${f.leaderMode === 'choice' ? `draft.leaderKey='${tpl.key}';renderRoster();` : ''}" style="${f.leaderMode === 'choice' ? 'cursor:pointer;' : ''}">
+      const pKey = resolveTemplatePortraitKey(tpl);
+      const innerHtml = `
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1">
             <span style="font-weight:800;color:#fff;">${tpl.name}</span>
@@ -890,7 +1307,10 @@ function renderRoster() {
             ${ws.map(w => `<span class="badge ${w.type==='ranged'?'badge-cyan':'badge-orange'}">${w.type==='ranged'?'🎯':'⚔️'} ${w.name}</span>`).join('')}
           </div>
           ${sel && tpl.slots && tpl.slots.length ? `<button class="btn btn-xs btn-ghost-orange" onclick="openLoadoutModal('draft','${tpl.key}',event)">무기 변경 ⇄</button>` : ''}
-        </div>
+        </div>`;
+      return `
+      <div class="card ${sel ? 'card-selected' : ''}" onclick="${f.leaderMode === 'choice' ? `draft.leaderKey='${tpl.key}';renderRoster();` : ''}" style="${f.leaderMode === 'choice' ? 'cursor:pointer;' : ''}">
+        ${pKey ? `<div class="flex items-center gap-3"><img class="op-portrait" src="${portraitCache[pKey]}" alt="${esc(tpl.name)}" onclick="openPortraitPreview('${pKey}','${esc(tpl.name).replace(/'/g,"\\'")}',event)"><div class="flex-1" style="min-width:0;">${innerHtml}</div></div>` : innerHtml}
       </div>`;
     }).join('');
   }
@@ -899,8 +1319,8 @@ function renderRoster() {
     const cnt = draft.counts[tpl.key] || 0;
     const sel = cnt > 0;
     const ws = getDraftWeapons(tpl);
-    return `
-    <div class="card ${sel ? 'card-selected' : ''}" onclick="${!tpl.duplicate ? `toggleDraftUnique('${tpl.key}')` : ''}" style="${!tpl.duplicate ? 'cursor:pointer;' : ''}">
+    const pKey = resolveTemplatePortraitKey(tpl);
+    const innerHtml = `
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-1" style="flex-wrap:wrap;">
           ${!tpl.duplicate ? `<span class="badge ${sel ? 'badge-orange' : ''}">${sel ? '✓' : '+'}</span>` : ''}
@@ -927,7 +1347,10 @@ function renderRoster() {
           ${ws.map(w => `<span class="badge ${w.type==='ranged'?'badge-cyan':'badge-orange'}">${w.type==='ranged'?'🎯':'⚔️'} ${w.name}</span>`).join('')}
         </div>
         ${sel && tpl.slots && tpl.slots.length ? `<button class="btn btn-xs btn-ghost-orange" onclick="openLoadoutModal('draft','${tpl.key}',event)">무기 변경 ⇄</button>` : ''}
-      </div>
+      </div>`;
+    return `
+    <div class="card ${sel ? 'card-selected' : ''}" onclick="${!tpl.duplicate ? `toggleDraftUnique('${tpl.key}')` : ''}" style="${!tpl.duplicate ? 'cursor:pointer;' : ''}">
+      ${pKey ? `<div class="flex items-center gap-3"><img class="op-portrait" src="${portraitCache[pKey]}" alt="${esc(tpl.name)}" onclick="openPortraitPreview('${pKey}','${esc(tpl.name).replace(/'/g,"\\'")}',event)"><div class="flex-1" style="min-width:0;">${innerHtml}</div></div>` : innerHtml}
     </div>`;
   }).join('');
 
@@ -955,6 +1378,7 @@ function makeOperative(tpl, idx = '') {
   }
   return {
     id: uid('op'),
+    tplKey: tpl.key || '',
     name: idx ? `${tpl.name} #${idx}` : tpl.name,
     role: tpl.role || '',
     maxWounds: tpl.w,
@@ -2669,9 +3093,8 @@ function buildOperativeCardHtml(op, team, teamKey) {
     : '';
   const markerBorderStyle = (markerColor && !npoHighlighted) ? `style="border-left:4px solid ${markerColor};"` : '';
 
-  return `
-  <article class="card op-card-clickable ${cardCls}" ${markerBorderStyle} data-op-id="${op.id}" data-npo-highlight="${npoHighlighted ? '1' : '0'}" onclick="openOpControlModal('${op.id}','${teamKey}')">
-    ${npoBannerHtml}
+  const pKey = resolveOperativePortraitKey(op, team);
+  const topRowsHtml = `
     <!-- 1행: 식별 마커 · 이름 · 역할 · 기본 스탯 · 편집/삭제 -->
     <div class="flex items-center justify-between gap-2 mb-2">
       <div class="flex items-center gap-1 flex-1" style="min-width:0;flex-wrap:wrap;">
@@ -2697,7 +3120,12 @@ function buildOperativeCardHtml(op, team, teamKey) {
         <span style="font-size:10px;color:var(--cyan);font-weight:800;">AP ${remAp}/${maxAp}</span>
         <span class="ap-pip-row">${apPips}</span>
       </div>
-    </div>
+    </div>`;
+
+  return `
+  <article class="card op-card-clickable ${cardCls}" ${markerBorderStyle} data-op-id="${op.id}" data-npo-highlight="${npoHighlighted ? '1' : '0'}" onclick="openOpControlModal('${op.id}','${teamKey}')">
+    ${npoBannerHtml}
+    ${pKey ? `<div class="flex items-center gap-2 mb-1"><img class="op-portrait-sm" src="${portraitCache[pKey]}" alt="${esc(op.name)}" onclick="openPortraitPreview('${pKey}','${esc(op.name).replace(/'/g,"\\'")}',event)"><div class="flex-1" style="min-width:0;">${topRowsHtml}</div></div>` : topRowsHtml}
 
     <!-- 3행: 체력(Wounds) 게이지 -->
     <div class="mb-2">
@@ -2985,6 +3413,17 @@ function renderOpControlModal() {
 
   document.getElementById('oc-sub').textContent = `${teamKey==='my'?'🛡️ 내 킬팀':'⚔️ 상대 / NPO'} · ${team.label} · M ${effMove}" · SV ${op.sv}`;
   document.getElementById('oc-title').textContent = `${op.name} (${op.currentWounds}/${op.maxWounds}W)`;
+  const ocSlot = document.getElementById('oc-portrait-slot');
+  if (ocSlot) {
+    const ocPKey = resolveOperativePortraitKey(op, team);
+    if (ocPKey) {
+      ocSlot.innerHTML = `<img class="op-portrait-xs" src="${portraitCache[ocPKey]}" alt="${esc(op.name)}" onclick="openPortraitPreview('${ocPKey}','${esc(op.name).replace(/'/g,"\'")}',event)">`;
+      ocSlot.classList.remove('hidden');
+    } else {
+      ocSlot.innerHTML = '';
+      ocSlot.classList.add('hidden');
+    }
+  }
   document.getElementById('oc-edit-btn').onclick = () => { closeOpControlModal(); openOpModal(op.id, teamKey); };
 
   // 상단 잔여 AP 조작 바
@@ -4752,7 +5191,9 @@ function openOpModal(opId = '', teamKey = state.activeTeam) {
   document.getElementById('op-custom-cond').value = tr.customCond || '';
   document.getElementById('op-marker-color').value = op ? (op.markerColor || '') : '';
   document.getElementById('op-marker-tag').value = op ? (op.markerTag || '') : '';
+  pendingOpPhoto = undefined;
   renderOpModalColorPalette();
+  renderOpModalPhotoPreview();
 
   document.getElementById('modal-op').classList.remove('hidden');
 }
@@ -4778,6 +5219,7 @@ function saveOperative(e) {
   const markerColor = document.getElementById('op-marker-color').value || '';
   const markerTag = document.getElementById('op-marker-tag').value.trim();
 
+  let savedOpId = id;
   if (id) {
     const op = getOp(id, teamKey);
     if (op) {
@@ -4791,8 +5233,9 @@ function saveOperative(e) {
       op.triggers.customAlert = customAlert; op.triggers.customCond = customCond;
     }
   } else {
+    savedOpId = uid('op');
     state.teams[teamKey].operatives.push({
-      id: uid('op'), name, role, maxWounds, currentWounds: maxWounds,
+      id: savedOpId, tplKey: '', name, role, maxWounds, currentWounds: maxWounds,
       apl, sv, m, aplMod: 0, remAp: apl, actionsUsed: [], order: 'conceal', ready: true, dropped: false, inspiring: false,
       aiType: (teamKey === 'enemy' && state.npoMode) ? '사격형' : '',
       memo: '', counteracted: false, limitedUsed: {}, markerColor, markerTag,
@@ -4800,6 +5243,12 @@ function saveOperative(e) {
       triggers: { fnp, dr, deathCheck, ignoreInj, tags:[], customAlert, customCond },
       slots: [], fixedWeapons: [], customWeapons: []
     });
+  }
+  const photoAction = pendingOpPhoto;
+  pendingOpPhoto = undefined;
+  if (savedOpId && photoAction !== undefined) {
+    if (photoAction) savePortraitEntries({ [`op__${savedOpId}`]: photoAction }).then(() => refreshActiveViewForPortraits());
+    else deletePortraitKeys(`op__${savedOpId}`).then(() => refreshActiveViewForPortraits());
   }
   saveState();
   closeOpModal();
@@ -4823,6 +5272,12 @@ function openMenuModal() {
   if (tlBadge) {
     tlBadge.textContent = state.turnLockEnabled ? 'ON' : 'OFF';
     tlBadge.className = 'badge ' + (state.turnLockEnabled ? 'badge-emerald' : '');
+  }
+  const mpBadge = document.getElementById('menu-portrait-cnt');
+  if (mpBadge) {
+    const cnt = getPortraitCount();
+    mpBadge.textContent = `${cnt}장`;
+    mpBadge.className = 'badge mono ' + (cnt > 0 ? 'badge-emerald' : '');
   }
   document.getElementById('modal-menu').classList.remove('hidden');
 }
@@ -5406,6 +5861,7 @@ function toastWarn(msg) {
 // 14. 초기화 (window.onload)
 // ============================================================================
 window.onload = function () {
+  initPortraitStore();
   const hasAny = state.teams.my.operatives.length > 0 || state.teams.enemy.operatives.length > 0;
   if (state.view === 'devlan') goToView('devlan');
   else goToView(hasAny && state.view === 'tracker' ? 'tracker' : 'factions');

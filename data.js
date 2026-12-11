@@ -485,9 +485,21 @@ const DEVLAN_MISSIONS = [
   }
 ];
 
+
+const ARMY_CATEGORIES = [
+  { id: 'all', name: '전체', icon: '⚔️' },
+  { id: 'imperium', name: '제국', icon: '🦅' },
+  { id: 'chaos', name: '카오스', icon: '✴️' },
+  { id: 'orks', name: '오크', icon: '🪓' },
+  { id: 'aeldari', name: '엘다', icon: '🌙' },
+  { id: 'tyranids', name: '타이라니드', icon: '🦂' },
+  { id: 'tau', name: '타우', icon: '🔵' },
+  { id: 'npo', name: 'NPO', icon: '🤖' }
+];
+
 const FACTIONS = {
   nemesis_claw: {
-    id:'nemesis_claw', name:'네메시스 클로우', eng:'Nemesis Claw', tag:'나이트로드', color:'#6366f1',
+    id:'nemesis_claw', army:'chaos', name:'네메시스 클로우', eng:'Nemesis Claw', tag:'나이트로드', color:'#6366f1',
     minSize:6, maxSize:6, leaderMode:'fixed',
     ruleSummary:'어둠의 장막(은신/엄폐 시 원거리 방어 보너스) · 공포(근접 압박)',
     ruleText:'비저너리(필수) + 5명 선택 (총 6명)',
@@ -533,7 +545,7 @@ const FACTIONS = {
   },
 
   death_korps: {
-    id:'death_korps', name:'데스 코어 오브 크리그', eng:'Death Korps', tag:'크리그', color:'#10b981',
+    id:'death_korps', army:'imperium', name:'데스 코어 오브 크리그', eng:'Death Korps', tag:'크리그', color:'#10b981',
     minSize:10, maxSize:14, leaderMode:'fixed',
     ruleSummary:'근위병 명령(조준/돌격/엄폐/고정) · 메딕!(1회 구출) · 죽음으로 속죄',
     ruleText:'워치마스터(필수) + 9~13명 선택 (기본 10명)',
@@ -569,7 +581,7 @@ const FACTIONS = {
   },
 
   tempestus_aquilons: {
-    id:'tempestus_aquilons', name:'템푸스테스 아퀼론', eng:'Tempestus Aquilons', tag:'강습병', color:'#06b6d4',
+    id:'tempestus_aquilons', army:'imperium', name:'템푸스테스 아퀼론', eng:'Tempestus Aquilons', tag:'강습병', color:'#06b6d4',
     minSize:11, maxSize:11, leaderMode:'fixed',
     ruleSummary:'강하 투입(Drop Insertion - 공중 강하 상태 토글) · 서보-센트리 화력 지원',
     ruleText:'템페스터(필수) + 10명 선택 (총 11명)',
@@ -600,7 +612,7 @@ const FACTIONS = {
   },
 
   angels_of_death: {
-    id:'angels_of_death', name:'엔젤스 오브 데스', eng:'Angels of Death', tag:'스페이스 마린', color:'#f59e0b',
+    id:'angels_of_death', army:'imperium', name:'엔젤스 오브 데스', eng:'Angels of Death', tag:'스페이스 마린', color:'#f59e0b',
     minSize:6, maxSize:6, leaderMode:'choice',
     ruleSummary:'아스타르테스(2회 사격/근접 가능) · 챕터 전술(명사수/강인함/결투가)',
     ruleText:'리더 3종 중 택1 + 5명 선택 (총 6명)',
@@ -650,7 +662,7 @@ const FACTIONS = {
   },
 
   deathwatch: {
-    id:'deathwatch', name:'데스워치', eng:'Deathwatch', tag:'외계인 사냥꾼', color:'#64748b',
+    id:'deathwatch', army:'imperium', name:'데스워치', eng:'Deathwatch', tag:'외계인 사냥꾼', color:'#64748b',
     minSize:5, maxSize:5, leaderMode:'none',
     ruleSummary:'베테랑 아스타르테스(2회 사격/근접·반격 추가 액션) · 특수 탄약(SIA)',
     ruleText:'11종 중 중복 없이 5명 선택 (GRAVIS 최대 1명)',
@@ -672,7 +684,7 @@ const FACTIONS = {
   },
 
   murderwing: {
-    id:'murderwing', name:'머더윙', eng:'Murderwing', tag:'카오스 랩터', color:'#9333ea',
+    id:'murderwing', army:'chaos', name:'머더윙', eng:'Murderwing', tag:'카오스 랩터', color:'#9333ea',
     minSize:6, maxSize:6, leaderMode:'fixed',
     ruleSummary:'점프 팩(BOOST 도약 & 공중 액션) · 아스타르테스(2회 사격/근접)',
     ruleText:'카오스 로드(필수) + 5명 선택 (총 6명 · 플라즈마/멜타 최대 2명)',
@@ -722,7 +734,7 @@ const FACTIONS = {
   },
 
   celestian_insidiants: {
-    id:'celestian_insidiants', name:'셀레스티안 인시디언트', eng:'Celestian Insidiants', tag:'마녀 사냥꾼', color:'#e11d48',
+    id:'celestian_insidiants', army:'imperium', name:'셀레스티안 인시디언트', eng:'Celestian Insidiants', tag:'마녀 사냥꾼', color:'#e11d48',
     minSize:9, maxSize:9, leaderMode:'fixed',
     ruleSummary:'고무(INSPIRING: Severe 부여) · 순교(사망 시 6" 아군 축복) · 반-사이커',
     ruleText:'슈페리어(필수) + 8명 선택 (총 9명 · 크리메이터 최대 2명)',
@@ -747,7 +759,7 @@ const FACTIONS = {
   },
 
   spectre_squad: {
-    id:'spectre_squad', name:'스펙터 스쿼드', eng:'Spectre Squad', tag:'정찰 특공대', color:'#059669',
+    id:'spectre_squad', army:'imperium', name:'스펙터 스쿼드', eng:'Spectre Squad', tag:'정찰 특공대', color:'#059669',
     minSize:11, maxSize:11, leaderMode:'fixed',
     ruleSummary:'정예 야전술(적 활성화 인터럽트) · 위장 망토(엄폐 세이브 +1 또는 치명타 1)',
     ruleText:'베테랑 서전트(필수) + 복스-릴레이 비콘 + 9명 선택 (총 11명)',
@@ -797,7 +809,7 @@ const FACTIONS = {
   },
 
   kasrkin: {
-    id:'kasrkin', name:'카스킨', eng:'Kasrkin', tag:'카디아 정예', color:'#16a34a',
+    id:'kasrkin', army:'imperium', name:'카스킨', eng:'Kasrkin', tag:'카디아 정예', color:'#16a34a',
     minSize:10, maxSize:10, leaderMode:'fixed',
     ruleSummary:'무술 숙련(Skill at Arms 4종 택1·서전트 추가 1) · 속사(이동 안 하면 핫샷 2회 사격)',
     ruleText:'서전트(필수) + 9명 선택 (총 10명 · 거너/샤프슈터 합계 최대 4명)',
@@ -828,7 +840,7 @@ const FACTIONS = {
   },
 
   npo_force: {
-    id:'npo_force', name:'NPO 적군 부대', eng:'Non-Player Operatives (AI)', tag:'솔로/협동 AI', color:'#ef4444',
+    id:'npo_force', army:'npo', name:'NPO 적군 부대', eng:'Non-Player Operatives (AI)', tag:'솔로/협동 AI', color:'#ef4444',
     minSize:1, maxSize:20, leaderMode:'none', isNpo:true,
     ruleSummary:'🤖 AI 자동 방어 & 근접 대응 · 사격형/돌격형 행동 성향 지원',
     ruleText:'원하는 수량만큼 자유롭게 추가하세요',

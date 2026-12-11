@@ -1193,6 +1193,105 @@
     border-color: rgba(239, 68, 68, 0.75) !important;
     background: rgba(239, 68, 68, 0.12) !important;
   }
+
+  /* 군대별 진영 필터 바 (1단계) */
+  .army-filter-bar {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 2px 0 4px;
+    scrollbar-width: none;
+  }
+  .army-filter-bar::-webkit-scrollbar { display: none; }
+  .army-pill {
+    min-height: 32px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .army-pill.active {
+    background: var(--orange-bg);
+    border-color: var(--orange);
+    color: #fde68a;
+    box-shadow: 0 0 10px rgba(245, 158, 11, 0.25);
+  }
+  .army-pill .army-cnt {
+    font-size: 9px;
+    padding: 1px 5px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.75);
+    color: var(--dim);
+  }
+  .army-pill.active .army-cnt {
+    background: rgba(245, 158, 11, 0.25);
+    color: #fef3c7;
+  }
+
+  /* 요원 사진 (등록된 경우에만 표시 · 미등록 시 기존 UI 유지) */
+  .op-portrait {
+    width: 58px;
+    height: 58px;
+    border-radius: 10px;
+    object-fit: cover;
+    object-position: center top;
+    border: 1.5px solid var(--border-light);
+    background: #070a0f;
+    flex-shrink: 0;
+    cursor: zoom-in;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
+  }
+  .op-portrait-sm {
+    width: 48px;
+    height: 48px;
+    border-radius: 10px;
+    object-fit: cover;
+    object-position: center top;
+    border: 1.5px solid var(--border-light);
+    background: #070a0f;
+    flex-shrink: 0;
+    cursor: zoom-in;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  }
+  .op-portrait-xs {
+    width: 38px;
+    height: 38px;
+    border-radius: 9px;
+    object-fit: cover;
+    object-position: center top;
+    border: 1.5px solid var(--border-light);
+    background: #070a0f;
+    flex-shrink: 0;
+    cursor: zoom-in;
+  }
+  .faction-portrait-img {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    object-fit: cover;
+    border: 1px solid var(--border-light);
+    flex-shrink: 0;
+  }
+  .portrait-zoom-img {
+    width: 100%;
+    max-height: 68vh;
+    object-fit: contain;
+    border-radius: 12px;
+    background: #070a0f;
+    border: 1px solid var(--border);
+    display: block;
+  }
+  @media (min-width: 680px) {
+    .op-portrait { width: 64px; height: 64px; }
+  }
 </style>
 </head>
 <body>
@@ -1213,13 +1312,18 @@
             <div style="font-size:16px;font-weight:900;color:#fff;">킬팀 선택창</div>
           </div>
         </div>
-        <button class="btn btn-xs btn-ghost-orange" onclick="openSaveSlotsModal()">💾 저장 슬롯</button>
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="btn-f-portraits" class="btn btn-xs" onclick="openPortraitModal()" title="요원 사진 불러오기·백업">🖼️ 사진</button>
+          <button class="btn btn-xs btn-ghost-orange" onclick="openSaveSlotsModal()">💾 슬롯</button>
+        </div>
       </div>
 
       <div class="seg-control">
         <button id="f-target-my" class="seg-btn active-cyan" onclick="setPickerTarget('my')">🛡️ 내 킬팀 편성</button>
         <button id="f-target-enemy" class="seg-btn" onclick="setPickerTarget('enemy')">⚔️ 상대 킬팀 / NPO 편성</button>
       </div>
+
+      <div id="army-filter-bar" class="army-filter-bar"></div>
     </div>
   </header>
 
@@ -1650,6 +1754,22 @@
         </div>
       </div>
 
+      <!-- 개별 요원 사진 등록 (선택 사항) -->
+      <div id="op-photo-sec" style="border-top:1px solid var(--border);padding-top:10px;" class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 flex-1" style="min-width:0;">
+          <div id="op-photo-preview" class="hidden shrink-0"></div>
+          <div class="flex-1" style="min-width:0;">
+            <div style="font-size:11px;font-weight:800;color:var(--cyan);">🖼️ 개별 사진 (선택)</div>
+            <div id="op-photo-status" style="font-size:10px;color:var(--dim);">미등록 시 기본 UI 유지</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <input type="file" id="op-photo-file" accept="image/*" class="hidden" onchange="handleOpPhotoSelect(event)">
+          <button type="button" class="btn btn-xs btn-ghost-cyan" onclick="document.getElementById('op-photo-file').click()">📷 등록</button>
+          <button type="button" id="op-photo-del" class="btn btn-xs btn-ghost-red hidden" onclick="removeCurrentOpPhoto()">삭제</button>
+        </div>
+      </div>
+
       <!-- 모델 테이블탑 식별 색상 & 번호 태그 -->
       <div style="border-top:1px solid var(--border);padding-top:10px;" class="space-y-2">
         <div style="font-size:11px;font-weight:800;color:var(--cyan);">🎨 전장 모델 식별 표시 (토큰 없이 모델 매칭)</div>
@@ -1734,8 +1854,14 @@
       <button class="btn w-full btn-ghost-emerald" style="justify-content:space-between;" onclick="toggleTurnLock()">
         <span>🔒 교대 턴 잠금 (내 턴↔상대 턴)</span><span id="menu-turnlock-state" class="badge badge-emerald">ON</span>
       </button>
+      <button class="btn w-full btn-ghost-cyan" style="justify-content:space-between;" onclick="closeMenuModal();openPortraitModal();">
+        <span>🖼️ 요원 사진 (불러오기 · 백업)</span><span id="menu-portrait-cnt" class="badge mono">0장</span>
+      </button>
       <button class="btn w-full btn-ghost-orange" style="justify-content:space-between;" onclick="closeMenuModal();openSaveSlotsModal();">
         <span>💾 현재 상황 저장 / 불러오기 (슬롯)</span><span class="mono" style="font-size:11px;">SAVE</span>
+      </button>
+      <button class="btn w-full" style="justify-content:space-between;" onclick="forceRefreshApp()">
+        <span>🔄 최신 버전 갱신 (로스터 유지)</span><span class="mono" style="font-size:11px;">UPDATE</span>
       </button>
       <button class="btn w-full" style="justify-content:space-between;" onclick="openJsonModal()">
         <span>💾 JSON 백업 / 불러오기</span><span class="mono" style="font-size:11px;">JSON</span>
@@ -1847,8 +1973,14 @@
     </button>
 
     <div style="border-top:1px solid var(--border);padding-top:10px;" class="space-y-2">
+      <button class="btn btn-sm btn-ghost-cyan w-full" style="justify-content:space-between;" onclick="closeLeftDrawer();openPortraitModal();">
+        <span>🖼️ 요원 사진</span><span id="drawer-portrait-cnt" class="mono" style="font-size:10px;">PHOTO</span>
+      </button>
       <button class="btn btn-sm btn-ghost-orange w-full" style="justify-content:space-between;" onclick="closeLeftDrawer();openSaveSlotsModal();">
         <span>💾 현재 상황 저장 / 불러오기</span><span class="mono" style="font-size:10px;">SLOT</span>
+      </button>
+      <button class="btn btn-sm w-full" style="justify-content:space-between;" onclick="closeLeftDrawer();forceRefreshApp();">
+        <span>🔄 최신 버전 갱신</span><span class="mono" style="font-size:10px;">UPDATE</span>
       </button>
       <button class="btn btn-sm btn-ghost-emerald w-full" style="justify-content:space-between;" onclick="closeLeftDrawer();openTokenHub('score');">
         <span>🎒 토큰·점수판·공용 장비</span><span class="mono" style="font-size:10px;">TOKEN</span>
@@ -1870,9 +2002,12 @@
 <div id="modal-op-control" class="modal-backdrop hidden" style="z-index:62;">
   <div class="modal-sheet">
     <div class="modal-head">
-      <div class="flex-1" style="min-width:0;">
-        <div id="oc-sub" class="mono" style="font-size:10px;color:var(--cyan);font-weight:800;">OPERATIVE CONTROL</div>
-        <div id="oc-title" style="font-weight:900;font-size:16px;color:#fff;" class="truncate">요원 조종</div>
+      <div class="flex items-center gap-2 flex-1" style="min-width:0;">
+        <div id="oc-portrait-slot" class="hidden shrink-0"></div>
+        <div class="flex-1" style="min-width:0;">
+          <div id="oc-sub" class="mono" style="font-size:10px;color:var(--cyan);font-weight:800;">OPERATIVE CONTROL</div>
+          <div id="oc-title" style="font-weight:900;font-size:16px;color:#fff;" class="truncate">요원 조종</div>
+        </div>
       </div>
       <div class="flex items-center gap-1 shrink-0">
         <button id="oc-edit-btn" class="btn btn-xs" title="모델 편집">✎ 편집</button>
@@ -1950,7 +2085,39 @@
   </div>
 </div>
 
-<script src="./data.js"></script>
-<script src="./app.js"></script>
+<!-- ========================================================================= -->
+<!-- 모달: 요원 사진 (불러오기 · 백업 · 비우기)                                -->
+<!-- ========================================================================= -->
+<div id="modal-portraits" class="modal-backdrop center hidden" style="z-index:77;">
+  <div class="modal-sheet" style="max-width:420px;">
+    <div class="modal-head">
+      <div>
+        <div class="mono" style="font-size:10px;color:var(--cyan);font-weight:800;">OPERATIVE PORTRAITS</div>
+        <div style="font-weight:900;font-size:15px;color:#fff;">🖼️ 요원 사진</div>
+      </div>
+      <button class="btn btn-xs" onclick="closePortraitModal()">✕</button>
+    </div>
+    <div id="portrait-modal-body" class="modal-body space-y-3"></div>
+    <input type="file" id="portrait-pack-input" accept=".json,application/json" class="hidden" onchange="handlePortraitPackImport(event)">
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- 모달: 사진 크게 보기 (확대 프리뷰)                                        -->
+<!-- ========================================================================= -->
+<div id="modal-portrait-preview" class="modal-backdrop center hidden" style="z-index:89;" onclick="if(event.target===this)closePortraitPreview()">
+  <div class="modal-sheet" style="max-width:420px;">
+    <div class="modal-head">
+      <div id="pp-title" style="font-weight:900;font-size:14px;color:#fff;" class="truncate">요원 사진</div>
+      <button class="btn btn-xs" onclick="closePortraitPreview()">✕</button>
+    </div>
+    <div class="modal-body" style="padding:12px;">
+      <img id="pp-img" class="portrait-zoom-img" alt="요원 사진">
+    </div>
+  </div>
+</div>
+
+<script src="./data.js?v=5.2"></script>
+<script src="./app.js?v=5.2"></script>
 </body>
 </html>
