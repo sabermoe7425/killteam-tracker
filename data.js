@@ -4,102 +4,143 @@
    ============================================================================ */
 
 const W = {
-  // 네메시스 클로우
+  // 네메시스 클로우 (26년 10월 에라타 반영)
   ncPlasmaPistol: { name:'플라즈마 피스톨', type:'ranged', profiles:[
     { name:'플라즈마 피스톨 (표준)', atk:4, hit:'3+', dmg:'3/5', wr:'Range 8", Piercing 1' },
     { name:'플라즈마 피스톨 (과충전)', atk:4, hit:'3+', dmg:'4/5', wr:'Range 8", Hot, Lethal 5+, Piercing 1' }
   ]},
   ncBoltPistol: { name:'볼트 피스톨', type:'ranged', profiles:[{ name:'볼트 피스톨', atk:4, hit:'3+', dmg:'3/4', wr:'Range 8"' }] },
   ncBoltgun: { name:'볼트건', type:'ranged', profiles:[{ name:'볼트건', atk:4, hit:'3+', dmg:'3/4', wr:'-' }] },
-  ncScopedBoltPistol: { name:'스코프드 볼트 피스톨', type:'ranged', profiles:[{ name:'스코프드 볼트 피스톨', atk:4, hit:'3+', dmg:'3/4', wr:'Range 8", Lethal 5+' }] },
-  ncChainglaive: { name:'노스트라만 체인글레이브', type:'melee', profiles:[{ name:'노스트라만 체인글레이브', atk:4, hit:'3+', dmg:'4/5', wr:'Rending' }] },
-  ncSkinthiefGlaive: { name:'노스트라만 체인글레이브', type:'melee', profiles:[{ name:'노스트라만 체인글레이브', atk:4, hit:'3+', dmg:'4/6', wr:'Rending' }] },
-  ncPowerMaul: { name:'파워 몰', type:'melee', profiles:[{ name:'파워 몰', atk:4, hit:'3+', dmg:'4/6', wr:'Shock' }] },
-  ncPowerWeapon: { name:'파워 웨폰', type:'melee', profiles:[{ name:'파워 웨폰', atk:4, hit:'3+', dmg:'4/6', wr:'Lethal 5+' }] },
-  ncChainsword: { name:'체인소드', type:'melee', profiles:[{ name:'체인소드', atk:4, hit:'3+', dmg:'4/5', wr:'-' }] },
-  ncTaintedBlade: { name:'테인티드 블레이드', type:'melee', profiles:[{ name:'테인티드 블레이드', atk:4, hit:'3+', dmg:'4/5', wr:'Lethal 5+, 독성' }] },
-  ncTerrorchem: { name:'테러켐', type:'ranged', profiles:[{ name:'테러켐', atk:4, hit:'3+', dmg:'2/3', wr:'Range 6", Blast 1, 독성' }] },
-  ncLightningClaws: { name:'라이트닝 클로우', type:'melee', profiles:[{ name:'라이트닝 클로우', atk:5, hit:'3+', dmg:'4/5', wr:'Lethal 5+, Ceaseless' }] },
+  ncScopedBoltPistol: { name:'스코프드 볼트 피스톨', type:'ranged', profiles:[
+    { name:'스코프드 볼트 피스톨 (근거리)', atk:4, hit:'3+', dmg:'3/4', wr:'Range 8", Lethal 5+' },
+    { name:'스코프드 볼트 피스톨 (원거리)', atk:4, hit:'3+', dmg:'3/4', wr:'-' }
+  ]},
+  ncChainglaive: { name:'노스트라만 체인블레이드', type:'melee', profiles:[{ name:'노스트라만 체인블레이드', atk:5, hit:'3+', dmg:'4/5', wr:'Rending' }] },
+  ncPowerFist: { name:'파워 피스트', type:'melee', profiles:[{ name:'파워 피스트', atk:5, hit:'4+', dmg:'5/7', wr:'Brutal' }] },
+  ncSkinthiefGlaive: { name:'노스트라만 체인글레이브', type:'melee', profiles:[{ name:'노스트라만 체인글레이브', atk:5, hit:'3+', dmg:'4/6', wr:'Rending' }] },
+  ncPowerMaul: { name:'파워 몰', type:'melee', profiles:[{ name:'파워 몰', atk:5, hit:'3+', dmg:'4/6', wr:'Shock' }] },
+  ncPowerWeapon: { name:'파워 웨폰', type:'melee', profiles:[{ name:'파워 웨폰', atk:5, hit:'3+', dmg:'4/6', wr:'Lethal 5+' }] },
+  ncChainsword: { name:'체인소드', type:'melee', profiles:[{ name:'체인소드', atk:5, hit:'3+', dmg:'4/5', wr:'-' }] },
+  ncTaintedBlade: { name:'테인티드 블레이드', type:'melee', profiles:[{ name:'테인티드 블레이드', atk:5, hit:'3+', dmg:'3/5', wr:'독성' }] },
+  ncTerrorchem: { name:'테러켐 바이알', type:'ranged', profiles:[{ name:'테러켐 바이알', atk:5, hit:'3+', dmg:'2/0', wr:'Range 6", Blast 2", Devastating 3, Limited 1, Saturate, 독성' }] },
+  ncLightningClaws: { name:'라이트닝 클로우', type:'melee', profiles:[{ name:'라이트닝 클로우', atk:5, hit:'3+', dmg:'4/5', wr:'Ceaseless, Lethal 5+' }] },
   ncPlasmaGun: { name:'플라즈마 건', type:'ranged', profiles:[
     { name:'플라즈마 건 (표준)', atk:4, hit:'3+', dmg:'4/6', wr:'Piercing 1' },
     { name:'플라즈마 건 (과충전)', atk:4, hit:'3+', dmg:'5/6', wr:'Hot, Lethal 5+, Piercing 1' }
   ]},
-  ncMeltagun: { name:'멜타건', type:'ranged', profiles:[{ name:'멜타건', atk:4, hit:'3+', dmg:'6/3', wr:'Range 6", Piercing 2, Devastating 4' }] },
-  ncFlamer: { name:'플레이머', type:'ranged', profiles:[{ name:'플레이머', atk:4, hit:'2+', dmg:'3/3', wr:'Range 8", Torrent 2, Saturate' }] },
+  ncMeltagun: { name:'멜타건', type:'ranged', profiles:[{ name:'멜타건', atk:4, hit:'3+', dmg:'6/3', wr:'Range 6", Devastating 4, Piercing 2' }] },
+  ncFlamer: { name:'플레이머', type:'ranged', profiles:[{ name:'플레이머', atk:4, hit:'2+', dmg:'3/3', wr:'Range 8", Saturate, Torrent 2"' }] },
   ncHeavyBolter: { name:'헤비 볼터', type:'ranged', profiles:[
-    { name:'헤비 볼터 (집중)', atk:5, hit:'3+', dmg:'4/5', wr:'Heavy, Piercing Crits 1' },
-    { name:'헤비 볼터 (소사)', atk:4, hit:'3+', dmg:'4/5', wr:'Heavy, Torrent 1' }
+    { name:'헤비 볼터 (집중)', atk:5, hit:'3+', dmg:'4/5', wr:'Heavy (Reposition only), Piercing Crits 1' },
+    { name:'헤비 볼터 (소사)', atk:4, hit:'3+', dmg:'4/5', wr:'Heavy (Reposition only), Piercing Crits 1, Torrent 1"' }
   ]},
   ncMissileLauncher: { name:'미사일 런처', type:'ranged', profiles:[
-    { name:'미사일 런처 (프래그)', atk:4, hit:'3+', dmg:'3/5', wr:'Blast 2, Heavy' },
-    { name:'미사일 런처 (크랙)', atk:4, hit:'3+', dmg:'5/7', wr:'Heavy, Piercing 1' }
+    { name:'미사일 런처 (프래그)', atk:4, hit:'3+', dmg:'3/5', wr:'Blast 2", Heavy (Reposition only)' },
+    { name:'미사일 런처 (크랙)', atk:4, hit:'3+', dmg:'5/7', wr:'Heavy (Reposition only), Piercing 1' }
   ]},
-  ncFists: { name:'피스트', type:'melee', profiles:[{ name:'피스트', atk:3, hit:'3+', dmg:'3/4', wr:'-' }] },
+  ncFists: { name:'피스트', type:'melee', profiles:[{ name:'피스트', atk:4, hit:'3+', dmg:'3/4', wr:'-' }] },
 
-  // 데스 코어
+  // 데스 코어 (26년 4월 에라타 반영)
   dkPlasmaPistol: { name:'플라즈마 피스톨', type:'ranged', profiles:[
     { name:'플라즈마 피스톨 (표준)', atk:4, hit:'4+', dmg:'3/5', wr:'Range 8", Piercing 1' },
     { name:'플라즈마 피스톨 (과충전)', atk:4, hit:'4+', dmg:'4/5', wr:'Range 8", Hot, Lethal 5+, Piercing 1' }
   ]},
+  dkWmBoltPistol: { name:'볼트 피스톨', type:'ranged', profiles:[{ name:'볼트 피스톨', atk:4, hit:'3+', dmg:'3/4', wr:'Range 8"' }] },
+  dkWmBoltgun: { name:'볼트건', type:'ranged', profiles:[{ name:'볼트건', atk:4, hit:'3+', dmg:'3/4', wr:'-' }] },
+  dkWmRelicLaspistol: { name:'렐릭 라스피스톨', type:'ranged', profiles:[{ name:'렐릭 라스피스톨', atk:4, hit:'3+', dmg:'2/4', wr:'Range 8", Lethal 5+' }] },
+  dkWmChainsword: { name:'체인소드', type:'melee', profiles:[{ name:'체인소드', atk:4, hit:'3+', dmg:'4/5', wr:'-' }] },
+  dkWmBayonet: { name:'총검', type:'melee', profiles:[{ name:'총검', atk:4, hit:'3+', dmg:'2/3', wr:'-' }] },
   dkBoltPistol: { name:'볼트 피스톨', type:'ranged', profiles:[{ name:'볼트 피스톨', atk:4, hit:'4+', dmg:'3/4', wr:'Range 8"' }] },
   dkBoltgun: { name:'볼트건', type:'ranged', profiles:[{ name:'볼트건', atk:4, hit:'4+', dmg:'3/4', wr:'-' }] },
+  dkRelicLaspistol: { name:'렐릭 라스피스톨', type:'ranged', profiles:[{ name:'렐릭 라스피스톨', atk:4, hit:'4+', dmg:'2/4', wr:'Range 8", Lethal 5+' }] },
   dkLasgun: { name:'라스건', type:'ranged', profiles:[{ name:'라스건', atk:4, hit:'4+', dmg:'2/3', wr:'-' }] },
-  dkLongLas: { name:'롱-라스', type:'ranged', profiles:[{ name:'롱-라스', atk:4, hit:'2+', dmg:'3/3', wr:'Heavy, Silent, Devastating 3' }] },
-  dkMortar: { name:'모타르 바라지', type:'ranged', profiles:[{ name:'모타르 바라지', atk:4, hit:'4+', dmg:'2/4', wr:'Blast 2, Indirect' }] },
-  dkRemoteMine: { name:'리모트 마인', type:'ranged', profiles:[{ name:'리모트 마인', atk:4, hit:'2+', dmg:'5/6', wr:'Piercing 1, Blast 2' }] },
+  dkLongLas: { name:'롱-라스', type:'ranged', profiles:[
+    { name:'롱-라스 (은폐 초탄)', atk:4, hit:'2+', dmg:'3/3', wr:'Devastating 3, Heavy, Silent, Concealed Position*' },
+    { name:'롱-라스 (기동)', atk:4, hit:'3+', dmg:'3/4', wr:'-' },
+    { name:'롱-라스 (거치)', atk:4, hit:'2+', dmg:'3/3', wr:'Devastating 3, Heavy' }
+  ]},
+  dkMortar: { name:'모타르 바라지', type:'ranged', profiles:[{ name:'모타르 바라지', atk:4, hit:'4+', dmg:'3/5', wr:'Blast 2", Heavy (Dash only), Silent' }] },
+  dkRemoteMine: { name:'리모트 데토네이터', type:'ranged', profiles:[{ name:'리모트 데토네이터', atk:4, hit:'2+', dmg:'5/6', wr:'Heavy (Dash only), Limited 1, Piercing 1, Silent, Detonate*' }] },
+  dkFlamer: { name:'플레이머', type:'ranged', profiles:[{ name:'플레이머', atk:4, hit:'2+', dmg:'3/3', wr:'Range 8", Saturate, Torrent 2"' }] },
   dkPlasmaGun: { name:'플라즈마 건', type:'ranged', profiles:[
     { name:'플라즈마 건 (표준)', atk:4, hit:'4+', dmg:'4/6', wr:'Piercing 1' },
     { name:'플라즈마 건 (과충전)', atk:4, hit:'4+', dmg:'5/6', wr:'Hot, Lethal 5+, Piercing 1' }
   ]},
-  dkMeltagun: { name:'멜타건', type:'ranged', profiles:[{ name:'멜타건', atk:4, hit:'4+', dmg:'6/3', wr:'Range 6", Piercing 2, Devastating 4' }] },
+  dkMeltagun: { name:'멜타건', type:'ranged', profiles:[{ name:'멜타건', atk:4, hit:'4+', dmg:'6/3', wr:'Range 6", Devastating 4, Piercing 2' }] },
   dkGrenadeLauncher: { name:'그레네이드 런처', type:'ranged', profiles:[
-    { name:'그레네이드 (프래그)', atk:4, hit:'4+', dmg:'2/4', wr:'Blast 2' },
+    { name:'그레네이드 (프래그)', atk:4, hit:'4+', dmg:'2/4', wr:'Blast 2"' },
     { name:'그레네이드 (크랙)', atk:4, hit:'4+', dmg:'4/5', wr:'Piercing 1' }
   ]},
   dkPowerWeapon: { name:'파워 웨폰', type:'melee', profiles:[{ name:'파워 웨폰', atk:4, hit:'3+', dmg:'4/6', wr:'Lethal 5+' }] },
   dkChainsword: { name:'체인소드', type:'melee', profiles:[{ name:'체인소드', atk:4, hit:'4+', dmg:'4/5', wr:'-' }] },
-  dkTrenchClub: { name:'트렌치 클럽', type:'melee', profiles:[{ name:'트렌치 클럽', atk:4, hit:'3+', dmg:'3/4', wr:'Shock' }] },
+  dkTrenchClub: { name:'트렌치 클럽', type:'melee', profiles:[{ name:'트렌치 클럽', atk:4, hit:'3+', dmg:'3/3', wr:'Shock' }] },
+  dkBionicArm: { name:'바이오닉 암', type:'melee', profiles:[{ name:'바이오닉 암', atk:3, hit:'4+', dmg:'4/5', wr:'-' }] },
   dkBayonet: { name:'총검', type:'melee', profiles:[{ name:'총검', atk:3, hit:'4+', dmg:'2/3', wr:'-' }] },
 
-  // 템푸스테스 아퀼론
+  // 템푸스테스 아퀼론 (26년 8월 에라타 반영)
   aqLascarbine: { name:'핫샷 라스카빈', type:'ranged', profiles:[{ name:'핫샷 라스카빈', atk:4, hit:'3+', dmg:'3/4', wr:'-' }] },
   aqLaspistol: { name:'핫샷 라스피스톨', type:'ranged', profiles:[{ name:'핫샷 라스피스톨', atk:4, hit:'3+', dmg:'3/4', wr:'Range 8"' }] },
   aqRelicBoltPistol: { name:'렐릭 볼트 피스톨', type:'ranged', profiles:[{ name:'렐릭 볼트 피스톨', atk:4, hit:'3+', dmg:'3/5', wr:'Range 8", Lethal 5+' }] },
-  aqVolleyGun: { name:'핫샷 발리건', type:'ranged', profiles:[{ name:'핫샷 발리건', atk:5, hit:'4+', dmg:'3/4', wr:'Ceaseless' }] },
-  aqTurretGrenade: { name:'그레네이드 런처', type:'ranged', profiles:[
-    { name:'그레네이드 (프래그)', atk:4, hit:'3+', dmg:'2/4', wr:'Blast 2' },
-    { name:'그레네이드 (크랙)', atk:4, hit:'3+', dmg:'4/5', wr:'Piercing 1' }
+  aqChainsword: { name:'체인소드', type:'melee', profiles:[{ name:'체인소드', atk:4, hit:'3+', dmg:'4/5', wr:'-' }] },
+  aqPowerWeapon: { name:'파워 웨폰', type:'melee', profiles:[{ name:'파워 웨폰', atk:4, hit:'3+', dmg:'4/6', wr:'Lethal 5+' }] },
+  aqTempestorFists: { name:'피스트', type:'melee', profiles:[{ name:'피스트', atk:3, hit:'3+', dmg:'2/3', wr:'-' }] },
+  aqVolleyGun: { name:'핫샷 발리건', type:'ranged', profiles:[
+    { name:'핫샷 발리건 (집중)', atk:5, hit:'4+', dmg:'3/4', wr:'Piercing Crits 1' },
+    { name:'핫샷 발리건 (소사)', atk:4, hit:'4+', dmg:'3/4', wr:'Piercing Crits 1, Torrent 1"' }
   ]},
-  aqTwinLaspistols: { name:'트윈 핫샷 라스피스톨', type:'ranged', profiles:[{ name:'트윈 핫샷 라스피스톨', atk:4, hit:'3+', dmg:'3/4', wr:'Range 8", Ceaseless' }] },
-  aqMeltaBomb: { name:'멜타 밤', type:'ranged', profiles:[{ name:'멜타 밤', atk:4, hit:'3+', dmg:'5/3', wr:'Range 6", Piercing 2, Devastating 3' }] },
-  aqLongLas: { name:'핫샷 롱-라스', type:'ranged', profiles:[{ name:'핫샷 롱-라스', atk:4, hit:'2+', dmg:'3/4', wr:'Silent, Devastating 3' }] },
+  aqTurretGrenade: { name:'그레네이드 런처', type:'ranged', profiles:[
+    { name:'그레네이드 (프래그)', atk:4, hit:'4+', dmg:'2/4', wr:'Blast 2"' },
+    { name:'그레네이드 (크랙)', atk:4, hit:'4+', dmg:'4/5', wr:'Piercing 1' }
+  ]},
+  aqTwinLaspistols: { name:'트윈 핫샷 라스피스톨', type:'ranged', profiles:[
+    { name:'핫샷 라스피스톨 (집중)', atk:4, hit:'3+', dmg:'3/4', wr:'Range 8", Ceaseless, Rending' },
+    { name:'핫샷 라스피스톨 (연사)', atk:4, hit:'4+', dmg:'3/4', wr:'Range 8", Salvo*' },
+    { name:'핫샷 라스피스톨 (영거리)', atk:4, hit:'3+', dmg:'3/4', wr:'Ceaseless' }
+  ]},
+  aqMeltaBomb: { name:'멜타 밤', type:'ranged', profiles:[{ name:'멜타 밤', atk:4, hit:'3+', dmg:'5/3', wr:'Range 3", Devastating 3, Heavy (Reposition only), Limited 1, Piercing 2' }] },
+  aqLongLas: { name:'핫샷 롱-라스', type:'ranged', profiles:[
+    { name:'핫샷 롱-라스 (은폐 초탄)', atk:4, hit:'2+', dmg:'3/3', wr:'Devastating 3, Heavy, Silent, Concealed Position*' },
+    { name:'핫샷 롱-라스 (기동)', atk:4, hit:'3+', dmg:'3/4', wr:'-' },
+    { name:'핫샷 롱-라스 (거치)', atk:4, hit:'2+', dmg:'3/3', wr:'Devastating 3, Heavy' }
+  ]},
   aqPlasmaCarbine: { name:'플라즈마 카빈', type:'ranged', profiles:[
     { name:'플라즈마 카빈 (표준)', atk:4, hit:'3+', dmg:'4/6', wr:'Piercing 1' },
     { name:'플라즈마 카빈 (과충전)', atk:4, hit:'3+', dmg:'5/6', wr:'Hot, Lethal 5+, Piercing 1' }
   ]},
-  aqMeltaCarbine: { name:'멜타 카빈', type:'ranged', profiles:[{ name:'멜타 카빈', atk:4, hit:'3+', dmg:'6/3', wr:'Range 6", Piercing 2, Devastating 4' }] },
-  aqDagger: { name:'템페스터스 대거', type:'melee', profiles:[{ name:'템페스터스 대거', atk:4, hit:'3+', dmg:'3/5', wr:'Lethal 5+' }] },
-  aqKnife: { name:'나이프', type:'melee', profiles:[{ name:'나이프', atk:3, hit:'4+', dmg:'2/3', wr:'-' }] },
+  aqMeltaCarbine: { name:'멜타 카빈', type:'ranged', profiles:[{ name:'멜타 카빈', atk:4, hit:'3+', dmg:'6/3', wr:'Range 6", Devastating 4, Piercing 2' }] },
+  aqDagger: { name:'템페스터스 대거', type:'melee', profiles:[{ name:'템페스터스 대거', atk:4, hit:'3+', dmg:'3/4', wr:'Ceaseless, Lethal 5+' }] },
+  aqKnife: { name:'피스트', type:'melee', profiles:[{ name:'피스트', atk:3, hit:'4+', dmg:'2/3', wr:'-' }] },
 
-  // 엔젤스 오브 데스
+  // 엔젤스 오브 데스 (26년 8월 에라타 반영)
   aodPowerFist: { name:'파워 피스트', type:'melee', profiles:[{ name:'파워 피스트', atk:5, hit:'3+', dmg:'5/7', wr:'Brutal' }] },
+  aodSgtPowerFist: { name:'파워 피스트', type:'melee', profiles:[{ name:'파워 피스트', atk:5, hit:'4+', dmg:'5/7', wr:'Brutal' }] },
+  aodThunderHammer: { name:'썬더 해머', type:'melee', profiles:[{ name:'썬더 해머', atk:5, hit:'4+', dmg:'5/6', wr:'Shock, Stun' }] },
   aodHeavyBoltPistol: { name:'헤비 볼트 피스톨', type:'ranged', profiles:[{ name:'헤비 볼트 피스톨', atk:4, hit:'3+', dmg:'3/4', wr:'Range 8", Piercing Crits 1' }] },
-  aodHandFlamer: { name:'핸드 플레이머', type:'ranged', profiles:[{ name:'핸드 플레이머', atk:4, hit:'2+', dmg:'3/3', wr:'Range 6", Torrent 1' }] },
+  aodHandFlamer: { name:'핸드 플레이머', type:'ranged', profiles:[{ name:'핸드 플레이머', atk:4, hit:'2+', dmg:'3/3', wr:'Range 6", Saturate, Torrent 1"' }] },
   aodBoltRifle: { name:'볼트 라이플', type:'ranged', profiles:[{ name:'볼트 라이플', atk:4, hit:'3+', dmg:'3/4', wr:'Piercing Crits 1' }] },
-  aodAutoBoltRifle: { name:'오토 볼트 라이플', type:'ranged', profiles:[{ name:'오토 볼트 라이플', atk:4, hit:'3+', dmg:'3/4', wr:'Torrent 1' }] },
-  aodStalkerBoltRifle: { name:'스토커 볼트 라이플', type:'ranged', profiles:[{ name:'스토커 볼트 라이플', atk:4, hit:'3+', dmg:'3/5', wr:'Heavy, Lethal 5+, Piercing 1' }] },
+  aodAutoBoltRifle: { name:'오토 볼트 라이플', type:'ranged', profiles:[{ name:'오토 볼트 라이플', atk:4, hit:'3+', dmg:'3/4', wr:'Torrent 1"' }] },
+  aodStalkerBoltRifle: { name:'스토커 볼트 라이플', type:'ranged', profiles:[
+    { name:'스토커 볼트 (거치)', atk:4, hit:'3+', dmg:'3/5', wr:'Heavy (Dash only), Lethal 5+, Piercing Crits 1' },
+    { name:'스토커 볼트 (기동)', atk:4, hit:'3+', dmg:'3/4', wr:'-' }
+  ]},
+  aodHeavyBolter: { name:'헤비 볼터', type:'ranged', profiles:[
+    { name:'헤비 볼터 (집중)', atk:5, hit:'3+', dmg:'4/5', wr:'Piercing Crits 1' },
+    { name:'헤비 볼터 (소사)', atk:4, hit:'3+', dmg:'4/5', wr:'Piercing Crits 1, Torrent 1"' }
+  ]},
   aodAuxGrenade: { name:'보조 유탄 발사기', type:'ranged', profiles:[
-    { name:'유탄 발사기 (프래그)', atk:4, hit:'3+', dmg:'2/4', wr:'Blast 2' },
+    { name:'유탄 발사기 (프래그)', atk:4, hit:'3+', dmg:'2/4', wr:'Blast 2"' },
     { name:'유탄 발사기 (크랙)', atk:4, hit:'3+', dmg:'4/5', wr:'Piercing 1' }
   ]},
-  aodGrenades: { name:'크랙/프래그 수류탄', type:'ranged', profiles:[
-    { name:'프래그 수류탄', atk:4, hit:'4+', dmg:'2/4', wr:'Range 6", Blast 2' },
-    { name:'크랙 수류탄', atk:4, hit:'4+', dmg:'4/5', wr:'Range 6", Piercing 1' }
+  aodGrenades: { name:'크랙/프래그 수류탄 (Hit+1)', type:'ranged', profiles:[
+    { name:'프래그 수류탄', atk:4, hit:'3+', dmg:'2/4', wr:'Range 6", Blast 2"' },
+    { name:'크랙 수류탄', atk:4, hit:'3+', dmg:'4/5', wr:'Range 6", Piercing 1' }
   ]},
   aodSniperRifle: { name:'볼트 스나이퍼 라이플', type:'ranged', profiles:[
-    { name:'볼트 스나이퍼 (처형)', atk:4, hit:'2+', dmg:'3/4', wr:'Heavy, Silent' },
-    { name:'볼트 스나이퍼 (모티스)', atk:4, hit:'2+', dmg:'3/3', wr:'Devastating 3, Piercing 1, Silent' }
+    { name:'볼트 스나이퍼 (처형)', atk:4, hit:'2+', dmg:'3/4', wr:'Heavy (Dash only), Saturate, Seek Light, Silent' },
+    { name:'볼트 스나이퍼 (하이퍼프래그)', atk:4, hit:'2+', dmg:'2/4', wr:'Blast 1", Heavy (Dash only), Silent' },
+    { name:'볼트 스나이퍼 (모티스)', atk:4, hit:'2+', dmg:'3/3', wr:'Devastating 3, Heavy (Dash only), Piercing 1, Silent' }
   ]},
+  aodSgtChainsword: { name:'체인소드', type:'melee', profiles:[{ name:'체인소드', atk:4, hit:'3+', dmg:'4/5', wr:'-' }] },
   aodChainsword: { name:'체인소드', type:'melee', profiles:[{ name:'체인소드', atk:5, hit:'3+', dmg:'4/5', wr:'-' }] },
   aodPowerWeapon: { name:'파워 웨폰', type:'melee', profiles:[{ name:'파워 웨폰', atk:5, hit:'3+', dmg:'4/6', wr:'Lethal 5+' }] },
 
@@ -125,7 +166,7 @@ const W = {
     { name:'프래그 캐논 (파편탄)', atk:5, hit:'3+', dmg:'4/5', wr:'Torrent 2"' }
   ]},
   dwHellstormBoltRifle: { name:'헬스톰 볼트 라이플', type:'ranged', profiles:[{ name:'헬스톰 볼트 라이플', atk:4, hit:'3+', dmg:'4/5', wr:'Torrent 1"' }] },
-  dwMeltaBomb: { name:'멜타 밤', type:'ranged', profiles:[{ name:'멜타 밤', atk:4, hit:'3+', dmg:'5/3', wr:'Range 3", Devastating 3, Heavy, Limited 1, Piercing 2' }] },
+  dwMeltaBomb: { name:'멜타 밤', type:'ranged', profiles:[{ name:'멜타 밤', atk:4, hit:'3+', dmg:'5/3', wr:'Range 3", Devastating 3, Heavy (Reposition only), Limited 1, Piercing 2' }] },
   dwHeavyThunderHammer: { name:'헤비 썬더 해머', type:'melee', profiles:[{ name:'헤비 썬더 해머', atk:5, hit:'4+', dmg:'6/7', wr:'Shock, Stun' }] },
   dwMarksmanCarbine: { name:'마크스맨 볼트 카빈', type:'ranged', profiles:[{ name:'마크스맨 볼트 카빈', atk:4, hit:'3+', dmg:'3/4', wr:'Lethal 5+' }] },
   dwHeavyPlasma: { name:'헤비 플라즈마 인시너레이터', type:'ranged', profiles:[
@@ -144,7 +185,7 @@ const W = {
   ]},
   dwFists: { name:'피스트', type:'melee', profiles:[{ name:'피스트', atk:4, hit:'3+', dmg:'3/4', wr:'-' }] },
 
-  // 머더윙 (Murderwing)
+  // 머더윙 (Murderwing - 26년 11월 에라타 반영)
   mwLightningClaw: { name:'라이트닝 클로우', type:'melee', profiles:[{ name:'라이트닝 클로우', atk:5, hit:'3+', dmg:'4/5', wr:'Lethal 5+, Rending' }] },
   mwRelicClaws: { name:'렐릭 라이트닝 클로우', type:'melee', profiles:[{ name:'렐릭 라이트닝 클로우', atk:5, hit:'3+', dmg:'4/6', wr:'Ceaseless, Lethal 5+, Rending' }] },
   mwPowerFist: { name:'파워 피스트', type:'melee', profiles:[{ name:'파워 피스트', atk:4, hit:'3+', dmg:'5/7', wr:'Brutal, Shock' }] },
@@ -152,7 +193,7 @@ const W = {
   mwGreatChainaxe: { name:'그레이트 체인액스', type:'melee', profiles:[{ name:'그레이트 체인액스', atk:5, hit:'4+', dmg:'5/7', wr:'Brutal' }] },
   mwWarpClaws: { name:'라이트닝 클로우 (워프)', type:'melee', profiles:[{ name:'라이트닝 클로우', atk:5, hit:'3+', dmg:'4/5', wr:'Ceaseless, Lethal 5+, Rending' }] },
 
-  // 셀레스티안 인시디언트 (Celestian Insidiants)
+  // 셀레스티안 인시디언트 (Celestian Insidiants - 26년 11월 에라타 반영)
   ciInfernoPistol: { name:'인페르노 피스톨', type:'ranged', profiles:[{ name:'인페르노 피스톨', atk:4, hit:'3+', dmg:'4/2', wr:'Range 3", Devastating 3, Piercing 2' }] },
   ciRelicBoltPistol: { name:'렐릭 볼트 피스톨', type:'ranged', profiles:[{ name:'렐릭 볼트 피스톨', atk:4, hit:'3+', dmg:'3/5', wr:'Range 8", Lethal 5+' }] },
   ciRelicCondemnor: { name:'렐릭 컨뎀너 스테이크스로워', type:'ranged', profiles:[{ name:'렐릭 컨뎀너', atk:4, hit:'3+', dmg:'2/2', wr:'Devastating 2, Lethal 5+, Piercing Crits 1, Silent, Anti-PSYKER' }] },
@@ -180,6 +221,10 @@ const W = {
   spLaspistol: { name:'라스피스톨', type:'ranged', profiles:[{ name:'라스피스톨', atk:4, hit:'3+', dmg:'2/3', wr:'Range 8"' }] },
   spGunButt: { name:'개머리판', type:'melee', profiles:[{ name:'개머리판', atk:3, hit:'4+', dmg:'2/3', wr:'-' }] },
   spFists: { name:'피스트', type:'melee', profiles:[{ name:'피스트', atk:3, hit:'4+', dmg:'2/3', wr:'-' }] },
+  spMissileLauncher: { name:'미사일 런처', type:'ranged', profiles:[
+    { name:'미사일 런처 (프래그)', atk:4, hit:'3+', dmg:'3/5', wr:'Blast 2", Heavy' },
+    { name:'미사일 런처 (크랙)', atk:4, hit:'3+', dmg:'5/7', wr:'Heavy, Piercing 1' }
+  ]},
   spLongLas: { name:'롱-라스', type:'ranged', profiles:[
     { name:'롱-라스 (은폐 초탄)', atk:4, hit:'2+', dmg:'3/3', wr:'Devastating 3, Heavy, Silent, Concealed Position*' },
     { name:'롱-라스 (기동)', atk:4, hit:'3+', dmg:'3/4', wr:'-' },
@@ -505,7 +550,7 @@ const FACTIONS = {
     ruleText:'비저너리(필수) + 5명 선택 (총 6명)',
     recommended:['nc_visionary','nc_fearmonger','nc_screecher','nc_skinthief','nc_gunner','nc_heavy_gunner'],
     leaders:[{
-      key:'nc_visionary', name:'비저너리', role:'리더', w:14, apl:3, sv:'3+', m:'6"',
+      key:'nc_visionary', name:'비저너리', role:'리더', w:15, apl:3, sv:'3+', m:'6"',
       triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['어둠의 장막','예지'], customAlert:'', customCond:'' },
       slots:[
         { id:'ranged', label:'사격 무장', selected:'plasma', options:[
@@ -513,17 +558,17 @@ const FACTIONS = {
           { id:'bolt', label:'볼트 피스톨', weapons:[W.ncBoltPistol] }
         ]},
         { id:'melee', label:'근접 무장', selected:'glaive', options:[
-          { id:'glaive', label:'노스트라만 체인글레이브', weapons:[W.ncChainglaive] },
+          { id:'glaive', label:'노스트라만 체인블레이드', weapons:[W.ncChainglaive] },
+          { id:'fist', label:'파워 피스트', weapons:[W.ncPowerFist] },
           { id:'maul', label:'파워 몰', weapons:[W.ncPowerMaul] },
-          { id:'power', label:'파워 웨폰', weapons:[W.ncPowerWeapon] },
-          { id:'chain', label:'체인소드', weapons:[W.ncChainsword] }
+          { id:'power', label:'파워 웨폰', weapons:[W.ncPowerWeapon] }
         ]}
       ], fixedWeapons:[]
     }],
     pool:[
       { key:'nc_fearmonger', name:'피어몽거', role:'지원', w:14, apl:3, sv:'3+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['어둠의 장막','공포'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.ncScopedBoltPistol, W.ncTaintedBlade, W.ncTerrorchem] },
       { key:'nc_screecher', name:'스크리처', role:'근접', w:14, apl:3, sv:'3+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['어둠의 장막','근접 반격'], customAlert:'부상 적 상대 근접 시 리롤/추가 피해 체크', customCond:'상대 모델이 부상 상태이고 근접 통제 범위(1인치) 내인가요?' }, slots:[], fixedWeapons:[W.ncLightningClaws] },
-      { key:'nc_skinthief', name:'스킨시프', role:'암살', w:14, apl:3, sv:'3+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['어둠의 장막','공포'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.ncBoltPistol, W.ncSkinthiefGlaive] },
+      { key:'nc_skinthief', name:'스킨시프', role:'암살', w:14, apl:3, sv:'3+', m:'6"', triggers:{ fnp:0, dr:1, deathCheck:false, ignoreInj:false, tags:['어둠의 장막','공포','근접 피해-1'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.ncBoltPistol, W.ncSkinthiefGlaive] },
       { key:'nc_ventrilokar', name:'벤트릴로카', role:'교란', w:14, apl:3, sv:'3+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['어둠의 장막','교란'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.ncBoltPistol, W.ncChainsword] },
       { key:'nc_gunner', name:'거너', role:'특수화기', w:14, apl:3, sv:'3+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['어둠의 장막'], customAlert:'', customCond:'' },
         slots:[{ id:'main', label:'특수화기 선택', selected:'plasma', options:[
@@ -552,30 +597,34 @@ const FACTIONS = {
     recommended:['dk_watchmaster','dk_confidant','dk_medic','dk_vox','dk_sniper','dk_spotter','dk_bruiser','dk_gunner_plasma','dk_gunner_melta','dk_gunner_grenade'],
     leaders:[{
       key:'dk_watchmaster', name:'워치마스터', role:'리더', w:8, apl:2, sv:'5+', m:'6"',
-      triggers:{ fnp:0, dr:0, deathCheck:true, ignoreInj:false, tags:['근위병 명령'], customAlert:'', customCond:'' },
+      triggers:{ fnp:0, dr:0, deathCheck:true, ignoreInj:false, tags:['근위병 명령','Bring it Down!(Punishing)'], customAlert:'', customCond:'' },
       slots:[{ id:'kit', label:'무장 세트', selected:'plasma_power', options:[
         { id:'plasma_power', label:'플라즈마 피스톨 & 파워 웨폰', weapons:[W.dkPlasmaPistol, W.dkPowerWeapon] },
-        { id:'bolt_chain', label:'볼트 피스톨 & 체인소드', weapons:[W.dkBoltPistol, W.dkChainsword] },
-        { id:'boltgun', label:'볼트건 & 총검', weapons:[W.dkBoltgun, W.dkBayonet] }
+        { id:'bolt_chain', label:'볼트 피스톨 & 체인소드', weapons:[W.dkWmBoltPistol, W.dkWmChainsword] },
+        { id:'relic_power', label:'렐릭 라스피스톨 & 파워 웨폰', weapons:[W.dkWmRelicLaspistol, W.dkPowerWeapon] },
+        { id:'boltgun', label:'볼트건 & 총검', weapons:[W.dkWmBoltgun, W.dkWmBayonet] }
       ]}], fixedWeapons:[]
     }],
     pool:[
-      { key:'dk_confidant', name:'컨피던트', role:'부지휘', w:7, apl:2, sv:'5+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:true, ignoreInj:false, tags:['지휘 승계'], customAlert:'', customCond:'' },
+      { key:'dk_confidant', name:'컨피던트', role:'부지휘', w:7, apl:2, sv:'5+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:true, ignoreInj:false, tags:['지휘 승계','연속 활성화'], customAlert:'', customCond:'' },
         slots:[{ id:'kit', label:'무장 선택', selected:'boltgun', options:[
           { id:'boltgun', label:'볼트건 & 총검', weapons:[W.dkBoltgun, W.dkBayonet] },
           { id:'lasgun', label:'라스건 & 총검', weapons:[W.dkLasgun, W.dkBayonet] },
-          { id:'pistol', label:'볼트 피스톨 & 체인소드', weapons:[W.dkBoltPistol, W.dkChainsword] }
+          { id:'pistol', label:'볼트 피스톨 & 체인소드', weapons:[W.dkBoltPistol, W.dkChainsword] },
+          { id:'relic', label:'렐릭 라스피스톨 & 체인소드', weapons:[W.dkRelicLaspistol, W.dkChainsword] }
         ]}], fixedWeapons:[] },
-      { key:'dk_medic', name:'메딕', role:'의무병', w:7, apl:2, sv:'5+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, isMedic:true, medicUsed:false, tags:['메딕!'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.dkLasgun, W.dkBayonet] },
-      { key:'dk_vox', name:'복스-오퍼레이터', role:'통신', w:7, apl:2, sv:'5+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:true, ignoreInj:false, tags:['통신 중계'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.dkLasgun, W.dkBayonet] },
+      { key:'dk_medic', name:'메딕', role:'의무병', w:7, apl:2, sv:'5+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, isMedic:true, medicUsed:false, tags:['메딕!','메디킷(2D3)'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.dkLasgun, W.dkBayonet] },
+      { key:'dk_vox', name:'복스-오퍼레이터', role:'통신', w:7, apl:2, sv:'5+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:true, ignoreInj:false, tags:['통신 중계','신호(APL+1)'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.dkLasgun, W.dkBayonet] },
       { key:'dk_sniper', name:'스나이퍼', role:'저격', w:7, apl:2, sv:'5+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:true, ignoreInj:false, tags:['은신 저격'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.dkLongLas, W.dkBayonet] },
-      { key:'dk_spotter', name:'스포터', role:'관측', w:7, apl:2, sv:'5+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:true, ignoreInj:false, tags:['포격 관측'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.dkLasgun, W.dkMortar, W.dkBayonet] },
-      { key:'dk_sapper', name:'새퍼', role:'공병', w:7, apl:2, sv:'5+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:true, ignoreInj:false, tags:['사망 시 폭발'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.dkLasgun, W.dkRemoteMine, W.dkBayonet] },
-      { key:'dk_bruiser', name:'브루저', role:'근접', w:7, apl:2, sv:'5+', m:'6"', triggers:{ fnp:0, dr:1, deathCheck:true, ignoreInj:false, tags:['피해 경감 -1'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.dkLasgun, W.dkTrenchClub] },
-      { key:'dk_zealot', name:'질럿', role:'광신도', w:7, apl:2, sv:'5+', m:'6"', triggers:{ fnp:5, dr:0, deathCheck:true, ignoreInj:false, tags:['FNP 5+'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.dkLasgun, W.dkBayonet] },
+      { key:'dk_spotter', name:'스포터', role:'관측', w:7, apl:2, sv:'5+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:true, ignoreInj:false, tags:['포격 관측(3" 내 Seek Light)'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.dkLasgun, W.dkMortar, W.dkBayonet] },
+      { key:'dk_sapper', name:'새퍼', role:'공병', w:7, apl:2, sv:'5+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:true, ignoreInj:false, tags:['원격 지뢰(2")'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.dkLasgun, W.dkRemoteMine, W.dkBayonet] },
+      { key:'dk_bruiser', name:'브루저', role:'근접', w:7, apl:2, sv:'5+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:true, ignoreInj:false, tags:['근접 일반피해 1회 무시','최후의 타격'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.dkLasgun, W.dkTrenchClub] },
+      { key:'dk_veteran', name:'베테랑', role:'고참병', w:7, apl:2, sv:'5+', m:'6"', triggers:{ fnp:0, dr:1, deathCheck:true, ignoreInj:false, tags:['피해 경감 -1','활성화 시 명령'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.dkLasgun, W.dkBionicArm] },
+      { key:'dk_zealot', name:'질럿', role:'광신도', w:7, apl:2, sv:'5+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:true, ignoreInj:false, tags:['사격 방어 전체 리롤','3" 오라(Severe)'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.dkLasgun, W.dkBayonet] },
       { key:'dk_gunner_plasma', name:'거너 (플라즈마)', role:'특수화기', w:7, apl:2, sv:'5+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:true, ignoreInj:false, tags:['죽음으로 속죄'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.dkPlasmaGun, W.dkBayonet] },
       { key:'dk_gunner_melta', name:'거너 (멜타)', role:'특수화기', w:7, apl:2, sv:'5+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:true, ignoreInj:false, tags:['죽음으로 속죄'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.dkMeltagun, W.dkBayonet] },
       { key:'dk_gunner_grenade', name:'거너 (그레네이드)', role:'특수화기', w:7, apl:2, sv:'5+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:true, ignoreInj:false, tags:['죽음으로 속죄'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.dkGrenadeLauncher, W.dkBayonet] },
+      { key:'dk_gunner_flamer', name:'거너 (플레이머)', role:'특수화기', w:7, apl:2, sv:'5+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:true, ignoreInj:false, tags:['죽음으로 속죄'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.dkFlamer, W.dkBayonet] },
       { key:'dk_trooper', name:'트루퍼', role:'보병', w:7, apl:2, sv:'5+', m:'6"', duplicate:true, triggers:{ fnp:0, dr:0, deathCheck:true, ignoreInj:false, tags:['GA2'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.dkLasgun, W.dkBayonet] }
     ]
   },
@@ -589,20 +638,21 @@ const FACTIONS = {
     leaders:[{
       key:'aq_tempestor', name:'템페스터', role:'리더', w:9, apl:3, sv:'4+', m:'6"',
       triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['강하 투입'], customAlert:'', customCond:'' },
-      slots:[{ id:'kit', label:'무장 세트', selected:'relic_power', options:[
-        { id:'relic_power', label:'렐릭 볼트 피스톨 & 파워 웨폰', weapons:[W.aqRelicBoltPistol, W.dkPowerWeapon] },
-        { id:'carbine_chain', label:'핫샷 라스카빈 & 체인소드', weapons:[W.aqLascarbine, W.dkChainsword] }
+      slots:[{ id:'kit', label:'무장 세트', selected:'laspistol_power', options:[
+        { id:'laspistol_power', label:'핫샷 라스피스톨 & 파워 웨폰', weapons:[W.aqLaspistol, W.aqPowerWeapon] },
+        { id:'relic_chain', label:'렐릭 볼트 피스톨 & 체인소드', weapons:[W.aqRelicBoltPistol, W.aqChainsword] },
+        { id:'carbine_fists', label:'핫샷 라스카빈 & 피스트', weapons:[W.aqLascarbine, W.aqTempestorFists] }
       ]}], fixedWeapons:[]
     }],
     pool:[
-      { key:'aq_sentry', name:'서보-센트리', role:'포탑', w:10, apl:2, sv:'4+', m:'4"', triggers:{ fnp:0, dr:0, deathCheck:true, ignoreInj:true, tags:['부상 무시','사망 시 폭발'], customAlert:'', customCond:'' },
+      { key:'aq_sentry', name:'서보-센트리', role:'포탑', w:10, apl:2, sv:'3+', m:'4"', triggers:{ fnp:0, dr:0, deathCheck:true, ignoreInj:true, tags:['부상 무시','사망 시 폭발'], customAlert:'', customCond:'' },
         slots:[{ id:'turret', label:'포탑 주무기', selected:'volley', options:[
           { id:'volley', label:'핫샷 발리건', weapons:[W.aqVolleyGun] },
           { id:'grenade', label:'그레네이드 런처', weapons:[W.aqTurretGrenade] },
           { id:'flamer', label:'플레이머', weapons:[W.ncFlamer] }
         ]}], fixedWeapons:[] },
       { key:'aq_gunfighter', name:'건파이터', role:'쌍권총', w:8, apl:2, sv:'4+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['강하 투입'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.aqTwinLaspistols, W.aqKnife] },
-      { key:'aq_grenadier', name:'그레네디어', role:'폭발물', w:8, apl:2, sv:'4+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['강하 투입'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.aqLascarbine, W.aqMeltaBomb, W.aqKnife] },
+      { key:'aq_grenadier', name:'그레네디어', role:'폭발물', w:8, apl:2, sv:'4+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['강하 투입','수류탄 Hit+1'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.aqLaspistol, W.aqMeltaBomb, W.aqKnife] },
       { key:'aq_marksman', name:'마크스맨', role:'저격', w:8, apl:2, sv:'4+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['강하 투입'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.aqLongLas, W.aqKnife] },
       { key:'aq_precursor', name:'프리커서', role:'근접', w:8, apl:2, sv:'4+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['강하 투입','근접 반격'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.aqLaspistol, W.aqDagger] },
       { key:'aq_gunner_plasma', name:'거너 (플라즈마)', role:'특수화기', w:8, apl:2, sv:'4+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['강하 투입'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.aqPlasmaCarbine, W.aqKnife] },
@@ -628,8 +678,10 @@ const FACTIONS = {
           ]},
           { id:'melee', label:'근접 무장', selected:'power', options:[
             { id:'power', label:'파워 웨폰', weapons:[W.aodPowerWeapon] },
-            { id:'fist', label:'파워 피스트', weapons:[W.aodPowerFist] },
-            { id:'chain', label:'체인소드', weapons:[W.aodChainsword] }
+            { id:'fist', label:'파워 피스트', weapons:[W.aodSgtPowerFist] },
+            { id:'hammer', label:'썬더 해머', weapons:[W.aodThunderHammer] },
+            { id:'chain', label:'체인소드', weapons:[W.aodSgtChainsword] },
+            { id:'fists', label:'피스트', weapons:[W.ncFists] }
           ]}
         ], fixedWeapons:[] },
       { key:'aod_assault_sgt', name:'어썰트 서전트', role:'리더', w:15, apl:3, sv:'3+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['아스타르테스'], customAlert:'', customCond:'' },
@@ -640,16 +692,22 @@ const FACTIONS = {
             { id:'flamer', label:'핸드 플레이머', weapons:[W.aodHandFlamer] }
           ]},
           { id:'melee', label:'근접 무장', selected:'fist', options:[
-            { id:'fist', label:'파워 피스트', weapons:[W.aodPowerFist] },
+            { id:'fist', label:'파워 피스트', weapons:[W.aodSgtPowerFist] },
             { id:'power', label:'파워 웨폰', weapons:[W.aodPowerWeapon] },
+            { id:'hammer', label:'썬더 해머', weapons:[W.aodThunderHammer] },
             { id:'chain', label:'체인소드', weapons:[W.aodChainsword] }
           ]}
         ], fixedWeapons:[] }
     ],
     pool:[
-      { key:'aod_eliminator', name:'엘리미네이터 스나이퍼', role:'저격', w:14, apl:3, sv:'3+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['아스타르테스','카멜레올린'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.aodSniperRifle, W.ncBoltPistol] },
-      { key:'aod_heavy_gunner', name:'헤비 인터세서 거너', role:'중화기', w:18, apl:3, sv:'3+', m:'5"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:true, tags:['아스타르테스','부상 무시'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.ncHeavyBolter, W.ncFists] },
-      { key:'aod_intercessor_gunner', name:'인터세서 거너', role:'유탄', w:14, apl:3, sv:'3+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['아스타르테스'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.aodBoltRifle, W.aodAuxGrenade, W.ncFists] },
+      { key:'aod_eliminator', name:'엘리미네이터 스나이퍼', role:'저격', w:12, apl:3, sv:'3+', m:'7"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['아스타르테스','카멜레올린'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.aodSniperRifle, W.ncBoltPistol, W.ncFists] },
+      { key:'aod_heavy_gunner', name:'헤비 인터세서 거너', role:'중화기', w:18, apl:3, sv:'3+', m:'5"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:true, tags:['아스타르테스','부상 무시'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.aodHeavyBolter, W.ncBoltPistol, W.ncFists] },
+      { key:'aod_intercessor_gunner', name:'인터세서 거너', role:'유탄', w:14, apl:3, sv:'3+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['아스타르테스'], customAlert:'', customCond:'' },
+        slots:[{ id:'rifle', label:'라이플 선택', selected:'bolt', options:[
+          { id:'bolt', label:'볼트 라이플', weapons:[W.aodBoltRifle] },
+          { id:'auto', label:'오토 볼트 라이플', weapons:[W.aodAutoBoltRifle] },
+          { id:'stalker', label:'스토커 볼트 라이플', weapons:[W.aodStalkerBoltRifle] }
+        ]}], fixedWeapons:[W.aodAuxGrenade, W.ncFists] },
       { key:'aod_grenadier', name:'어썰트 그레네디어', role:'돌격', w:14, apl:3, sv:'3+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['아스타르테스'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.aodHeavyBoltPistol, W.aodChainsword, W.aodGrenades] },
       { key:'aod_intercessor_warrior', name:'인터세서 워리어', role:'보병', w:14, apl:3, sv:'3+', m:'6"', duplicate:true, triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['아스타르테스'], customAlert:'', customCond:'' },
         slots:[{ id:'rifle', label:'라이플 선택', selected:'bolt', options:[
@@ -791,7 +849,7 @@ const FACTIONS = {
           { id:'plasma', label:'플라즈마 건', weapons:[W.ncPlasmaGun] },
           { id:'melta', label:'멜타건', weapons:[W.ncMeltagun] }
         ]}], fixedWeapons:[W.spGunButt] },
-      { key:'sp_heavy_gunner', name:'헤비 거너', role:'중화기', w:8, apl:2, sv:'5+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['화기반(로더 인접 시 대시 가능)'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.spLaspistol, W.ncMissileLauncher, W.spFists] },
+      { key:'sp_heavy_gunner', name:'헤비 거너', role:'중화기', w:8, apl:2, sv:'5+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['화기반(로더 인접 시 대시 가능)'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.spLaspistol, W.spMissileLauncher, W.spFists] },
       { key:'sp_loader', name:'로더', role:'장전수', w:8, apl:2, sv:'5+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['사격 지원(리롤 1)','무료 사격(1AP)'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.spLaspistol, W.spFists] },
       { key:'sp_sharpshooter', name:'샤프슈터', role:'저격', w:8, apl:2, sv:'5+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['은폐 초탄(Silent)','위장 망토'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.spLongLas, W.spGunButt] },
       { key:'sp_stub_gunner', name:'스터브-거너', role:'제압 사격', w:8, apl:2, sv:'5+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['3" 제압(적 ATK-1)','위장 망토'], customAlert:'제압 사격: 교전 상태 & 시야 내 3" 적 무기 ATK -1 (최소 1)', customCond:'교전(Engage) 오더이며 적 통제 범위 밖, 대상이 시야 내 3" 이내인가요?' }, slots:[], fixedWeapons:[W.spAutostubber, W.spFists] },
@@ -884,7 +942,7 @@ const TRAIT_GLOSSARY = {
   '고무됨': '셀레스티안 인시디언트 INSPIRING 상태: 공격 시 치명타가 없으면 일반 성공 1개를 치명타로 승격(Severe)하며, 이 상태에서 사망 시 6" 아군에게 순교 축복을 부여합니다.',
 
   // 네메시스 클로우
-  '어둠의 장막': 'In Midnight Clad: 공격자와 6" 초과 거리이고 중엄폐/지형 1" 이내일 때 시야 방해(Obscured)로 취급됩니다. 은신(Conceal) 오더 상태이면 아예 사격 타겟 지정 불가!',
+  '어둠의 장막': 'In Midnight Clad (26년 10월 에라타): 공격자와 8" 초과 거리이고 중엄폐 1" 이내(또는 Vantage 아래)일 때 시야 방해(Obscured)로 취급됩니다.',
   '예지': '비저너리 고유 능력(Prescience): 매 TP 시작 시 예지 포인트 1D3을 새로 획득합니다(TP 종료 시 이월 불가). 각 예지 효과는 턴당 1회만 사용 가능하며, 흉조(방어)는 비저너리 본인의 일반 피해 1개만 무시합니다.',
   '공포': 'Vox Scream / 공포 오라: 6" 이내 적군의 근접전 명중을 방해하거나 거점 점령(APL)과 활성화를 압박합니다.',
   '근접 반격': '근접전 특화: 부상 상태인 적을 상대로 근접 공격 시 리롤·추가 피해 등 강력한 압박을 가합니다.',
@@ -1082,7 +1140,7 @@ const FACTION_COMBAT_ABILITIES = [
     id: 'nc_midnight_clad', factionId: 'nemesis_claw', phase: 'defense', mode: 'ranged',
     name: '🌑 어둠의 장막 (In Midnight Clad)',
     effect: '사격 방어 시 시야 방해(Obscured)를 즉시 적용해 공격 치명타를 일반 성공으로 강등하고 일반 성공 1개를 제거합니다.',
-    restriction: '공격자와 6" 초과 거리 & 중엄폐/지형 1" 이내 조건 (은신 오더 상태면 아예 사격 타겟 지정 불가)',
+    restriction: '공격자와 8" 초과 거리 & 중엄폐 1" 이내(또는 Vantage 아래) 조건 (26년 10월 에라타 반영)',
     maxPerTp: null,
     match: (ctx) => combat && !combat.midnightClad && !combat.obscured,
     apply: () => {
