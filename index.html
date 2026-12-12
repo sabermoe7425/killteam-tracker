@@ -248,9 +248,81 @@
     filter: grayscale(65%);
   }
   .card-expended {
-    background: #101520;
-    border-color: #1f2937;
-    opacity: 0.85;
+    background: #0d121b;
+    border-color: #1e293b;
+    opacity: 0.64;
+    filter: saturate(0.75);
+  }
+  .card-order-engage {
+    border-left: 4px solid var(--orange);
+    background-image: linear-gradient(180deg, rgba(245, 158, 11, 0.08) 0%, transparent 42px);
+  }
+  .card-order-conceal {
+    border-left: 4px solid var(--cyan);
+    background-image: linear-gradient(180deg, rgba(6, 182, 212, 0.08) 0%, transparent 42px);
+  }
+  .card-compact {
+    padding: 9px 11px !important;
+  }
+  .card-compact .hp-track { height: 8px; }
+  .pill-live-status {
+    font-size: 11px !important;
+    padding: 3px 8px !important;
+    font-weight: 800 !important;
+  }
+  .passive-summary-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 7px;
+    font-size: 10px;
+    font-weight: 700;
+    border: 1px dashed var(--border-light);
+    background: rgba(14, 18, 27, 0.85);
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .passive-summary-chip:hover { border-color: var(--orange); color: #fde68a; }
+  .cb-cancel-box {
+    background: rgba(11, 14, 20, 0.82);
+    border: 1px solid var(--border-light);
+    border-radius: 10px;
+    padding: 7px 10px;
+    margin-top: 6px;
+    text-align: left;
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: #cbd5e1;
+  }
+  .cb-opts-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 9px;
+    border-radius: 10px;
+    background: var(--deep);
+    border: 1px solid var(--border);
+  }
+  .readonly-turn-banner {
+    background: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(245, 158, 11, 0.6);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 11.5px;
+    color: #fde68a;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .melee-preview-sub {
+    display: block;
+    font-size: 10px;
+    font-weight: 700;
+    opacity: 0.9;
+    margin-top: 2px;
   }
   @keyframes injuredPulse {
     0%, 100% { border-color: rgba(239, 68, 68, 0.95); box-shadow: 0 0 14px rgba(239, 68, 68, 0.28); }
@@ -302,7 +374,7 @@
   /* HP 바 */
   .hp-track {
     width: 100%;
-    height: 10px;
+    height: 12px;
     background: #070a0f;
     border-radius: 999px;
     overflow: hidden;
@@ -514,21 +586,21 @@
   /* 플로팅 주사위 버튼 */
   .fab-dice {
     position: fixed;
-    right: 16px;
-    bottom: 20px;
+    right: 14px;
+    bottom: 18px;
     z-index: 45;
-    min-height: 54px;
-    padding: 0 18px;
+    min-height: 48px;
+    padding: 0 15px;
     border-radius: 999px;
-    background: linear-gradient(135deg, #f59e0b, #ea580c);
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.92), rgba(234, 88, 12, 0.92));
     color: #090d14;
     font-weight: 900;
-    font-size: 14px;
-    box-shadow: 0 8px 24px rgba(245, 158, 11, 0.45);
-    border: 2px solid rgba(255, 255, 255, 0.35);
+    font-size: 13px;
+    box-shadow: 0 8px 22px rgba(245, 158, 11, 0.38);
+    border: 2px solid rgba(255, 255, 255, 0.32);
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
   }
 
   /* 하단 고정 바 (로스터 픽창) */
@@ -1717,7 +1789,7 @@
     </div>
   </header>
 
-  <main class="container space-y-3" style="padding-top:10px;padding-bottom:100px;">
+  <main class="container space-y-3" style="padding-top:10px;padding-bottom:136px;">
     <!-- 단일 팀 보기 컨테이너 -->
     <div id="tracker-single-wrap" class="space-y-3">
       <!-- CP / VP + 팩션 고유 규칙 배너 (모바일 세로 공간 확보를 위해 스크롤 본문 최상단 배치) -->
@@ -1749,6 +1821,7 @@
           <div style="font-size:10px;color:var(--muted);">요원 터치: 조종 창 · 배지 터치: 규칙 설명</div>
         </div>
         <div class="flex items-center gap-1 shrink-0">
+          <button id="btn-compact-cards" class="btn btn-xs" onclick="toggleCompactCards()" title="다수 팩션용 간편 카드 보기">▤ 간편</button>
           <button id="btn-sort-ready" class="btn btn-xs btn-ghost-emerald" onclick="toggleSortReadyFirst()" title="대기 요원 상단 자동 정렬">⇅ 대기순</button>
           <button class="btn btn-xs" onclick="copyBattleSummary()" title="현재 전황 텍스트 복사">📋 전황</button>
           <button class="btn btn-xs btn-ghost-cyan" onclick="openOpModal()">+ 모델</button>
@@ -2166,6 +2239,9 @@
       <button class="btn w-full" style="justify-content:space-between;" onclick="toggleSortReadyFirst()">
         <span>⇅ 대기 요원 상단 자동 정렬</span><span id="menu-sort-state" class="badge badge-emerald">ON</span>
       </button>
+      <button class="btn w-full" style="justify-content:space-between;" onclick="toggleCompactCards()">
+        <span>▤ 간편 카드 모드 (다수 팩션 2줄 압축)</span><span id="menu-compact-state" class="badge">OFF</span>
+      </button>
       <button class="btn w-full btn-ghost-orange" style="justify-content:space-between;" onclick="toggleWakeLock()">
         <span>☀️ 화면 꺼짐 방지 (테이블 플레이용)</span><span id="menu-wakelock-state" class="badge">OFF</span>
       </button>
@@ -2500,9 +2576,9 @@
   </div>
 </div>
 
-<script src="./data.js?v=5.8"></script>
-<script src="./app.js?v=5.8"></script>
-<script src="./devlan.js?v=5.8"></script>
-<script src="./tutorial.js?v=5.8"></script>
+<script src="./data.js?v=5.9"></script>
+<script src="./app.js?v=5.9"></script>
+<script src="./devlan.js?v=5.9"></script>
+<script src="./tutorial.js?v=5.9"></script>
 </body>
 </html>
