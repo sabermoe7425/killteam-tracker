@@ -1,5 +1,5 @@
 /* ============================================================================
-   KILL TEAM 3RD (KT24) v5.7 - 코어 애플리케이션 로직 모듈 (app.js)
+   KILL TEAM 3RD (KT24) v5.8 - 코어 애플리케이션 로직 모듈 (app.js)
    상태 관리 / 로스터 / 3탭 요원 조종 창 / 전투 해결기 / 트리거 / 토큰 허브 / 사진 / 저장 슬롯
    * 분리 모듈: devlan.js (테러 온 데블란 PvE) · tutorial.js (라이트 룰 튜토리얼) *
    ============================================================================ */
@@ -8,6 +8,7 @@ const STORAGE_KEY = 'kt_tactical_v4';
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const uid = (p = 'id') => `${p}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
 const esc = (s) => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const jsStr = (s) => esc(String(s ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, ' '));
 const rollD6 = () => Math.floor(Math.random() * 6) + 1;
 const rollD3 = () => Math.floor(Math.random() * 3) + 1;
 
@@ -346,6 +347,8 @@ function ensureOpStatusFields(o) {
     if (typeof o.statusTags[k] !== 'boolean') o.statusTags[k] = false;
   });
   if (typeof o.counteracted !== 'boolean') o.counteracted = false;
+  if (typeof o.counteracting !== 'boolean') o.counteracting = false;
+  if (typeof o.lastShotWasBolt !== 'boolean') o.lastShotWasBolt = false;
   if (!o.limitedUsed || typeof o.limitedUsed !== 'object') o.limitedUsed = {};
   if (typeof o.markerColor !== 'string') o.markerColor = '';
   if (typeof o.markerTag !== 'string') o.markerTag = '';
@@ -931,45 +934,48 @@ let confirmCb = null;
 let combat = null;
 let diceTray = { tab:'free', count:4, dice:[], history:[], initMy:null, initEnemy:null, checkTarget:3, checkCount:4, checkDice:[] };
 
+function normalizeState(p) {
+  if (!p || !p.teams || !p.teams.my || !p.teams.enemy) return defaultState();
+  if (!p.appMode) p.appMode = 'killteam';
+  if (!p.armyFilter) p.armyFilter = 'all';
+  if (typeof p.turnLockEnabled !== 'boolean') p.turnLockEnabled = true;
+  if (typeof p.autoSwitchTeam !== 'boolean') p.autoSwitchTeam = true;
+  if (typeof p.sortReadyFirst !== 'boolean') p.sortReadyFirst = true;
+  if (!p.turnOwner) p.turnOwner = 'free';
+  if (typeof p.roundReadyToAdvance !== 'boolean') p.roundReadyToAdvance = false;
+  if (typeof p.tp1InitPrompted !== 'boolean') p.tp1InitPrompted = false;
+  if (typeof p.prevSecondPlayer === 'undefined') p.prevSecondPlayer = null;
+  if (typeof p.inProgressOp === 'undefined') p.inProgressOp = null;
+  if (!Array.isArray(p.battleLog)) p.battleLog = [];
+  if (typeof p.enemyActsLeft !== 'number') p.enemyActsLeft = 0;
+  if (typeof p.ga2Chain !== 'boolean') p.ga2Chain = false;
+  if (!p.devlan) p.devlan = defaultState().devlan;
+  if (typeof p.devlan.activeTargetType === 'undefined') p.devlan.activeTargetType = null;
+  if (typeof p.devlan.activeCardBuff !== 'string') p.devlan.activeCardBuff = '';
+  if (!Array.isArray(p.snapshots) || p.snapshots.length !== 3) p.snapshots = [null, null, null];
+  if (!p.board) p.board = defaultBoardState();
+  if (!Array.isArray(p.board.objectives)) p.board.objectives = defaultBoardState().objectives;
+  if (!Array.isArray(p.board.smokes)) p.board.smokes = [];
+  if (!Array.isArray(p.board.markers)) p.board.markers = [];
+  ['my','enemy'].forEach(k => {
+    if (!p.teams[k].tpUses) p.teams[k].tpUses = {};
+    if (!p.teams[k].scores) p.teams[k].scores = { crit: 0, tac: 0, primary: '', manualOffset: p.teams[k].vp || 0 };
+    if (!Array.isArray(p.teams[k].equip)) p.teams[k].equip = defaultTeamEquip();
+    if (typeof p.teams[k].prescience !== 'number') p.teams[k].prescience = p.teams[k].factionId === 'nemesis_claw' ? 2 : 0;
+    (p.teams[k].operatives || []).forEach(o => {
+      ensureOpStatusFields(o);
+      if (typeof o.remAp !== 'number') o.remAp = o.ready ? Math.max(1, (o.apl||2)+(o.aplMod||0)) : 0;
+      if (!Array.isArray(o.actionsUsed)) o.actionsUsed = [];
+    });
+  });
+  return p;
+}
+
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return defaultState();
-    const p = JSON.parse(raw);
-    if (!p || !p.teams || !p.teams.my || !p.teams.enemy) return defaultState();
-    if (!p.appMode) p.appMode = 'killteam';
-    if (!p.armyFilter) p.armyFilter = 'all';
-    if (typeof p.turnLockEnabled !== 'boolean') p.turnLockEnabled = true;
-    if (typeof p.autoSwitchTeam !== 'boolean') p.autoSwitchTeam = true;
-    if (typeof p.sortReadyFirst !== 'boolean') p.sortReadyFirst = true;
-    if (!p.turnOwner) p.turnOwner = 'free';
-    if (typeof p.roundReadyToAdvance !== 'boolean') p.roundReadyToAdvance = false;
-    if (typeof p.tp1InitPrompted !== 'boolean') p.tp1InitPrompted = false;
-    if (typeof p.prevSecondPlayer === 'undefined') p.prevSecondPlayer = null;
-    if (typeof p.inProgressOp === 'undefined') p.inProgressOp = null;
-    if (!Array.isArray(p.battleLog)) p.battleLog = [];
-    if (typeof p.enemyActsLeft !== 'number') p.enemyActsLeft = 0;
-    if (typeof p.ga2Chain !== 'boolean') p.ga2Chain = false;
-    if (!p.devlan) p.devlan = defaultState().devlan;
-    if (typeof p.devlan.activeTargetType === 'undefined') p.devlan.activeTargetType = null;
-    if (typeof p.devlan.activeCardBuff !== 'string') p.devlan.activeCardBuff = '';
-    if (!Array.isArray(p.snapshots) || p.snapshots.length !== 3) p.snapshots = [null, null, null];
-    if (!p.board) p.board = defaultBoardState();
-    if (!Array.isArray(p.board.objectives)) p.board.objectives = defaultBoardState().objectives;
-    if (!Array.isArray(p.board.smokes)) p.board.smokes = [];
-    if (!Array.isArray(p.board.markers)) p.board.markers = [];
-    ['my','enemy'].forEach(k => {
-      if (!p.teams[k].tpUses) p.teams[k].tpUses = {};
-      if (!p.teams[k].scores) p.teams[k].scores = { crit: 0, tac: 0, primary: '', manualOffset: p.teams[k].vp || 0 };
-      if (!Array.isArray(p.teams[k].equip)) p.teams[k].equip = defaultTeamEquip();
-      if (typeof p.teams[k].prescience !== 'number') p.teams[k].prescience = p.teams[k].factionId === 'nemesis_claw' ? 2 : 0;
-      (p.teams[k].operatives || []).forEach(o => {
-        ensureOpStatusFields(o);
-        if (typeof o.remAp !== 'number') o.remAp = o.ready ? Math.max(1, (o.apl||2)+(o.aplMod||0)) : 0;
-        if (!Array.isArray(o.actionsUsed)) o.actionsUsed = [];
-      });
-    });
-    return p;
+    return normalizeState(JSON.parse(raw));
   } catch (e) { return defaultState(); }
 }
 
@@ -1811,9 +1817,11 @@ function buildOperativeCardHtml(op, team, teamKey) {
     <div class="flex items-center justify-between gap-2 mb-2" style="flex-wrap:wrap;">
       <div class="flex items-center gap-1">
         <span class="badge ${op.order==='engage'?'badge-orange':'badge-cyan'}">${op.order==='engage'?'⚔️ 교전':'🛡️ 은신'}</span>
-        ${inProgress
-          ? `<span class="badge badge-cyan" style="border-color:var(--cyan);">⚡ 행동 중 (${remAp} AP)</span>`
-          : `<span class="badge ${op.ready?'badge-emerald':''}">${op.ready?'● 대기':'✓ 완료'}</span>`}
+        ${op.counteracting
+          ? `<span class="badge badge-orange" style="border-color:var(--orange);">⚡ 반격 중 (${remAp} AP · 이동 2")</span>`
+          : (inProgress
+              ? `<span class="badge badge-cyan" style="border-color:var(--cyan);">⚡ 행동 중 (${remAp} AP)</span>`
+              : `<span class="badge ${op.ready?'badge-emerald':''}">${op.ready?'● 대기':'✓ 완료'}</span>`)}
       </div>
       <div class="flex items-center gap-2 mono">
         <span style="font-size:10px;color:var(--cyan);font-weight:800;">AP ${remAp}/${maxAp}</span>
@@ -1858,7 +1866,9 @@ function buildOperativeCardHtml(op, team, teamKey) {
 // 7-B. 요원 전용 조종 창 (3탭: 이동&AP / 공격·무장 / 엄폐·은신·특성)
 // ============================================================================
 function isOpInProgress(op, teamKey) {
-  if (!op || op.currentWounds <= 0 || !op.ready) return false;
+  if (!op || op.currentWounds <= 0) return false;
+  if (op.counteracting) return true;
+  if (!op.ready) return false;
   const maxAp = getMaxAp(op);
   const remAp = getRemAp(op);
   const used = Array.isArray(op.actionsUsed) ? op.actionsUsed : [];
@@ -1871,16 +1881,46 @@ function findInProgressOp(teamKey) {
   return team.operatives.find(o => isOpInProgress(o, teamKey)) || null;
 }
 
+function startCounteractActivation(teamKey, opId) {
+  const op = getOp(opId, teamKey);
+  if (!op || op.currentWounds <= 0) return;
+  ensureOpStatusFields(op);
+  pushUndo(`${op.name} 반격(Counteract) 시작`);
+  op.counteracting = true;
+  op.remAp = 1;
+  op.actionsUsed = [];
+  op.heavyShotType = '';
+  op.lastShotWasBolt = false;
+  op.actSnapshot = {
+    remAp: 0,
+    actionsUsed: [],
+    limitedUsed: clone(op.limitedUsed || {}),
+    guard: !!op.statusTags.guard,
+    heavyShotType: '',
+    lastShotWasBolt: false,
+    order: op.order,
+    wasCounteracting: true
+  };
+  state.inProgressOp = { teamKey, opId: op.id };
+  addBattleLog(`⚡ [${teamKey==='my'?'내 팀':'상대'}] ${op.name} 반격(Counteract) 개시 (무료 1 AP · 이동 2" 제한)`);
+  saveState();
+  renderTracker();
+  if (opControlCtx && opControlCtx.opId === op.id) renderOpControlModal();
+  toast(`⚡ ${op.name} 반격(Counteract) 시작! 무료 1 AP 지급 (이동 최대 2")`);
+}
+
 function captureOpActivationSnapshot(op) {
   ensureOpStatusFields(op);
-  if (!op.actSnapshot && op.ready && getRemAp(op) === getMaxAp(op) && (!op.actionsUsed || op.actionsUsed.length === 0)) {
+  if (!op.actSnapshot && (op.ready || op.counteracting) && getRemAp(op) === (op.counteracting ? 1 : getMaxAp(op)) && (!op.actionsUsed || op.actionsUsed.length === 0)) {
     op.actSnapshot = {
       remAp: getRemAp(op),
       actionsUsed: [],
       limitedUsed: clone(op.limitedUsed || {}),
       guard: !!op.statusTags.guard,
       heavyShotType: op.heavyShotType || '',
-      order: op.order
+      lastShotWasBolt: !!op.lastShotWasBolt,
+      order: op.order,
+      wasCounteracting: !!op.counteracting
     };
   }
 }
@@ -1891,27 +1931,100 @@ function cancelOpActivationAndClose(teamKey, opId) {
     ensureOpStatusFields(op);
     pushUndo(`${op.name} 이번 행동 취소`);
     const snap = op.actSnapshot;
-    if (snap) {
+    const wasCt = !!(op.counteracting || (snap && snap.wasCounteracting));
+    op.counteracting = false;
+    if (wasCt) {
+      op.remAp = 0;
+      op.actionsUsed = [];
+      op.heavyShotType = '';
+      op.lastShotWasBolt = false;
+      if (snap) {
+        op.limitedUsed = clone(snap.limitedUsed || {});
+        op.statusTags.guard = !!snap.guard;
+        if (snap.order) op.order = snap.order;
+      }
+      op.ready = false;
+    } else if (snap) {
       op.remAp = typeof snap.remAp === 'number' ? snap.remAp : getMaxAp(op);
       op.actionsUsed = Array.isArray(snap.actionsUsed) ? clone(snap.actionsUsed) : [];
       op.limitedUsed = clone(snap.limitedUsed || {});
       op.statusTags.guard = !!snap.guard;
       op.heavyShotType = snap.heavyShotType || '';
+      op.lastShotWasBolt = !!snap.lastShotWasBolt;
       if (snap.order) op.order = snap.order;
+      if (op.currentWounds > 0) op.ready = true;
     } else {
       op.remAp = getMaxAp(op);
       op.actionsUsed = [];
       op.heavyShotType = '';
+      op.lastShotWasBolt = false;
+      if (op.currentWounds > 0) op.ready = true;
     }
     op.actSnapshot = null;
-    if (op.currentWounds > 0) op.ready = true;
     if (state.inProgressOp && state.inProgressOp.opId === op.id) state.inProgressOp = null;
-    addBattleLog(`↩️ [${op.name}] 행동 취소 · AP 복구 (${op.remAp}/${getMaxAp(op)})`);
+    addBattleLog(`↩️ [${op.name}] ${wasCt ? '반격 취소' : '행동 취소 · AP 복구'}`);
     saveState();
     renderTracker();
-    toast(`↩️ ${op.name}의 이번 행동을 취소하고 AP를 복구했습니다.`);
+    toast(wasCt ? `↩️ ${op.name}의 반격(Counteract)을 취소했습니다.` : `↩️ ${op.name}의 이번 행동을 취소하고 AP를 복구했습니다.`);
   }
   closeOpControlModal();
+}
+
+function isBoltWeaponName(name) {
+  return /볼트|bolt|스토커|stalker|헬스톰|hellstorm/i.test(String(name || ''));
+}
+
+function getWeaponAttackBlockReason(op, team, w, prof, used, movedAny) {
+  const tr = (op && op.triggers) || {};
+  const tags = tr.tags || [];
+  const pwr = parseWeaponRules(prof.wr);
+
+  if (w.type === 'ranged' && op.order === 'conceal' && !pwr.silent) {
+    return '은신 중 비소음 불가';
+  }
+  if (w.type === 'ranged' && pwr.heavyType) {
+    const usedRep = used.includes('재배치');
+    const usedDash = used.includes('대시');
+    const usedCharge = used.includes('돌격');
+    const usedFall = used.includes('후퇴');
+    if (pwr.heavyType === 'heavy' && movedAny) return '이동 후 Heavy 불가';
+    if (pwr.heavyType === 'dash_only' && (usedRep || usedCharge || usedFall)) return '대시 외 이동 후 불가';
+    if (pwr.heavyType === 'reposition_only' && (usedDash || usedCharge || usedFall)) return '재배치 외 이동 후 불가';
+  }
+
+  // KT24 1활성화 1회 액션 제한 (사격·근접 중복 방지 + 팩션 예외 허용)
+  const shootCount = used.filter(u => u === '사격').length;
+  const fightCount = used.filter(u => u === '근접').length;
+  const hasAstartes = tags.some(t => t.includes('아스타르테스'));
+  const isKasrkinHotshot = (team && team.factionId === 'kasrkin') && (
+    tags.some(t => t.includes('핫샷')) || String(prof.name || '').includes('핫샷')
+  );
+  const isRtFrenzy = !!(op.isRedTerror && state.devlan && String(state.devlan.activeCardBuff || '').includes('광폭화'));
+
+  if (w.type === 'ranged' && shootCount >= 1) {
+    if (op.counteracting) return '반격 중 1회 제한';
+    if (hasAstartes) {
+      if (shootCount >= 2) return '최대 2회 사격 완료';
+      if (!op.lastShotWasBolt && !isBoltWeaponName(prof.name)) return '2회째 볼트 무기 필수';
+    } else if (isKasrkinHotshot) {
+      if (movedAny) return '이동 후 속사 불가';
+      if (shootCount >= 2) return '속사 최대 2회 완료';
+    } else {
+      return '활성화당 사격 1회 제한';
+    }
+  }
+
+  if (w.type === 'melee' && fightCount >= 1) {
+    if (op.counteracting) return '반격 중 1회 제한';
+    if (hasAstartes) {
+      if (fightCount >= 2) return '최대 2회 근접 완료';
+    } else if (isRtFrenzy) {
+      if (fightCount >= 2) return '광폭화 최대 2회 완료';
+    } else {
+      return '활성화당 근접 1회 제한';
+    }
+  }
+  return '';
 }
 
 function openOpControlModal(opId, teamKey = state.activeTeam, tab = 'move', bypassLock = false) {
@@ -1927,7 +2040,7 @@ function openOpControlModal(opId, teamKey = state.activeTeam, tab = 'move', bypa
   }
 
   // 행동 중 요원 잠금 가이드: 이미 AP를 쓰고 있는 다른 아군 요원이 있으면 에러플 경고
-  if (!bypassLock && op.currentWounds > 0 && op.ready) {
+  if (!bypassLock && op.currentWounds > 0 && (op.ready || op.counteracting)) {
     const activeOp = findInProgressOp(teamKey);
     if (activeOp && activeOp.id !== op.id) {
       openChoiceModal(
@@ -1943,7 +2056,7 @@ function openOpControlModal(opId, teamKey = state.activeTeam, tab = 'move', bypa
           {
             label: `✅ [${activeOp.name}] 활성화 완료 처리하기`,
             cls: 'btn-emerald',
-            onClick: () => finishOperativeActivation(teamKey, activeOp.id)
+            onClick: () => activeOp.counteracting ? finishCounteractActivation(teamKey, activeOp.id) : finishOperativeActivation(teamKey, activeOp.id)
           },
           {
             label: `👀 [${op.name}] 정보만 잠깐 확인하기`,
@@ -2197,8 +2310,10 @@ function finishOperativeActivation(teamKey, opId) {
   if (wasStunned) op.statusTags.stunned = false;
   if (!usedGuardThisTurn && op.statusTags.guard) op.statusTags.guard = false;
   op.ready = false;
+  op.counteracting = false;
   op.remAp = 0;
   op.heavyShotType = '';
+  op.lastShotWasBolt = false;
   op.actSnapshot = null;
   if (state.inProgressOp && state.inProgressOp.opId === op.id) state.inProgressOp = null;
   addBattleLog(`✅ [${teamKey==='my'?'내 팀':'상대'}] ${op.name} 활성화 완료`);
@@ -2292,9 +2407,13 @@ function finishCounteractActivation(teamKey, opId) {
   if (!op) return;
   pushUndo(`${op.name} 반격 완료`);
   ensureOpStatusFields(op);
+  op.counteracting = false;
   op.counteracted = true;
+  op.remAp = 0;
   op.heavyShotType = '';
+  op.lastShotWasBolt = false;
   op.actSnapshot = null;
+  if (state.inProgressOp && state.inProgressOp.opId === op.id) state.inProgressOp = null;
   if (op.statusTags.guard) op.statusTags.guard = false;
   addBattleLog(`⚡ [${teamKey==='my'?'내 팀':'상대'}] ${op.name} 반격(Counteract) 완료`);
   closeOpControlModal();
@@ -2335,7 +2454,7 @@ function renderOpControlModal() {
   if (ocSlot) {
     const ocPKey = resolveOperativePortraitKey(op, team);
     if (ocPKey) {
-      ocSlot.innerHTML = `<img class="op-portrait-xs" src="${portraitCache[ocPKey]}" alt="${esc(op.name)}" onclick="openPortraitPreview('${ocPKey}','${esc(op.name).replace(/'/g,"\'")}',event)">`;
+      ocSlot.innerHTML = `<img class="op-portrait-xs" src="${portraitCache[ocPKey]}" alt="${esc(op.name)}" onclick="openPortraitPreview('${jsStr(ocPKey)}','${jsStr(op.name)}',event)">`;
       ocSlot.classList.remove('hidden');
     } else {
       ocSlot.innerHTML = '';
@@ -2376,6 +2495,10 @@ function renderOpControlModal() {
     const usedDash = used.includes('대시');
     const usedCharge = used.includes('돌격');
     const usedFall = used.includes('후퇴');
+    const isCt = !!op.counteracting;
+    const ctMoveCap = isCt ? Math.min(2, effMove) : effMove;
+    const ctChargeCap = isCt ? 2 : (effMove + 2);
+    const ctDashCap = isCt ? 2 : 3;
     const hShot = op.heavyShotType || '';
     const heavyBlocksRep = (hShot === 'heavy' || hShot === 'dash_only');
     const heavyBlocksDash = (hShot === 'heavy' || hShot === 'reposition_only');
@@ -2383,10 +2506,10 @@ function renderOpControlModal() {
     const heavyBlocksFall = !!hShot;
     const canStealthCharge = (tr.tags || []).some(t => t.includes('은신 돌격'));
     const concealBlocksCharge = (op.order === 'conceal' && !canStealthCharge);
-    const repBlocked = usedCharge || usedFall || heavyBlocksRep;
-    const dashBlocked = usedCharge || heavyBlocksDash;
-    const chargeBlocked = usedRep || usedDash || usedFall || heavyBlocksCharge || concealBlocksCharge;
-    const fallBlocked = usedRep || usedCharge || heavyBlocksFall;
+    const repBlocked = usedRep || usedCharge || usedFall || heavyBlocksRep;
+    const dashBlocked = usedDash || usedCharge || heavyBlocksDash;
+    const chargeBlocked = usedRep || usedDash || usedCharge || usedFall || heavyBlocksCharge || concealBlocksCharge;
+    const fallBlocked = usedRep || usedCharge || usedFall || heavyBlocksFall;
 
     let rtBlock = '';
     if (op.isRedTerror) {
@@ -2407,9 +2530,14 @@ function renderOpControlModal() {
     }
 
     body.innerHTML = `
+      ${isCt ? `
+        <div class="cond-check-box" style="padding:8px 10px;">
+          <div class="cond-check-title">⚡ 반격(Counteract) 수행 중 · 무료 1 AP · 이동 최대 2" 제한</div>
+          <div style="font-size:11px;color:#fde68a;">KT24 공식 반격 규칙상 모든 이동 액션(재배치·대시·돌격·후퇴)의 최대 거리가 <b>2"</b>로 제한됩니다.</div>
+        </div>` : ''}
       <div class="rule-alert-cyan" style="font-size:11px;line-height:1.45;">
-        <div><b>📏 현재 이동력:</b> 기본 ${baseMove}" → <b style="color:var(--orange);">적용 ${effMove}"</b> ${injured ? (tr.ignoreInj ? '(부상 무시 적용)' : '(⚠️ 부상 -2" 적용)') : '(정상)'}</div>
-        <div><b>🎯 통제 범위:</b> ${op.isRedTerror ? '가로 1" · 세로 6" (레드 테러 특수)' : '가로 1" (시야 확보 시)'} · <b>대시(3")</b>는 부상 페널티 미적용</div>
+        <div><b>📏 현재 이동력:</b> 기본 ${baseMove}" → <b style="color:var(--orange);">적용 ${ctMoveCap}"</b> ${isCt ? '(⚡ 반격 2" 제한)' : (injured ? (tr.ignoreInj ? '(부상 무시 적용)' : '(⚠️ 부상 -2" 적용)') : '(정상)')}</div>
+        <div><b>🎯 통제 범위:</b> ${op.isRedTerror ? '가로 1" · 세로 6" (레드 테러 특수)' : '가로 1" (시야 확보 시)'} · <b>대시(${ctDashCap}")</b>는 부상 페널티 미적용</div>
       </div>
 
       ${(op.statusTags && op.statusTags.guard) ? `
@@ -2441,44 +2569,44 @@ function renderOpControlModal() {
         <div class="flex items-center justify-between gap-2">
           <div>
             <div style="font-weight:900;font-size:13px;color:#fff;">🏃 재배치 (Reposition) <span class="badge badge-cyan mono">1 AP</span></div>
-            <div style="font-size:11px;color:var(--muted);margin-top:2px;">최대 <b>${effMove}"</b> 이동 · 적 통제 범위(1") 진입 불가</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:2px;">최대 <b>${ctMoveCap}"</b> 이동 · 적 통제 범위(1") 진입 불가</div>
           </div>
-          <button class="btn btn-xs btn-cyan shrink-0" ${dead||remAp<1||repBlocked?'disabled':''} onclick="spendActionAp('reposition','재배치',1)">사용 (-1 AP)</button>
+          <button class="btn btn-xs btn-cyan shrink-0" ${dead||remAp<1||repBlocked?'disabled':''} onclick="spendActionAp('reposition','재배치',1)">${usedRep?'사용됨':'사용 (-1 AP)'}</button>
         </div>
-        <div style="font-size:10px;color:#fca5a5;">⚠️ 병행 금지: 같은 활성화에 돌격(Charge)·후퇴(Fall Back)와 함께 사용 불가</div>
+        <div style="font-size:10px;color:#fca5a5;">⚠️ 1활성화 1회 · 돌격(Charge)·후퇴(Fall Back)와 병행 불가</div>
       </div>
 
       <div class="action-card ${usedDash?'used':''} ${dashBlocked?'blocked':''}">
         <div class="flex items-center justify-between gap-2">
           <div>
             <div style="font-weight:900;font-size:13px;color:#fff;">💨 대시 (Dash) <span class="badge badge-cyan mono">1 AP</span></div>
-            <div style="font-size:11px;color:var(--muted);margin-top:2px;">최대 <b>3"</b> 이동 (부상 페널티 미적용) · 적 통제 범위(1") 진입 불가</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:2px;">최대 <b>${ctDashCap}"</b> 이동 (부상 페널티 미적용) · 적 통제 범위(1") 진입 불가</div>
           </div>
-          <button class="btn btn-xs btn-cyan shrink-0" ${dead||remAp<1||dashBlocked?'disabled':''} onclick="spendActionAp('dash','대시',1)">사용 (-1 AP)</button>
+          <button class="btn btn-xs btn-cyan shrink-0" ${dead||remAp<1||dashBlocked?'disabled':''} onclick="spendActionAp('dash','대시',1)">${usedDash?'사용됨':'사용 (-1 AP)'}</button>
         </div>
-        <div style="font-size:10px;color:#fca5a5;">⚠️ 병행 금지: 같은 활성화에 돌격(Charge)과 함께 사용 불가</div>
+        <div style="font-size:10px;color:#fca5a5;">⚠️ 1활성화 1회 · 돌격(Charge)과 병행 불가</div>
       </div>
 
       <div class="action-card ${usedCharge?'used':''} ${chargeBlocked?'blocked':''}">
         <div class="flex items-center justify-between gap-2">
           <div>
             <div style="font-weight:900;font-size:13px;color:#fff;">⚡ 돌격 (Charge) <span class="badge badge-orange mono">1 AP</span></div>
-            <div style="font-size:11px;color:var(--muted);margin-top:2px;">최대 <b>${effMove + 2}"</b> 이동 (${effMove}" + 2") · 적 통제 범위(1") 내 진입 필수</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:2px;">최대 <b>${ctChargeCap}"</b> 이동 ${isCt?'(반격 2" 제한)':`(${effMove}" + 2")`} · 적 통제 범위(1") 내 진입 필수</div>
           </div>
-          <button class="btn btn-xs btn-orange shrink-0" ${dead||remAp<1||chargeBlocked?'disabled':''} onclick="spendActionAp('charge','돌격',1)">사용 (-1 AP)</button>
+          <button class="btn btn-xs btn-orange shrink-0" ${dead||remAp<1||chargeBlocked?'disabled':''} onclick="spendActionAp('charge','돌격',1)">${usedCharge?'사용됨':'사용 (-1 AP)'}</button>
         </div>
-        <div style="font-size:10px;color:#fca5a5;">⚠️ 조건/병행 금지: ${canStealthCharge ? '은신 돌격 가능' : '교전(Engage) 오더 필요'} · 재배치·대시·후퇴와 병행 불가</div>
+        <div style="font-size:10px;color:#fca5a5;">⚠️ 1활성화 1회 · ${canStealthCharge ? '은신 돌격 가능' : '교전(Engage) 오더 필요'} · 재배치·대시·후퇴 병행 불가</div>
       </div>
 
       <div class="action-card ${usedFall?'used':''} ${fallBlocked?'blocked':''}">
         <div class="flex items-center justify-between gap-2">
           <div>
             <div style="font-weight:900;font-size:13px;color:#fff;">↩️ 후퇴 (Fall Back) <span class="badge badge-soft-red mono">2 AP</span></div>
-            <div style="font-size:11px;color:var(--muted);margin-top:2px;">적 통제 범위(1") 내에서 이탈하여 최대 <b>${effMove}"</b> 이동</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:2px;">적 통제 범위(1") 내에서 이탈하여 최대 <b>${ctMoveCap}"</b> 이동</div>
           </div>
-          <button class="btn btn-xs btn-ghost-red shrink-0" ${dead||remAp<2||fallBlocked?'disabled':''} onclick="spendActionAp('fallback','후퇴',2)">사용 (-2 AP)</button>
+          <button class="btn btn-xs btn-ghost-red shrink-0" ${dead||remAp<2||fallBlocked?'disabled':''} onclick="spendActionAp('fallback','후퇴',2)">${usedFall?'사용됨':'사용 (-2 AP)'}</button>
         </div>
-        <div style="font-size:10px;color:#fca5a5;">⚠️ 병행 금지: 재배치·돌격과 병행 불가 (대시는 3 AP 모델이면 병행 가능)</div>
+        <div style="font-size:10px;color:#fca5a5;">⚠️ 1활성화 1회 · 재배치·돌격과 병행 불가</div>
       </div>
 
       <div class="grid-2">
@@ -2503,18 +2631,11 @@ function renderOpControlModal() {
       (w.profiles || []).forEach(p => {
         const lim = getWeaponRemUses(op, p);
         const exhausted = lim && lim.rem <= 0;
-        const pwr = parseWeaponRules(p.wr);
-        const concealBlocked = (w.type === 'ranged' && op.order === 'conceal' && !pwr.silent);
-        let heavyReason = '';
-        if (w.type === 'ranged' && pwr.heavyType) {
-          if (pwr.heavyType === 'heavy' && movedAny) heavyReason = '이동 후 Heavy 불가';
-          else if (pwr.heavyType === 'dash_only' && (usedRep || usedCharge || usedFall)) heavyReason = '대시 외 이동 후 불가';
-          else if (pwr.heavyType === 'reposition_only' && (usedDash || usedCharge || usedFall)) heavyReason = '재배치 외 이동 후 불가';
-        }
+        const ruleReason = allowFree ? '' : getWeaponAttackBlockReason(op, team, w, p, used, movedAny);
         const apBlocked = (remAp < 1 && !hasGuard && !allowFree);
-        const isBlocked = dead || exhausted || concealBlocked || !!heavyReason || apBlocked;
-        const blockTag = exhausted ? '소진됨' : (concealBlocked ? '🚫 은신 중' : (heavyReason ? `🚫 ${heavyReason}` : (apBlocked ? '0 AP 부족' : '')));
-        const safePName = esc(p.name).replace(/'/g,"\\'");
+        const isBlocked = dead || exhausted || !!ruleReason || apBlocked;
+        const blockTag = exhausted ? '소진됨' : (ruleReason ? `🚫 ${ruleReason}` : (apBlocked ? '0 AP 부족' : ''));
+        const safePName = jsStr(p.name);
         wRows.push(`
           <div class="action-card ${isBlocked ? 'blocked' : ''}" style="padding:10px;">
             <div class="flex items-center justify-between gap-2">
@@ -2529,7 +2650,7 @@ function renderOpControlModal() {
               <div class="flex items-center gap-1 shrink-0">
                 ${lim && lim.used > 0 ? `<button class="btn btn-xs" style="min-width:30px;padding:0 6px;" title="사용 횟수 복구" onclick="restoreWeaponUse('${op.id}','${safePName}','${teamKey}')">↺</button>` : ''}
                 <button class="btn btn-xs ${w.type==='ranged'?'btn-cyan':'btn-orange'}" ${isBlocked ? 'disabled' : ''} onclick="launchAttackFromControl('${op.id}','${w.type}','${safePName}','${teamKey}',${allowFree?'true':'false'})">
-                  ${isBlocked ? (exhausted ? '소진됨' : (concealBlocked ? '은신 차단' : (heavyReason ? 'Heavy 차단' : '0 AP'))) : `${w.type==='ranged'?'🔫 사격':'⚔️ 근접'} ${remAp>=1?'(-1AP)':(hasGuard?'(경계)':'(무료)')}`}
+                  ${isBlocked ? (exhausted ? '소진됨' : (ruleReason ? '제한됨' : '0 AP')) : `${w.type==='ranged'?'🔫 사격':'⚔️ 근접'} ${remAp>=1?'(-1AP)':(hasGuard?'(경계)':'(무료)')}`}
                 </button>
               </div>
             </div>
@@ -2544,10 +2665,10 @@ function renderOpControlModal() {
           <span style="font-size:11px;color:var(--cyan);font-weight:800;">🛡️ 은신(Conceal) 오더 — Silent 무기만 사격 가능</span>
           <button class="btn btn-xs btn-orange shrink-0" onclick="toggleOrder('${op.id}','${teamKey}');renderOpControlModal();">⚔️ 교전 전환</button>
         </div>` : ''}
-      ${remAp < 1 && !hasGuard && !dead ? `
+      ${!dead && ((remAp < 1 && !hasGuard) || used.includes('사격') || used.includes('근접')) ? `
         <div class="flex items-center justify-between gap-2 card" style="padding:8px 10px;border-color:${allowFree?'var(--emerald)':'rgba(239,68,68,0.5)'};">
-          <span style="font-size:11px;color:${allowFree?'var(--emerald)':'#fca5a5'};font-weight:800;">${allowFree ? '⚡ 특수 룰 무료 공격 허용됨 (AP 차감 없음)' : '⛔ 잔여 AP 0 — 오작동 방지로 공격 버튼이 잠겼습니다'}</span>
-          <button class="btn btn-xs ${allowFree?'btn-ghost-emerald':'btn-ghost-orange'} shrink-0" onclick="toggleAllowFreeAttack()">${allowFree?'잠금 복구':'⚡ 무료 공격 허용'}</button>
+          <span style="font-size:11px;color:${allowFree?'var(--emerald)':'#fca5a5'};font-weight:800;">${allowFree ? '⚡ 특수 룰 예외 허용됨 (AP·횟수 제한 해제)' : '🔒 KT24 1활성화 1회 액션 · 잔여 AP 제한 적용 중'}</span>
+          <button class="btn btn-xs ${allowFree?'btn-ghost-emerald':'btn-ghost-orange'} shrink-0" onclick="toggleAllowFreeAttack()">${allowFree?'제한 복구':'⚡ 예외 허용'}</button>
         </div>` : ''}
       <div class="rule-alert" style="font-size:11px;line-height:1.45;">
         <div>• <b>🔫 사격 (1 AP):</b> 교전(Engage) 오더 필요(Silent 무기는 은신 가능) · 주사위를 굴릴 때 AP가 차감됩니다</div>
@@ -2635,10 +2756,10 @@ function renderOpControlModal() {
     `;
   }
 
-  // 하단 고정 푸터: 턴 종료(활성화 완료) 및 반격(Counteract) 지원
+  // 하단 고정 푸터: 턴 종료(활성화 완료) 및 반격(Counteract) 전용 실행 흐름
   const devlanEndHint = (state.appMode === 'devlan' && teamKey === 'my') ? ' (→ NPO 카드 1장 자동 드로우)' : '';
   const teamReadyCnt = team.operatives.filter(o => o.currentWounds > 0 && o.ready).length;
-  const canCounteract = !dead && !op.ready && !op.counteracted && teamReadyCnt === 0 && op.order === 'engage';
+  const canCounteract = !dead && !op.ready && !op.counteracting && !op.counteracted && teamReadyCnt === 0 && op.order === 'engage';
   document.getElementById('oc-foot').innerHTML = dead ? `
     <div class="grid-2">
       <button class="btn btn-emerald" onclick="healWounds('${op.id}',1,'${teamKey}');renderOpControlModal();">💚 1W 부활</button>
@@ -2648,9 +2769,14 @@ function renderOpControlModal() {
     <button class="btn btn-emerald w-full" style="min-height:46px;font-size:14px;" onclick="finishOperativeActivation('${teamKey}','${op.id}')">
       ✓ 턴 종료 (활성화 완료)${devlanEndHint}
     </button>
+  ` : (op.counteracting ? `
+    <div class="space-y-2">
+      <button class="btn btn-orange w-full" style="min-height:46px;font-size:14px;" onclick="finishCounteractActivation('${teamKey}','${op.id}')">⚡ 반격(Counteract) 완료 → 턴 넘기기${devlanEndHint}</button>
+      <button class="btn btn-xs btn-ghost-red w-full" onclick="cancelOpActivationAndClose('${teamKey}','${op.id}')">↩️ 반격 취소 (1 AP 회수)</button>
+    </div>
   ` : (canCounteract ? `
     <div class="space-y-2">
-      <button class="btn btn-orange w-full" style="min-height:44px;font-size:13px;" onclick="finishCounteractActivation('${teamKey}','${op.id}')">⚡ 반격(Counteract 1AP) 완료 → 턴 넘기기</button>
+      <button class="btn btn-orange w-full" style="min-height:46px;font-size:14px;" onclick="startCounteractActivation('${teamKey}','${op.id}')">⚡ 반격(Counteract) 시작 (무료 1 AP · 이동 2" 제한)</button>
       <div class="grid-2">
         <button class="btn btn-xs btn-ghost-cyan" onclick="resetOpActivationAp()">↩️ 대기 상태로 복구</button>
         <button class="btn btn-xs" onclick="closeOpControlModal()">닫기</button>
@@ -2664,7 +2790,7 @@ function renderOpControlModal() {
         <button class="btn" onclick="closeOpControlModal()">닫기</button>
       </div>
     </div>
-  `));
+  `)));
 }
 
 function switchTeam(t) { state.activeTeam = t; saveState(); renderTracker(); }
@@ -3066,9 +3192,17 @@ function parseWeaponRules(wrStr) {
   const lethalM = s.match(/lethal\s*(\d)/);
   const pierceM = s.match(/piercing\s*(\d)/);
   const devM = s.match(/devastating\s*(\d)/);
+  const blastM = s.match(/blast\s*(\d+)/);
+  const torrentM = s.match(/torrent\s*(\d+)/);
   return {
     range: rangeM ? parseInt(rangeM[1], 10) : 0,
+    blast: blastM ? parseInt(blastM[1], 10) : 0,
+    torrent: torrentM ? parseInt(torrentM[1], 10) : -1,
+    isAoe: !!(blastM || torrentM),
     silent: s.includes('silent'),
+    saturate: s.includes('saturate'),
+    severe: s.includes('severe'),
+    shield: s.includes('shield'),
     lethal: lethalM ? parseInt(lethalM[1], 10) : 6,
     piercing: pierceM ? parseInt(pierceM[1], 10) : 0,
     piercingCrits: s.includes('piercing crits'),
@@ -3133,14 +3267,17 @@ function openCombat(attackerId, mode, prefProfileName = '', teamKey = state.acti
     meleeTurn: 'atk', meleeFirstTurn: 'atk',
     meleeAtkDmg: 0, meleeDefDmg: 0, meleeAtkNormHits: 0, meleeAtkCritHits: 0,
     meleeDmgBonus: 0, meleeLog: [],
-    // 후차감 & 조종 창 자동 복귀 플래그
+    // 후차감 · 광역 연속 사격 · 조종 창 자동 복귀 플래그
     fromControl: !!opts.fromControl,
     apCommitted: false,
     isFreeOverride: !!opts.isFreeOverride,
     usedGuard: !!opts.usedGuard,
+    aoeShotCount: 0,
+    aoeHitTargetIds: [],
     // 팩션 특성 보너스 누적
     defSvBonus: 0, defCritNeed: 6, extraCoverSaves: 0,
-    pierceReduction: 0, extraPiercing: 0, extraDevastating: 0, defFreeReroll: 0
+    pierceReduction: 0, extraPiercing: 0, extraDevastating: 0, defFreeReroll: 0,
+    extraLethal: 6, ignoreSaturate: false
   };
 
   if (mode === 'melee' && firstTarget) loadDefMeleeProfiles(firstTarget);
@@ -3225,17 +3362,23 @@ function renderCombat() {
   const effAccurate = combat.mode === 'ranged' && (combat.vantage || (combat.closeRange && combat.accurate1));
   const effObscured = combat.mode === 'ranged' && (combat.obscured || combat.midnightClad);
   const rollAtkCount = Math.max(0, prof.atk - (effAccurate ? 1 : 0));
+  const saturateActive = combat.mode === 'ranged' && wr.saturate && !combat.ignoreSaturate;
 
   const notices = [];
   if (atkInjured) notices.push(`⚠️ <b>공격자 부상</b>: 명중 요구치 +1 (${baseHit}+ → ${Math.min(6, baseHit+1)}+)`);
   if (combat.mode === 'melee' && combat.combatSupport) notices.push(`🤝 <b>아군 지원 / 돌격</b>: 공격자 명중 1 향상 → 최종 <b>${effHit}+</b>`);
   if (combat.mode === 'melee' && combat.fearAura) notices.push(`💀 <b>6" 이내 공포/디버프 오라</b>: 방어자 근접 명중 요구치 +1 악화`);
   if (combat.mode === 'melee' && (combat.shockBrutal || wr.shock || wr.brutal)) notices.push(`⚡ <b>돌격/충격 (Shock/Brutal)</b>: 치명 타격 시 상대 일반 성공 1개 제거 / 치명타로만 패리 가능`);
+  if (wr.rending) notices.push(`🩸 <b>Rending (찢어발기기)</b>: 치명타 1개 이상 시 일반 성공 1개 치명타 자동 승격`);
+  if (wr.severe) notices.push(`✨ <b>Severe (치명 승격)</b>: 치명타 0개 시 일반 성공 1개 치명타 자동 승격`);
   if (combat.mode === 'ranged' && combat.vantage) notices.push(`⬆️ <b>고지대 (Vantage)</b>: Accurate 1 자동 적용`);
   if (combat.mode === 'ranged' && combat.midnightClad) notices.push(`🌑 <b>어둠의 장막</b>: 8" 초과 &amp; 중엄폐 1" 이내(또는 Vantage 아래) 시야 방해(Obscured) 자동 연동`);
   if (effObscured) notices.push(`🌫️ <b>시야 방해 (Obscured)</b>: 치명타→일반 강등 &amp; 일반 성공 1개 자동 제거`);
-  if (combat.mode === 'ranged' && combat.cover) notices.push(`🛡️ <b>엄폐 (Cover)</b>: 방어자 일반 성공 ${1 + (combat.extraCoverSaves||0)}개 자동 확보`);
-  if (wr.hot) notices.push(`🔥 <b>Hot (과열)</b>: 실패 주사위 과열 체크 주의`);
+  if (combat.mode === 'ranged' && combat.cover) {
+    if (saturateActive) notices.push(`🔥 <b>Saturate (엄폐 무시)</b>: 상대 엄폐 자동 방어 세이브가 무효화됩니다!`);
+    else notices.push(`🛡️ <b>엄폐 (Cover)</b>: 방어자 일반 성공 ${1 + (combat.extraCoverSaves||0)}개 자동 확보`);
+  }
+  if (wr.hot) notices.push(`🔥 <b>Hot (과열)</b>: 사격 후 1D6 &lt; ${effHit} 시 자해(눈×2 DMG) 자동 판정`);
 
   const aliveTargets = state.teams[combat.defTeam].operatives.filter(o => o.currentWounds > 0);
   let html = '';
@@ -3275,22 +3418,49 @@ function renderCombat() {
     </div>`;
   }
 
+  const buildCombatFactionQuickHtml = () => {
+    const aTeam = state.teams[combat.atkTeam];
+    const dTeam = state.teams[combat.defTeam];
+    const rows = [];
+    if (atkFaction === 'deathwatch') {
+      const siaList = ['Lethal 5+', 'Piercing Crits 1', 'Rending', 'Severe', 'Devastating 1', 'Blast 1"'];
+      rows.push(`<div class="flex items-center gap-1" style="overflow-x:auto;"><span class="badge badge-cyan">🎯 SIA</span>${siaList.map(s => `<button type="button" class="status-chip ${aTeam.ruleOption===s?'on-orange':''}" onclick="setFactionRuleOption('${jsStr(s)}','${combat.atkTeam}');renderCombat();">${esc(s)}</button>`).join('')}</div>`);
+    } else if (atkFaction === 'death_korps') {
+      const cmds = ['조준 (Take Aim)', '돌격 (Fix Bayonets)', '엄폐 (Take Cover)'];
+      rows.push(`<div class="flex items-center gap-1" style="overflow-x:auto;"><span class="badge badge-emerald">📢 명령</span>${cmds.map(s => `<button type="button" class="status-chip ${aTeam.ruleOption===s?'on-orange':''}" onclick="setFactionRuleOption('${jsStr(s)}','${combat.atkTeam}');renderCombat();">${esc(s)}</button>`).join('')}</div>`);
+    } else if (atkFaction === 'angels_of_death') {
+      const tacs = ['명사수 (Sharpshooter)', '강인함 (Hardy)', '결투가 (Dueller)'];
+      rows.push(`<div class="flex items-center gap-1" style="overflow-x:auto;"><span class="badge badge-orange">⚔️ 전술</span>${tacs.map(s => `<button type="button" class="status-chip ${aTeam.ruleOption===s?'on-cyan':''}" onclick="setFactionRuleOption('${jsStr(s)}','${combat.atkTeam}');renderCombat();">${esc(s)}</button>`).join('')}</div>`);
+    } else if (atkFaction === 'kasrkin') {
+      const sks = ["Light 'Em Up (Severe)", 'For Cadia! (근접+1)', 'Ice In Your Veins (피해-1)'];
+      rows.push(`<div class="flex items-center gap-1" style="overflow-x:auto;"><span class="badge badge-emerald">🎖️ 숙련</span>${sks.map(s => `<button type="button" class="status-chip ${aTeam.ruleOption===s?'on-orange':''}" onclick="setFactionRuleOption('${jsStr(s)}','${combat.atkTeam}');renderCombat();">${esc(s)}</button>`).join('')}</div>`);
+    }
+    if (defFaction === 'death_korps' && atkFaction !== 'death_korps') {
+      rows.push(`<div class="flex items-center gap-1"><span class="badge badge-emerald">🛡️ 방어 명령</span><button type="button" class="status-chip ${dTeam.ruleOption==='엄폐 (Take Cover)'?'on-cyan':''}" onclick="setFactionRuleOption('엄폐 (Take Cover)','${combat.defTeam}');renderCombat();">엄폐 (Take Cover)</button></div>`);
+    } else if (defFaction === 'angels_of_death' && atkFaction !== 'angels_of_death') {
+      rows.push(`<div class="flex items-center gap-1"><span class="badge badge-orange">🛡️ 방어 전술</span><button type="button" class="status-chip ${dTeam.ruleOption==='강인함 (Hardy)'?'on-cyan':''}" onclick="setFactionRuleOption('강인함 (Hardy)','${combat.defTeam}');renderCombat();">강인함 (Hardy)</button></div>`);
+    }
+    return rows.length ? `<div style="border-top:1px solid var(--border);padding-top:6px;" class="space-y-1">${rows.join('')}</div>` : '';
+  };
+
   html += `
   <div class="card space-y-2" style="padding:10px;">
+    ${combat.aoeShotCount > 0 ? `<div class="badge badge-orange w-full" style="justify-content:center;padding:5px;">💥 광역(Blast/Torrent) 연속 사격 중 · ${combat.aoeShotCount + 1}번째 타겟 (추가 AP·1회용 차감 없음)</div>` : ''}
     <div class="grid-2">
       <div>
         <div style="font-size:10px;color:var(--muted);margin-bottom:3px;">공격 무기</div>
-        <select onchange="combat.selProfIdx=parseInt(this.value,10);combat.step=1;combat.atkDice=[];renderCombat();" style="min-height:36px;font-size:12px;">
+        <select onchange="combat.selProfIdx=parseInt(this.value,10);combat.step=1;combat.atkDice=[];renderCombat();" ${combat.aoeShotCount>0?'disabled':''} style="min-height:36px;font-size:12px;">
           ${combat.profiles.map((p,i) => `<option value="${i}" ${i===combat.selProfIdx?'selected':''}>${esc(p.name)} (${p.atk}A ${p.hit} ${p.dmg})</option>`).join('')}
         </select>
       </div>
       <div>
         <div style="font-size:10px;color:var(--muted);margin-bottom:3px;">타겟 (${isNpoDef?'🤖 NPO':'상대 모델'})</div>
         <select onchange="onCombatTargetChange(this.value)" style="min-height:36px;font-size:12px;">
-          ${aliveTargets.length ? aliveTargets.map(o => `<option value="${o.id}" ${o.id===combat.targetId?'selected':''}>${esc(o.name)} (${o.currentWounds}/${o.maxWounds}W, SV ${o.sv})</option>`).join('') : '<option value="">생존 타겟 없음</option>'}
+          ${aliveTargets.length ? aliveTargets.map(o => `<option value="${o.id}" ${o.id===combat.targetId?'selected':''}>${combat.aoeHitTargetIds.includes(o.id)?'✓[피격] ':''}${esc(o.name)} (${o.currentWounds}/${o.maxWounds}W, SV ${o.sv})</option>`).join('') : '<option value="">생존 타겟 없음</option>'}
         </select>
       </div>
     </div>
+    ${buildCombatFactionQuickHtml()}
     ${prof.wr && prof.wr !== '-' ? `<div><div style="font-size:10px;color:var(--muted);">무기 특수 규칙 (터치하여 설명 확인)</div>${renderWeaponRuleChipsHtml(prof.wr)}</div>` : ''}
 
     <div style="border-top:1px solid var(--border);padding-top:8px;">
@@ -3352,11 +3522,10 @@ function renderCombat() {
     const devDamage = effDev > 0 ? atkCrits * effDev : 0;
 
     if (combat.mode === 'ranged') {
-      const rawPierce = wr.piercing + (wr.piercingCrits && atkCrits > 0 ? 1 : 0) + (combat.extraPiercing || 0);
-      const pierceTotal = Math.max(0, rawPierce - (combat.pierceReduction || 0));
-      const coverAuto = combat.cover ? 1 + (combat.extraCoverSaves || 0) : 0;
-      const defCount = Math.max(0, 3 - pierceTotal - (combat.cover ? 1 : 0));
-      const effSv = Math.max(2, parseHitVal(target.sv) - (combat.defSvBonus || 0));
+      const defStats = getShootingDefenseStats(target, prof, wr);
+      const coverAuto = defStats.coverAuto;
+      const defCount = defStats.defCount;
+      const effSv = defStats.effSv;
 
       html += `
       <div class="card" style="padding:12px;">
@@ -3488,22 +3657,53 @@ function toggleCombatOpt(key) {
   }
   renderCombat();
 }
+function applyAutoAttackPromotions(wr) {
+  if (!combat || !Array.isArray(combat.atkDice)) return;
+  // Clear prior auto-keyword promotions (keep ability promotedRes intact)
+  combat.atkDice.forEach(d => {
+    if (d.autoKeywordPromoted) {
+      d.autoKeywordPromoted = false;
+      if (!d.promotedRes) d.res = 'hit';
+    }
+  });
+  const active = combat.atkDice.filter(d => !d.discarded);
+  const crits = active.filter(d => d.res === 'crit').length;
+  const firstHit = active.find(d => d.res === 'hit');
+  if (wr.rending && crits >= 1 && firstHit) {
+    firstHit.res = 'crit';
+    firstHit.autoKeywordPromoted = true;
+  } else if (wr.severe && crits === 0 && firstHit) {
+    firstHit.res = 'crit';
+    firstHit.autoKeywordPromoted = true;
+  }
+}
+
 function applyObscuredModifier() {
   const effObscured = combat.mode === 'ranged' && (combat.obscured || combat.midnightClad);
   const attacker = getOp(combat.attackerId, combat.atkTeam);
   const prof = combat.profiles[combat.selProfIdx];
   const wr = parseWeaponRules(prof.wr);
   const atkInj = attacker.currentWounds < (attacker.maxWounds / 2) && !(attacker.triggers && attacker.triggers.ignoreInj);
-  const effHit = Math.min(6, parseHitVal(prof.hit) + (atkInj ? 1 : 0));
+  let effHit = parseHitVal(prof.hit) + (atkInj ? 1 : 0);
+  if (combat.mode === 'melee' && combat.combatSupport) effHit -= 1;
+  effHit = Math.max(2, Math.min(6, effHit));
+  const effLethal = Math.min(wr.lethal, combat.extraLethal || 6);
 
   combat.atkDice.forEach(d => {
     d.discarded = false;
+    d.autoKeywordPromoted = false;
     if (!d.auto) {
-      d.res = classifyDie(d.val, effHit, wr.lethal);
+      if (d.promotedRes) {
+        d.res = d.promotedRes;
+      } else {
+        d.res = classifyDie(d.val, effHit, effLethal);
+      }
       if (effObscured && d.res === 'crit') d.res = 'hit';
     }
   });
-  if (effObscured) {
+  if (!effObscured) {
+    applyAutoAttackPromotions(wr);
+  } else {
     const hitDie = combat.atkDice.find(d => d.res === 'hit' && !d.discarded);
     if (hitDie) hitDie.discarded = true;
   }
@@ -3515,7 +3715,7 @@ function rollCombatAttack() {
   const prof = combat.profiles[combat.selProfIdx];
   const wr = parseWeaponRules(prof.wr);
 
-  // 후차감 확정: 실제로 공격 주사위를 굴리는 순간 AP · Limited · Guard · Heavy 상태 차감!
+  // 후차감 확정: 실제로 공격 주사위를 굴리는 순간 AP · Limited · Guard · Heavy 상태 차감! (광역 연속 타겟 시 재차감 안 함)
   if (!combat.apCommitted && attacker) {
     ensureOpStatusFields(attacker);
     const lim = getWeaponRemUses(attacker, prof);
@@ -3537,8 +3737,9 @@ function rollCombatAttack() {
       }
       if (!Array.isArray(attacker.actionsUsed)) attacker.actionsUsed = [];
       attacker.actionsUsed.push(combat.mode === 'ranged' ? '사격' : '근접');
-      if (combat.mode === 'ranged' && wr.heavyType) {
-        attacker.heavyShotType = wr.heavyType;
+      if (combat.mode === 'ranged') {
+        if (wr.heavyType) attacker.heavyShotType = wr.heavyType;
+        if (isBoltWeaponName(prof.name)) attacker.lastShotWasBolt = true;
       }
       state.inProgressOp = { teamKey: combat.atkTeam, opId: attacker.id };
     }
@@ -3560,21 +3761,25 @@ function rollCombatAttack() {
     const v = rollD6();
     combat.atkDice.push({ val:v, res:classifyDie(v, effHit, wr.lethal), rerolled:false, used:false, auto:false, discarded:false });
   }
-  if (combat.mode === 'ranged') applyObscuredModifier();
-
   combat.defRolled = false; combat.defDice = []; combat.defMeleeDice = [];
   combat.meleeAtkDmg = 0; combat.meleeDefDmg = 0; combat.meleeAtkNormHits = 0; combat.meleeAtkCritHits = 0;
   combat.meleeDmgBonus = 0; combat.meleeLog = []; combat.meleeTurn = 'atk'; combat.meleeFirstTurn = 'atk';
   combat.shockApplied = false;
   combat.defSvBonus = 0; combat.defCritNeed = 6; combat.extraCoverSaves = 0;
   combat.pierceReduction = 0; combat.extraPiercing = 0; combat.extraDevastating = 0; combat.defFreeReroll = 0;
+  combat.extraLethal = 6; combat.ignoreSaturate = false;
+
+  applyObscuredModifier();
   renderCombat();
 
-  // 요구사항 ④: 공격 특성 자동 발동 확인 팝업!
+  // 공격 특성 자동 발동 확인 팝업
   const atkItems = collectMatchingAbilities(combat.atkTeam, attacker, 'attack', combat.mode, { target });
   if (atkItems.length) {
     openAbilityConfirmQueue(atkItems, { team: state.teams[combat.atkTeam], teamKey: combat.atkTeam, op: attacker, target }, () => {
-      if (combat) renderCombat();
+      if (combat) {
+        if (combat.mode === 'ranged') applyObscuredModifier();
+        renderCombat();
+      }
     });
   }
 }
@@ -3588,10 +3793,11 @@ function rerollAttackDie(idx) {
   let effHit = parseHitVal(prof.hit) + (atkInj ? 1 : 0);
   if (combat.mode === 'melee' && combat.combatSupport) effHit -= 1;
   effHit = Math.max(2, Math.min(6, effHit));
+  const effLethal = Math.min(wr.lethal, combat.extraLethal || 6);
 
   const v = rollD6();
-  combat.atkDice[idx] = { val:v, res:classifyDie(v, effHit, wr.lethal), rerolled:true, used:false, auto:false, discarded:false };
-  if (combat.mode === 'ranged') applyObscuredModifier();
+  combat.atkDice[idx] = { val:v, res:classifyDie(v, effHit, effLethal), rerolled:true, used:false, auto:false, discarded:false };
+  applyObscuredModifier();
   if (combat.defRolled) calcShootingDamage();
   renderCombat();
 }
@@ -3623,22 +3829,30 @@ function triggerCombatDefense(isNpo) {
   }
 }
 
-function rollCombatDefense(isNpo) {
-  const target = getOp(combat.targetId, combat.defTeam);
-  const prof = combat.profiles[combat.selProfIdx];
-  const wr = parseWeaponRules(prof.wr);
+function getShootingDefenseStats(target, prof, wr) {
   const activeAtk = combat.atkDice.filter(d => !d.discarded);
   const atkCrits = activeAtk.filter(d => d.res === 'crit').length;
   const rawPierce = wr.piercing + (wr.piercingCrits && atkCrits > 0 ? 1 : 0) + (combat.extraPiercing || 0);
   const pierceTotal = Math.max(0, rawPierce - (combat.pierceReduction || 0));
-  const defCount = Math.max(0, 3 - pierceTotal - (combat.cover ? 1 : 0));
-  const svNeed = Math.max(2, parseHitVal(target.sv) - (combat.defSvBonus || 0));
+  const saturateActive = wr.saturate && !combat.ignoreSaturate;
+  const coverAuto = (combat.cover && !saturateActive) ? (1 + (combat.extraCoverSaves || 0)) : 0;
+  // 총 방어 주사위 풀(3개)에서 관통(Piercing)과 자동 확보된 엄폐 방어를 모두 차감 (최소 0개)
+  const defCount = Math.max(0, 3 - pierceTotal - coverAuto);
+  const effSv = Math.max(2, parseHitVal(target.sv) - (combat.defSvBonus || 0));
   const critNeed = combat.defCritNeed || 6;
+  return { pierceTotal, saturateActive, coverAuto, defCount, effSv, critNeed };
+}
+
+function rollCombatDefense(isNpo) {
+  const target = getOp(combat.targetId, combat.defTeam);
+  const prof = combat.profiles[combat.selProfIdx];
+  const wr = parseWeaponRules(prof.wr);
+  const { defCount, effSv, critNeed } = getShootingDefenseStats(target, prof, wr);
 
   combat.defDice = [];
   for (let i = 0; i < defCount; i++) {
     const v = rollD6();
-    combat.defDice.push({ val:v, res:classifyDie(v, svNeed, critNeed), rerolled:false });
+    combat.defDice.push({ val:v, res:classifyDie(v, effSv, critNeed), rerolled:false });
   }
   combat.defRolled = true;
   calcShootingDamage();
@@ -3665,15 +3879,17 @@ function cpRerollDefense() {
 }
 
 function calcShootingDamage() {
+  const target = combat.targetId ? getOp(combat.targetId, combat.defTeam) : null;
   const prof = combat.profiles[combat.selProfIdx];
   const wr = parseWeaponRules(prof.wr);
   const dmg = parseDmg(prof.dmg);
+  const { coverAuto } = target ? getShootingDefenseStats(target, prof, wr) : { coverAuto: 0 };
 
   const activeAtk = combat.atkDice.filter(d => !d.discarded);
   let aCrit = activeAtk.filter(d => d.res === 'crit').length;
   let aHit = activeAtk.filter(d => d.res === 'hit').length;
   let dCrit = combat.defDice.filter(d => d.res === 'crit').length;
-  let dHit = combat.defDice.filter(d => d.res === 'hit').length + (combat.cover ? 1 + (combat.extraCoverSaves || 0) : 0);
+  let dHit = combat.defDice.filter(d => d.res === 'hit').length + coverAuto;
 
   const effDev = wr.devastating + (combat.extraDevastating || 0);
   const devDamage = effDev > 0 ? aCrit * effDev : 0;
@@ -3709,6 +3925,66 @@ function tryReturnToOpControl(info) {
   }
 }
 
+function showHotOverheatPopup(atkTeam, atkId, profName, hitNeed, onDone) {
+  const atkOp = getOp(atkId, atkTeam);
+  if (!atkOp || atkOp.currentWounds <= 0) { if (onDone) onDone(); return; }
+  document.getElementById('tr-title').textContent = `🔥 Hot (과열) 자해 판정 · ${atkOp.name}`;
+  document.getElementById('tr-body').innerHTML = `
+    <div style="font-size:13px;line-height:1.5;">
+      <b>${esc(profName)}</b>의 <b>Hot(과열)</b> 규칙 발동!<br>
+      주사위 <b>1D6</b>을 굴려 명중 요구치(<b>${hitNeed}+</b>)보다 <b>낮으면</b> 무기 과열로 <b>주사위 눈 × 2 DMG</b>의 자해 피해를 입습니다.
+    </div>
+    <div id="hot-dice-area"></div>
+    <div id="hot-btn-area" class="grid-2">
+      <button class="btn" onclick="closeTriggerModal()">패스</button>
+      <button class="btn btn-red" onclick="rollHotOverheat('${atkTeam}','${atkId}',${hitNeed})">🎲 Hot 1D6 굴리기</button>
+    </div>`;
+  if (onDone) pendingReturnToControl = onDone;
+  document.getElementById('modal-trigger').classList.remove('hidden');
+}
+
+function rollHotOverheat(atkTeam, atkId, hitNeed) {
+  const d = rollD6();
+  const overheated = d < hitNeed;
+  const selfDmg = overheated ? d * 2 : 0;
+  document.getElementById('hot-dice-area').innerHTML = `
+    <div class="dice-row"><div class="die ${overheated?'die-crit':'die-hit'} die-anim"><span>${d}</span><span class="die-tag">1D6</span></div></div>
+    <div class="rule-alert text-center" style="font-size:13px;font-weight:800;${overheated?'border-color:var(--red);background:var(--red-bg);color:#fca5a5;':''}">
+      ${overheated ? `💥 과열 폭발! (${d} < ${hitNeed}) 공격자 본인에게 ${selfDmg} DMG!` : `✅ 냉각 정상! (${d} ≥ ${hitNeed}) 과열 피해 없음`}
+    </div>`;
+  document.getElementById('hot-btn-area').innerHTML = overheated
+    ? `<button class="btn btn-red w-full" style="grid-column:span 2;" onclick="closeTriggerModal();applyDamageWithTriggers('${atkTeam}','${atkId}',${selfDmg},0,null);">💥 자해 ${selfDmg} DMG 적용</button>`
+    : `<button class="btn btn-emerald w-full" style="grid-column:span 2;" onclick="closeTriggerModal()">확인</button>`;
+}
+
+function prepareNextAoeTarget(savedCombat, nextTargetId) {
+  combat = savedCombat;
+  combat.targetId = nextTargetId;
+  combat.aoeShotCount = (combat.aoeShotCount || 0) + 1;
+  const t = getOp(nextTargetId, combat.defTeam);
+  if (t && t.statusTags) combat.cover = !!t.statusTags.cover;
+  combat.step = 1;
+  combat.atkDice = [];
+  combat.defDice = [];
+  combat.defRolled = false;
+  combat.finalDamage = 0;
+  combat.finalDmgInfo = null;
+  document.getElementById('modal-combat').classList.remove('hidden');
+  renderCombat();
+  toast(`💥 광역 연속 사격 (${combat.aoeShotCount + 1}번째 타겟: ${t ? t.name : '다음 모델'})`);
+}
+
+function finishCombatSequence(atkTeam, atkId, prof, effHit, wr, returnInfo) {
+  const finishTail = () => {
+    if (returnInfo) tryReturnToOpControl(returnInfo);
+  };
+  if (wr.hot) {
+    showHotOverheatPopup(atkTeam, atkId, prof ? prof.name : '과열 무기', effHit, returnInfo);
+  } else {
+    finishTail();
+  }
+}
+
 function applyCombatDamage() {
   const atkTeam = combat.atkTeam;
   const atkId = combat.attackerId;
@@ -3722,6 +3998,13 @@ function applyCombatDamage() {
   const returnInfo = combat.fromControl ? { teamKey: atkTeam, opId: atkId } : null;
   const atkOp = getOp(atkId, atkTeam);
   const tgt = getOp(targetId, defTeam);
+
+  const atkInjured = atkOp && atkOp.currentWounds < (atkOp.maxWounds / 2) && !(atkOp.triggers && atkOp.triggers.ignoreInj);
+  const effHit = Math.max(2, Math.min(6, parseHitVal(prof && prof.hit) + (atkInjured ? 1 : 0)));
+
+  if (!combat.aoeHitTargetIds.includes(targetId)) combat.aoeHitTargetIds.push(targetId);
+  const savedAoeCombat = wr.isAoe ? clone(combat) : null;
+
   addBattleLog(`🔫 [${atkOp?atkOp.name:'공격자'}] ${prof?prof.name:'사격'} → ${tgt?tgt.name:'타겟'} (${dmg} DMG)`);
   closeCombatModal();
 
@@ -3738,14 +4021,42 @@ function applyCombatDamage() {
       saveState();
     }
   }
-  if (returnInfo) pendingReturnToControl = returnInfo;
+
+  const afterTargetApplied = () => {
+    // Blast / Torrent 연속 타겟 사격 제안 (범위 내 다른 생존 적이 있을 때)
+    if (savedAoeCombat) {
+      const remEnemies = state.teams[defTeam].operatives.filter(
+        o => o.currentWounds > 0 && !savedAoeCombat.aoeHitTargetIds.includes(o.id)
+      );
+      if (remEnemies.length > 0) {
+        const rangeLabel = wr.blast > 0 ? `Blast ${wr.blast}"` : `Torrent ${wr.torrent}"`;
+        const choices = remEnemies.slice(0, 4).map(en => ({
+          label: `💥 추가 사격: ${en.name} (${en.currentWounds}/${en.maxWounds}W)`,
+          cls: 'btn-orange',
+          onClick: () => prepareNextAoeTarget(savedAoeCombat, en.id)
+        }));
+        choices.push({
+          label: `✅ 광역 사격 종료${wr.hot ? ' (→ Hot 과열 체크)' : ''}`,
+          cls: 'btn-emerald',
+          onClick: () => finishCombatSequence(atkTeam, atkId, prof, effHit, wr, returnInfo)
+        });
+        openChoiceModal(
+          `💥 ${rangeLabel} 연속 타겟 사격`,
+          `주 타겟으로부터 범위(${wr.blast || wr.torrent}") 이내 및 시야가 통하는 다른 모델이 있다면 추가 AP 소모 없이 연달아 사격합니다.`,
+          choices
+        );
+        return;
+      }
+    }
+    finishCombatSequence(atkTeam, atkId, prof, effHit, wr, returnInfo);
+  };
+
   if (dmg > 0) {
-    applyDamageWithTriggers(defTeam, targetId, dmg, 0, dmgInfo);
-    setTimeout(() => { if (pendingReturnToControl) tryReturnToOpControl(pendingReturnToControl); }, 80);
+    applyDamageWithTriggers(defTeam, targetId, dmg, 0, dmgInfo, afterTargetApplied);
   } else {
     renderTracker();
     if (!(wr.stun && atkCrits > 0)) toast('🛡️ 모든 공격을 방어했습니다! (0 피해)');
-    tryReturnToOpControl(returnInfo);
+    afterTargetApplied();
   }
 }
 
@@ -3826,13 +4137,26 @@ function meleeAction(type) {
       if (!critPick) { toast('⚠️ Brutal 공격은 치명타로만 패리할 수 있습니다!'); return; }
       pick = critPick;
     }
+    const myWr = parseWeaponRules(prof.wr);
     let oppTarget = pick.res === 'crit'
       ? (oppDice.find(d => !d.used && d.res === 'crit') || oppDice.find(d => !d.used && d.res === 'hit'))
       : oppDice.find(d => !d.used && d.res === 'hit');
     if (!oppTarget) { toast('패리할 수 있는 상대 주사위가 없습니다. 타격(Strike)을 선택하세요.'); return; }
     pick.used = true;
     oppTarget.used = true;
-    combat.meleeLog.unshift(`${isAtk?'공격자':'방어자'} 패리(${pick.res==='crit'?'치명':'일반'})로 상대 ${oppTarget.res==='crit'?'치명타':'일반 성공'} 상쇄`);
+    if (myWr.shield) {
+      const secondOpp = pick.res === 'crit'
+        ? (oppDice.find(d => !d.used && d.res === 'crit') || oppDice.find(d => !d.used && d.res === 'hit'))
+        : oppDice.find(d => !d.used && d.res === 'hit');
+      if (secondOpp) {
+        secondOpp.used = true;
+        combat.meleeLog.unshift(`🛡️ ${isAtk?'공격자':'방어자'} 방패(Shield*) 패리! 상대 성공 2개 동시 상쇄`);
+      } else {
+        combat.meleeLog.unshift(`🛡️ ${isAtk?'공격자':'방어자'} 방패(Shield*) 패리! 상대 ${oppTarget.res==='crit'?'치명타':'일반 성공'} 상쇄`);
+      }
+    } else {
+      combat.meleeLog.unshift(`${isAtk?'공격자':'방어자'} 패리(${pick.res==='crit'?'치명':'일반'})로 상대 ${oppTarget.res==='crit'?'치명타':'일반 성공'} 상쇄`);
+    }
   }
 
   const nextTurn = isAtk ? 'def' : 'atk';
@@ -3895,22 +4219,31 @@ function applyMeleeDamage() {
     }
   }
 
-  if (toAtk > 0) {
-    const a = getOp(atkId, atkTeam);
-    if (a) {
-      a.currentWounds = Math.max(0, a.currentWounds - toAtk);
-      if (a.currentWounds === 0) { a.ready = false; a.remAp = 0; addBattleLog(`💀 [${a.name}] 근접 반격으로 전투불능`); }
-      saveState();
+  const finalizeMeleeTurn = () => {
+    const curAtk = getOp(atkId, atkTeam);
+    if (curAtk && curAtk.currentWounds <= 0) {
+      // 반격으로 공격자가 전투불능이 되면 활성화를 즉시 종료해 교대 턴 잠금/데블란 드로우가 막히지 않게 처리
+      if (curAtk.counteracting) finishCounteractActivation(atkTeam, atkId);
+      else finishOperativeActivation(atkTeam, atkId);
+      return;
     }
-  }
-  if (returnInfo) pendingReturnToControl = returnInfo;
+    if (toDef === 0 && toAtk === 0) toast('⚔️ 근접 격돌 완료 (0 DMG)');
+    if (returnInfo) tryReturnToOpControl(returnInfo);
+  };
+
+  const applyToAttackerStep = () => {
+    if (toAtk > 0) {
+      applyDamageWithTriggers(atkTeam, atkId, toAtk, 0, null, finalizeMeleeTurn);
+    } else {
+      finalizeMeleeTurn();
+    }
+  };
+
   if (toDef > 0) {
-    applyDamageWithTriggers(defTeam, defId, toDef, 0, defDmgInfo);
-    setTimeout(() => { if (pendingReturnToControl) tryReturnToOpControl(pendingReturnToControl); }, 80);
+    applyDamageWithTriggers(defTeam, defId, toDef, 0, defDmgInfo, applyToAttackerStep);
   } else {
     renderTracker();
-    toast(`근접 격돌 완료 (공격자 -${toAtk} DMG)`);
-    tryReturnToOpControl(returnInfo);
+    applyToAttackerStep();
   }
 }
 
@@ -3943,9 +4276,21 @@ function submitManualHit(teamKey, opId) {
   if (val > 0) applyDamageWithTriggers(teamKey, opId, val, 0, null);
 }
 
-function applyDamageWithTriggers(teamKey, opId, dmg, stage = 0, dmgInfo = null) {
+let pendingDamageChainCb = null;
+
+function flushDamageChainCb() {
+  const fn = pendingDamageChainCb;
+  pendingDamageChainCb = null;
+  if (fn) fn();
+}
+
+function applyDamageWithTriggers(teamKey, opId, dmg, stage = 0, dmgInfo = null, onChainDone = null) {
+  if (onChainDone) pendingDamageChainCb = onChainDone;
   const op = getOp(opId, teamKey);
-  if (!op || dmg <= 0) return;
+  if (!op || dmg <= 0) {
+    flushDamageChainCb();
+    return;
+  }
   const tr = op.triggers || {};
 
   // Stage 0: 전 9개 킬팀 피격 방어 특성 발동 확인 (예지: 흉조, 아이언 헤일로, 저주의 길, Ice In Your Veins 등)
@@ -3964,7 +4309,11 @@ function applyDamageWithTriggers(teamKey, opId, dmg, stage = 0, dmgInfo = null) 
       };
       openAbilityConfirmQueue(dmgAbilities, ctx, () => {
         if (curDmg > 0) applyDamageWithTriggers(teamKey, opId, curDmg, 0.5, dmgInfo);
-        else { renderTracker(); toast('🛡️ 팩션 방어 특성으로 피해를 모두 막아냈습니다!'); }
+        else {
+          renderTracker();
+          toast('🛡️ 팩션 방어 특성으로 피해를 모두 막아냈습니다!');
+          flushDamageChainCb();
+        }
       });
       return;
     }
@@ -3977,8 +4326,8 @@ function applyDamageWithTriggers(teamKey, opId, dmg, stage = 0, dmgInfo = null) 
       <div style="font-size:13px;line-height:1.5;"><b>${esc(tr.customAlert)}</b></div>
       ${tr.customCond ? `<div class="cond-check-box"><div class="cond-check-title">📏 현장 조건 체크</div><div style="color:#fde68a;">${esc(tr.customCond)}</div></div>` : ''}
       <div class="grid-2">
-        <button class="btn" onclick="closeTriggerModal();applyDamageWithTriggers('${teamKey}','${op.id}',${dmg},1);">❌ 조건 미달 (패스)</button>
-        <button class="btn btn-orange" onclick="closeTriggerModal();applyDamageWithTriggers('${teamKey}','${op.id}',${dmg},1);">✅ 확인 · 피해 진행</button>
+        <button class="btn" onclick="closeTriggerModal(true);applyDamageWithTriggers('${teamKey}','${op.id}',${dmg},1);">❌ 조건 미달 (패스)</button>
+        <button class="btn btn-orange" onclick="closeTriggerModal(true);applyDamageWithTriggers('${teamKey}','${op.id}',${dmg},1);">✅ 확인 · 피해 진행</button>
       </div>`;
     document.getElementById('modal-trigger').classList.remove('hidden');
     return;
@@ -3992,8 +4341,8 @@ function applyDamageWithTriggers(teamKey, opId, dmg, stage = 0, dmgInfo = null) 
       <div style="font-size:13px;line-height:1.5;">받는 피해 <b>${dmg} DMG</b>를 <b>${reduced} DMG</b>로 경감할 수 있습니다.</div>
       <div class="cond-check-box"><div class="cond-check-title">📏 현장 조건 체크</div><div style="color:#fde68a;">피해 경감 조건이 충족되나요?</div></div>
       <div class="grid-2">
-        <button class="btn" onclick="closeTriggerModal();applyDamageWithTriggers('${teamKey}','${op.id}',${dmg},2);">❌ 미적용 (${dmg} DMG)</button>
-        <button class="btn btn-cyan" onclick="closeTriggerModal();applyDamageWithTriggers('${teamKey}','${op.id}',${reduced},2);">✅ 경감 적용 (${reduced} DMG)</button>
+        <button class="btn" onclick="closeTriggerModal(true);applyDamageWithTriggers('${teamKey}','${op.id}',${dmg},2);">❌ 미적용 (${dmg} DMG)</button>
+        <button class="btn btn-cyan" onclick="closeTriggerModal(true);applyDamageWithTriggers('${teamKey}','${op.id}',${reduced},2);">✅ 경감 적용 (${reduced} DMG)</button>
       </div>`;
     document.getElementById('modal-trigger').classList.remove('hidden');
     return;
@@ -4006,7 +4355,7 @@ function applyDamageWithTriggers(teamKey, opId, dmg, stage = 0, dmgInfo = null) 
       <div style="font-size:13px;line-height:1.5;"><b>${dmg} DMG</b>에 대해 주사위 <b>${dmg}D6</b>을 굴려 <b>${tr.fnp}+</b>마다 피해를 1씩 무시합니다.</div>
       <div id="fnp-dice-area"></div>
       <div id="fnp-btn-area" class="grid-2">
-        <button class="btn" onclick="closeTriggerModal();applyDamageWithTriggers('${teamKey}','${op.id}',${dmg},3);">❌ 패스 (${dmg} DMG)</button>
+        <button class="btn" onclick="closeTriggerModal(true);applyDamageWithTriggers('${teamKey}','${op.id}',${dmg},3);">❌ 패스 (${dmg} DMG)</button>
         <button class="btn btn-emerald" onclick="rollFnpDice('${teamKey}','${op.id}',${dmg},${tr.fnp})">🎲 FNP ${dmg}D6 굴리기</button>
       </div>`;
     document.getElementById('modal-trigger').classList.remove('hidden');
@@ -4015,6 +4364,7 @@ function applyDamageWithTriggers(teamKey, opId, dmg, stage = 0, dmgInfo = null) 
 
   // Stage 3: 실제 운드 차감 및 전투불능/생존 본능 처리
   const prev = op.currentWounds;
+  const wasReadyBeforeZero = !!op.ready;
   op.currentWounds = Math.max(0, op.currentWounds - dmg);
 
   if (op.isRedTerror && op.currentWounds === 0) {
@@ -4031,7 +4381,7 @@ function applyDamageWithTriggers(teamKey, opId, dmg, stage = 0, dmgInfo = null) 
       document.getElementById('tr-title').textContent = '🦂 레드 테러: 생존 본능 (LURK 전환!)';
       document.getElementById('tr-body').innerHTML = `
         <div style="font-size:13px;line-height:1.5;">레드 테러는 전투불능이 되지 않습니다!<br>즉시 <b>체력을 모두 회복(${op.maxWounds}W)</b>하고 <b>LURK(잠복/후퇴) 모드</b>로 전환합니다.</div>
-        ${m.id === 7 ? `<button class="btn btn-red w-full mt-2" onclick="closeTriggerModal();toggleRedTerrorUnderground('${op.id}');">🕳️ 지금 지하 잠복 &amp; 최대 체력 1D6+4 깎기</button>` : ''}
+        ${m.id === 7 ? `<button class="btn btn-red w-full mt-2" onclick="closeTriggerModal(true);toggleRedTerrorUnderground('${op.id}');">🕳️ 지금 지하 잠복 &amp; 최대 체력 1D6+4 깎기</button>` : ''}
         ${m9Area}`;
       document.getElementById('modal-trigger').classList.remove('hidden');
       return;
@@ -4054,6 +4404,7 @@ function applyDamageWithTriggers(teamKey, opId, dmg, stage = 0, dmgInfo = null) 
   }
 
   if (op.currentWounds === 0) {
+    op.wasReadyBeforeZero = wasReadyBeforeZero;
     op.ready = false; op.remAp = 0;
     if (prev > 0) addBattleLog(`💀 [${teamKey==='my'?'내 팀':'상대'}] ${op.name} 전투불능 (${dmg} DMG)`);
   }
@@ -4068,6 +4419,7 @@ function applyDamageWithTriggers(teamKey, opId, dmg, stage = 0, dmgInfo = null) 
     if (op.triggers && op.triggers.deathCheck) { showDeathCheckPopup(teamKey, op.id); return; }
     if (teamKey === 'my') checkDevlanPredatorLurk(op.name);
   }
+  flushDamageChainCb();
 }
 
 function rollFnpDice(teamKey, opId, dmg, fnpNeed) {
@@ -4078,7 +4430,7 @@ function rollFnpDice(teamKey, opId, dmg, fnpNeed) {
     <div class="dice-row">${rolls.map(r => `<div class="die ${r.ok?'die-hit':'die-miss'} die-anim"><span>${r.v}</span><span class="die-tag">${r.ok?'무시':'피해'}</span></div>`).join('')}</div>
     <div class="text-center" style="font-size:13px;font-weight:900;">무시: <span style="color:var(--emerald);">${saved}</span> · 최종 피해: <span style="color:var(--red);">${finalDmg} DMG</span></div>`;
   document.getElementById('fnp-btn-area').innerHTML = `
-    <button class="btn btn-red w-full" style="grid-column:span 2;" onclick="closeTriggerModal();${finalDmg>0?`applyDamageWithTriggers('${teamKey}','${opId}',${finalDmg},3)`:`toast('💚 고통 무시로 모든 피해를 막아냈습니다!')`}">
+    <button class="btn btn-red w-full" style="grid-column:span 2;" onclick="closeTriggerModal(true);${finalDmg>0?`applyDamageWithTriggers('${teamKey}','${opId}',${finalDmg},3)`:`toast('💚 고통 무시로 모든 피해를 막아냈습니다!');flushDamageChainCb();`}">
       ${finalDmg > 0 ? `💥 최종 ${finalDmg} DMG 적용` : '✓ 0 피해 (완료)'}
     </button>`;
 }
@@ -4086,13 +4438,14 @@ function rollFnpDice(teamKey, opId, dmg, fnpNeed) {
 function showMedicPopup(teamKey, fallenId, medicId) {
   const op = getOp(fallenId, teamKey);
   const medic = getOp(medicId, teamKey);
-  if (!op || !medic) return;
+  if (!op || !medic) { flushDamageChainCb(); return; }
+  const safeFallenName = jsStr(op.name);
   document.getElementById('tr-title').textContent = '💉 메딕! (Medic!) 구출 체크';
   document.getElementById('tr-body').innerHTML = `
     <div style="font-size:13px;line-height:1.5;"><b>${esc(op.name)}</b>이(가) 전투불능(0W)이 되었습니다!<br><b>${esc(medic.name)}</b>의 턴당 1회 구출 능력으로 <b>1W</b>로 살릴 수 있습니다. (양쪽 APL -1)</div>
     <div class="cond-check-box"><div class="cond-check-title">📏 현장 조건 체크</div><div style="color:#fde68a;">• 메딕과 아군이 <b>3" 이내</b> &amp; <b>시야(LOS) 확보</b> 상태인가요?<br>• 양쪽 모두 <b>적 통제 범위(1") 밖</b>인가요?</div></div>
     <div class="grid-2">
-      <button class="btn" onclick="closeTriggerModal();${teamKey==='my'?`checkDevlanPredatorLurk('${esc(op.name)}')`:''}">❌ 조건 미달 (사망)</button>
+      <button class="btn" onclick="closeTriggerModal();${teamKey==='my'?`checkDevlanPredatorLurk('${safeFallenName}')`:''}">❌ 조건 미달 (사망)</button>
       <button class="btn btn-emerald" onclick="execMedicSave('${teamKey}','${op.id}','${medic.id}')">✅ 구출 실행 (1W 부활)</button>
     </div>`;
   document.getElementById('modal-trigger').classList.remove('hidden');
@@ -4104,8 +4457,18 @@ function execMedicSave(teamKey, fallenId, medicId) {
   if (op && medic) {
     op.currentWounds = 1;
     op.aplMod = (op.aplMod || 0) - 1;
+    if (op.wasReadyBeforeZero) {
+      op.ready = true;
+      const usedAp = Array.isArray(op.actionsUsed) ? op.actionsUsed.reduce((s, a) => s + (String(a).includes('후퇴') ? 2 : 1), 0) : 0;
+      op.remAp = Math.max(0, getMaxAp(op) - usedAp);
+    }
+    delete op.wasReadyBeforeZero;
     medic.aplMod = (medic.aplMod || 0) - 1;
+    if (medic.ready) {
+      medic.remAp = Math.min(getMaxAp(medic), getRemAp(medic));
+    }
     medic.triggers.medicUsed = true;
+    addBattleLog(`💉 [${teamKey==='my'?'내 팀':'상대'}] ${medic.name} → ${op.name} 1W 구출 (양쪽 APL -1)`);
     saveState(); renderTracker();
     toast(`💉 ${op.name} 1W 구출 완료! (양쪽 APL -1)`);
   }
@@ -4146,9 +4509,15 @@ function rollDeathCheck() {
   document.getElementById('dc-btn-area').innerHTML = `<button class="btn btn-emerald w-full" style="grid-column:span 2;" onclick="closeTriggerModal()">확인</button>`;
 }
 
-function closeTriggerModal() {
+function closeTriggerModal(skipChain = false) {
   document.getElementById('modal-trigger').classList.add('hidden');
-  if (pendingReturnToControl) {
+  if (!skipChain && pendingDamageChainCb) {
+    setTimeout(() => {
+      if (pendingDamageChainCb) flushDamageChainCb();
+    }, 40);
+    return;
+  }
+  if (!skipChain && pendingReturnToControl) {
     setTimeout(() => {
       if (pendingReturnToControl) tryReturnToOpControl(pendingReturnToControl);
     }, 90);
@@ -4609,7 +4978,7 @@ function importJson() {
   try {
     const parsed = JSON.parse(document.getElementById('json-area').value);
     if (!parsed || !parsed.teams || !parsed.teams.my || !parsed.teams.enemy) throw new Error('invalid');
-    state = parsed;
+    state = normalizeState(parsed);
     saveState();
     closeJsonModal();
     goToView(state.view || 'tracker');
@@ -4707,7 +5076,7 @@ function loadSituationFromSlot(idx) {
   if (!snap || !snap.data) return;
   openConfirm('상황 불러오기', `슬롯 #${idx + 1} (${snap.label}) 상태로 현재 진행 중인 상황을 덮어쓸까요?`, () => {
     const keepSnaps = clone(state.snapshots);
-    const restored = clone(snap.data);
+    const restored = normalizeState(clone(snap.data));
     restored.snapshots = keepSnaps;
     state = restored;
     saveState();

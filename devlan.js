@@ -1,5 +1,5 @@
 /* ============================================================================
-   KILL TEAM 3RD (KT24) v5.7 - 테러 온 데블란 PvE 전용 모듈 (devlan.js)
+   KILL TEAM 3RD (KT24) v5.8 - 테러 온 데블란 PvE 전용 모듈 (devlan.js)
    미션 01~09 허브 / SVG 전술 맵 / 초기 배치 주사위 / 1~13 덱 / 레드 테러 전용 팝업
    * 선행 로드 필수: data.js, app.js *
    ============================================================================ */
@@ -369,11 +369,12 @@ function startDevlanMission() {
   openDevlanSetupModal();
 }
 
-function openDevlanSetupModal() {
+function openDevlanSetupModal(carryCurrentHp = false) {
   const m = getDevlanMission();
   const needsRoll = (m.id === 2 || m.id === 5 || m.id === 6);
   devlanSetup = {
     missionId: m.id,
+    carryCurrentHp: !!carryCurrentHp,
     rolled: !needsRoll,
     zoneDice: [],
     termagants: m.id === 4 ? 10 : 0,
@@ -529,8 +530,13 @@ function confirmStartDevlanMission() {
   state.teams.my.scores = defaultTeamScores();
   state.teams.my.equip = defaultTeamEquip();
   state.board = defaultBoardState();
+  const carryHp = !!(devlanSetup && devlanSetup.carryCurrentHp);
   state.teams.my.operatives.forEach(o => {
-    o.currentWounds = o.maxWounds;
+    if (!carryHp || typeof o.currentWounds !== 'number' || o.currentWounds <= 0) {
+      o.currentWounds = o.maxWounds;
+    } else {
+      o.currentWounds = Math.min(o.maxWounds, o.currentWounds);
+    }
     o.ready = true;
     o.order = 'conceal';
     o.aplMod = 0;
@@ -1013,8 +1019,12 @@ function advanceToNextDevlanMission(healAliveOps = false) {
   // 캠페인 최종 결과 화면(M07/M08 승리 또는 M09 종료)
   if (!nextId) {
     const finalBanner = outcome === 'win'
-      ? (curM.id === 7 ? '🏆 영광스러운 캠페인 승리 (GLORIOUS CAMPAIGN VICTORY)!' : '🎖️ 명예로운 캠페인 승리 (HONOURABLE CAMPAIGN VICTORY)!')
-      : (curM.id === 9 && outcome === 'win' ? '🛡️ 명예로운 패배 (HONOURABLE CAMPAIGN DEFEAT · TP 5 생존)' : '💀 분전 끝의 캠페인 패배 (SPIRITED CAMPAIGN DEFEAT)');
+      ? (curM.id === 7
+          ? '🏆 영광스러운 캠페인 승리 (GLORIOUS CAMPAIGN VICTORY)!'
+          : (curM.id === 9
+              ? '🛡️ 명예로운 패배 (HONOURABLE CAMPAIGN DEFEAT · TP 5 생존)'
+              : '🎖️ 명예로운 캠페인 승리 (HONOURABLE CAMPAIGN VICTORY)!'))
+      : '💀 분전 끝의 캠페인 패배 (SPIRITED CAMPAIGN DEFEAT)';
     closeDevlanDeckModal();
     openConfirm('캠페인 결과', `${finalBanner}\n\n미션 선택 허브로 돌아가 새 캠페인을 시작할까요?`, () => {
       state.devlan.branchOutcome = null;
@@ -1062,7 +1072,7 @@ function advanceToNextDevlanMission(healAliveOps = false) {
   saveState();
 
   closeDevlanDeckModal();
-  openDevlanSetupModal();
+  openDevlanSetupModal(!healAliveOps);
   toast(`➡️ M${nextM.code}. ${nextM.name} 세팅으로 이동! (생존 아군 ${carriedOps.length}명 인계)`);
 }
 

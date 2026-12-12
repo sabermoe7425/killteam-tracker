@@ -1,5 +1,5 @@
 /* ============================================================================
-   KILL TEAM 3RD (KT24) v5 - 데이터 모듈 (data.js)
+   KILL TEAM 3RD (KT24) v5.8 - 데이터 모듈 (data.js)
    무기 / 팩션 / SVG 엠블럼 / 데블란 미션 01~09 / 특성·무기 사전 / 9개 킬팀 전투 특성
    ============================================================================ */
 
@@ -1113,6 +1113,7 @@ const FACTION_COMBAT_ABILITIES = [
       const miss = combat && combat.atkDice.find(d => !d.auto && d.res === 'miss');
       if (miss) {
         miss.res = 'hit';
+        miss.promotedRes = 'hit';
         miss.rerolled = true;
         if (combat.mode === 'ranged') applyObscuredModifier();
         if (combat.defRolled) calcShootingDamage();
@@ -1325,10 +1326,12 @@ const FACTION_COMBAT_ABILITIES = [
       const sia = ctx.team.ruleOption || 'Severe';
       if (combat) {
         if (sia.includes('Lethal')) {
+          combat.extraLethal = 5;
           combat.atkDice.forEach(d => { if (!d.auto && d.val >= 5) d.res = 'crit'; });
+          if (combat.mode === 'ranged') applyObscuredModifier();
         } else if (sia.includes('Severe') || sia.includes('Rending')) {
           const hit = combat.atkDice.find(d => !d.discarded && d.res === 'hit');
-          if (hit) hit.res = 'crit';
+          if (hit) { hit.res = 'crit'; hit.promotedRes = 'crit'; hit.rerolled = true; }
         } else if (sia.includes('Piercing')) {
           combat.extraPiercing = (combat.extraPiercing || 0) + 1;
         } else if (sia.includes('Devastating')) {
@@ -1423,6 +1426,7 @@ const FACTION_COMBAT_ABILITIES = [
       const hit = combat && combat.atkDice.find(d => !d.discarded && d.res === 'hit');
       if (hit) {
         hit.res = 'crit';
+        hit.promotedRes = 'crit';
         hit.rerolled = true;
         if (combat.defRolled) calcShootingDamage();
         toast('✨ 고무(INSPIRING) 발동! 일반 성공 1개 → 치명타 승격');
@@ -1444,6 +1448,8 @@ const FACTION_COMBAT_ABILITIES = [
       const abj = ctx.team.operatives.find(o => o.currentWounds > 0 && o.name.includes('앱주러'));
       if (abj && combat) {
         combat.targetId = abj.id;
+        if (abj.statusTags) combat.cover = !!abj.statusTags.cover;
+        if (combat.mode === 'melee') loadDefMeleeProfiles(abj);
         toast(`🛡️ 신성한 수호자 발동! 타겟이 [${abj.name}]으로 전환됨`);
       }
     }
@@ -1514,7 +1520,8 @@ const FACTION_COMBAT_ABILITIES = [
     apply: (ctx) => {
       ctx.team.ruleOption = "Light 'Em Up (Severe)";
       const hit = combat.atkDice.find(d => !d.discarded && d.res === 'hit');
-      if (hit) { hit.res = 'crit'; hit.rerolled = true; }
+      if (hit) { hit.res = 'crit'; hit.promotedRes = 'crit'; hit.rerolled = true; }
+      if (combat.defRolled) calcShootingDamage();
       toast("🎖️ Light 'Em Up 발동! 일반 성공 1개 → 치명타 승격");
     }
   },
@@ -1559,13 +1566,16 @@ const FACTION_COMBAT_ABILITIES = [
   {
     id: 'ks_sharpshooter_cloak', factionId: 'kasrkin', phase: 'defense', mode: 'ranged',
     name: '🌲 카스킨 샤프슈터: 위장 망토',
-    effect: '상대의 Saturate(엄폐 무시)를 무효화하고 엄폐 방어 보너스를 유지합니다.',
+    effect: '상대의 Saturate(엄폐 무시)를 무효화하고 엄폐 방어 보너스(+1)를 확보합니다.',
     restriction: '카스킨 샤프슈터 본인 · 엄폐 상태 시 조건부 상시',
     maxPerTp: null,
     match: (ctx) => ctx.op && ctx.op.name.includes('샤프슈터') && combat && combat.cover,
     apply: () => {
-      if (combat) combat.extraCoverSaves = (combat.extraCoverSaves || 0) + 1;
-      toast('🌲 샤프슈터 위장 망토 발동! 엄폐 방어 +1');
+      if (combat) {
+        combat.ignoreSaturate = true;
+        combat.extraCoverSaves = (combat.extraCoverSaves || 0) + 1;
+      }
+      toast('🌲 샤프슈터 위장 망토 발동! Saturate 무시 & 엄폐 방어 +1');
     }
   }
 ];

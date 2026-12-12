@@ -1,5 +1,5 @@
 /* ============================================================================
-   KILL TEAM 3RD (KT24) v5.7 - 라이트 룰 입문 튜토리얼 전용 모듈 (tutorial.js)
+   KILL TEAM 3RD (KT24) v5.8 - 라이트 룰 입문 튜토리얼 전용 모듈 (tutorial.js)
    3챕터 · 10단계 정밀 체험 코스 + 자유 사거리·시야선 실험실 (순수 KT24 라이트 룰)
    * 선행 로드 필수: data.js, app.js *
    ============================================================================ */
@@ -1128,9 +1128,17 @@ function tutMeleeChoice(action) {
     cb.meleeLog.unshift(`🗡️ 상대 반격 타격! 아군 -${edmg} DMG`);
   }
 
-  // If ally out of dice, finish melee clash cleanly
+  // If ally out of dice, drain remaining enemy counter-strikes & finish melee clash cleanly
   const atkLeft = cb.atkDice.some(d => !d.used && d.res !== 'miss');
   if (!atkLeft && def) {
+    while (cb.defMeleeDice.some(d => !d.used && d.res !== 'miss')) {
+      const remE = cb.defMeleeDice.find(d => !d.used && d.res !== 'miss');
+      remE.used = true;
+      const edmg = remE.res === 'crit' ? 4 : 3;
+      cb.meleeDefDmg += edmg;
+      if (atk) atk.hp = Math.max(1, atk.hp - edmg);
+      cb.meleeLog.unshift(`🗡️ 상대 추가 반격! 아군 -${edmg} DMG`);
+    }
     def.hp = Math.max(0, def.hp - cb.meleeAtkDmg);
     cb.applied = true;
     if (tut.step === 9) {
@@ -1693,11 +1701,16 @@ function renderTutorialCombatBoxHtml(hintKey) {
           <div class="dice-row">
             ${cb.defMeleeDice.map(d => `<div class="die die-${d.res}" style="width:38px;height:38px;font-size:15px;${d.used?'opacity:0.25;':''}"><span>${d.val}</span><span class="die-tag">${d.used?'사용':d.res.toUpperCase()}</span></div>`).join('')}
           </div>
-          ${!cb.applied ? `
-            <div class="grid-2">
-              <button class="btn btn-orange btn-sm ${hintKey==='winMelee'?'tut-pulse':''}" onclick="tutMeleeChoice('strike')">⚔️ 타격 (Strike)</button>
-              <button class="btn btn-cyan btn-sm ${hintKey==='parryOnce'?'tut-pulse':''}" onclick="tutMeleeChoice('parry')">🛡️ 패리 (Parry)</button>
-            </div>` : ''}
+          ${!cb.applied ? (
+            cb.atkDice.some(d => !d.used && d.res !== 'miss')
+              ? `<div class="grid-2">
+                  <button class="btn btn-orange btn-sm ${hintKey==='winMelee'?'tut-pulse':''}" onclick="tutMeleeChoice('strike')">⚔️ 타격 (Strike)</button>
+                  <button class="btn btn-cyan btn-sm ${hintKey==='parryOnce'?'tut-pulse':''}" onclick="tutMeleeChoice('parry')">🛡️ 패리 (Parry)</button>
+                </div>`
+              : `<button class="btn btn-emerald btn-sm w-full" onclick="tutMeleeChoice('strike')">⚠️ 아군 명중 없음 — 상대 반격 처리 후 종료</button>`
+          ) : `
+            <button class="btn btn-emerald btn-sm w-full" onclick="tut.combatBox=null;renderTutorialView();">✅ 근접 종료 · 무장 목록으로</button>
+          `}
           <div style="font-size:11px;color:#cbd5e1;max-height:76px;overflow-y:auto;">${cb.meleeLog.map(l => `<div>• ${esc(l)}</div>`).join('')}</div>
         `}
       </div>`;
