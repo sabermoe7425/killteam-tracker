@@ -1749,6 +1749,119 @@
     font-size: 10px;
     font-weight: 700;
   }
+
+  /* v6.2 미션(Crit Op) · Tac Op · Primary Op 비공개 잠금 · Approved Ops 2024/2026 */
+  .ctrl-tabs-4 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    background: #070a0f;
+    padding: 4px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+  }
+  .ctrl-tabs-4 .ctrl-tab {
+    font-size: 10.5px;
+    padding: 4px 3px;
+    min-height: 36px;
+  }
+  .pack-seg {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    background: #070a0f;
+    padding: 4px;
+    border-radius: 11px;
+    border: 1px solid var(--border);
+  }
+  .pack-seg button {
+    min-height: 36px;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 800;
+    border: 1px solid transparent;
+    padding: 4px 6px;
+  }
+  .pack-seg button.active-2024 {
+    background: rgba(6, 182, 212, 0.2);
+    color: #a5f3fc;
+    border-color: rgba(6, 182, 212, 0.7);
+  }
+  .pack-seg button.active-2026 {
+    background: rgba(16, 185, 129, 0.2);
+    color: #6ee7b7;
+    border-color: rgba(16, 185, 129, 0.7);
+  }
+  .op-section-box {
+    background: rgba(11, 14, 20, 0.85);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 9px 10px;
+  }
+  .op-cond-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 9px;
+    border-radius: 9px;
+    background: var(--deep);
+    border: 1px solid var(--border);
+    font-size: 11.5px;
+  }
+  .op-cond-row.met {
+    border-color: rgba(16, 185, 129, 0.55);
+    background: rgba(16, 185, 129, 0.08);
+  }
+  .op-cond-row.claimed {
+    border-color: rgba(245, 158, 11, 0.7);
+    background: rgba(245, 158, 11, 0.14);
+  }
+  .op-cond-row.blocked {
+    border-color: rgba(239, 68, 68, 0.45);
+    opacity: 0.75;
+  }
+  .primary-lock-card {
+    background: linear-gradient(150deg, rgba(168, 85, 247, 0.14) 0%, rgba(14, 18, 27, 0.96) 100%);
+    border: 1.5px solid rgba(168, 85, 247, 0.55);
+    border-radius: 12px;
+    padding: 10px;
+  }
+  .primary-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    margin-top: 6px;
+  }
+  .primary-meta-pill {
+    background: rgba(11, 14, 20, 0.8);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 4px 6px;
+    text-align: center;
+    font-size: 9.5px;
+    color: var(--muted);
+  }
+  .primary-meta-pill b {
+    display: block;
+    font-size: 10.5px;
+    color: #fff;
+    margin-top: 1px;
+  }
+  .tac-track-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+  }
+  .tac-track-cell {
+    background: rgba(11, 14, 20, 0.85);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 5px 4px;
+    text-align: center;
+  }
 </style>
 </head>
 <body>
@@ -1877,7 +1990,7 @@
         <div class="flex items-center gap-1 hud-top-actions">
           <button id="btn-global-undo" class="btn btn-sm" style="min-width:36px;padding:0 8px;" onclick="performGlobalUndo()" title="직전 행동 1단계 되돌리기" disabled>↩️</button>
           <button id="btn-fold-layout" class="btn btn-sm btn-ghost-orange unfolded-only" onclick="toggleFoldView()" title="대화면 레이아웃 전환">◫ 양팀 분할</button>
-          <button id="btn-token-hub" class="btn btn-sm btn-ghost-emerald" onclick="openTokenHub('score')" title="점수판 · 공용 장비 · 맵 마커">🎒<span class="hide-mobile-sm"> 토큰</span></button>
+          <button id="btn-token-hub" class="btn btn-sm btn-ghost-emerald" onclick="openTokenHub('mission')" title="미션(Crit/Tac/Primary) · 점수판 · 장비 · 마커">🎯<span class="hide-mobile-sm"> 미션·점수</span></button>
           <button class="btn btn-sm btn-ghost-cyan" onclick="openStrategyPhaseModal(false)" title="전략 페이즈 · 선공 굴림">🎲<span class="hide-mobile-sm"> 선공</span></button>
           <button class="btn btn-sm btn-orange" onclick="handleNextRound()" title="다음 터닝 포인트">다음<span class="hide-mobile-sm"> 라운드</span> »</button>
           <button class="btn btn-sm" style="min-width:36px;padding:0;" onclick="openMenuModal()" aria-label="매치 설정">⚙️</button>
@@ -2503,8 +2616,8 @@
       <button class="btn btn-sm w-full" style="justify-content:space-between;" onclick="closeLeftDrawer();forceRefreshApp();">
         <span>🔄 최신 버전 갱신</span><span class="mono" style="font-size:10px;">UPDATE</span>
       </button>
-      <button class="btn btn-sm btn-ghost-emerald w-full" style="justify-content:space-between;" onclick="closeLeftDrawer();openTokenHub('score');">
-        <span>🎒 토큰·점수판·공용 장비</span><span class="mono" style="font-size:10px;">TOKEN</span>
+      <button class="btn btn-sm btn-ghost-emerald w-full" style="justify-content:space-between;" onclick="closeLeftDrawer();openTokenHub('mission');">
+        <span>🎯 미션(2024/2026)·점수판·장비</span><span class="mono" style="font-size:10px;">OPS</span>
       </button>
       <button class="btn btn-sm w-full" style="justify-content:space-between;" onclick="closeLeftDrawer();openDiceTray('free');">
         <span>🎲 만능 주사위 트레이</span><span class="mono" style="font-size:10px;">DICE</span>
@@ -2590,16 +2703,17 @@
   <div class="modal-sheet">
     <div class="modal-head">
       <div class="flex-1" style="min-width:0;">
-        <div class="mono" style="font-size:10px;color:var(--emerald);font-weight:800;">TOKEN-LESS TACTICAL HUB</div>
-        <div style="font-weight:900;font-size:15px;color:#fff;">🎒 점수판 · 공용 장비 · 맵 마커</div>
+        <div class="mono" style="font-size:10px;color:var(--emerald);font-weight:800;">APPROVED OPS &amp; TACTICAL HUB</div>
+        <div style="font-weight:900;font-size:15px;color:#fff;">🎯 미션 · 점수판 · 장비 · 마커</div>
       </div>
       <button class="btn btn-xs" onclick="closeTokenHub()">✕</button>
     </div>
     <div style="padding:10px 16px 0;background:var(--card);">
-      <div class="ctrl-tabs">
+      <div class="ctrl-tabs-4">
+        <button id="th-tab-mission" class="ctrl-tab" onclick="switchTokenHubTab('mission')">🎯 미션·Op</button>
         <button id="th-tab-score" class="ctrl-tab" onclick="switchTokenHubTab('score')">🏆 점수판</button>
-        <button id="th-tab-equip" class="ctrl-tab" onclick="switchTokenHubTab('equip')">💣 공용 장비</button>
-        <button id="th-tab-board" class="ctrl-tab" onclick="switchTokenHubTab('board')">📍 맵 마커</button>
+        <button id="th-tab-equip" class="ctrl-tab" onclick="switchTokenHubTab('equip')">💣 장비</button>
+        <button id="th-tab-board" class="ctrl-tab" onclick="switchTokenHubTab('board')">📍 마커</button>
       </div>
     </div>
     <div id="th-body" class="modal-body space-y-3"></div>
@@ -2691,9 +2805,9 @@
   </div>
 </div>
 
-<script src="./data.js?v=6.1"></script>
-<script src="./app.js?v=6.1"></script>
-<script src="./devlan.js?v=6.1"></script>
-<script src="./tutorial.js?v=6.1"></script>
+<script src="./data.js?v=6.2"></script>
+<script src="./app.js?v=6.2"></script>
+<script src="./devlan.js?v=6.2"></script>
+<script src="./tutorial.js?v=6.2"></script>
 </body>
 </html>

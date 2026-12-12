@@ -1,5 +1,5 @@
 /* ============================================================================
-   KILL TEAM 3RD (KT24) v6.1 - 데이터 모듈 (data.js)
+   KILL TEAM 3RD (KT24) v6.2 - 데이터 모듈 (data.js)
    무기 / 팩션 / SVG 엠블럼 / 데블란 미션 01~09 / 특성·무기 사전 / 9개 킬팀 전투 특성
    ============================================================================ */
 
@@ -1950,3 +1950,518 @@ const FACTION_COMBAT_ABILITIES = [
   }
 
 ];
+
+
+// ============================================================================
+// 2-E. Approved Ops 2024 & 2026 미션(Crit Op) · Tac Op · Primary Op 데이터
+// ============================================================================
+const TAC_OP_ARCHETYPES = {
+  recon:        { id:'recon',        name:'정찰 (Recon)',             icon:'🔭', color:'#06b6d4' },
+  seek_destroy: { id:'seek_destroy', name:'수색 및 섬멸 (Seek & Destroy)', icon:'💀', color:'#ef4444' },
+  security:     { id:'security',     name:'보안 (Security)',           icon:'🛡️', color:'#10b981' },
+  infiltration: { id:'infiltration', name:'침투 (Infiltration)',       icon:'🕶️', color:'#a855f7' }
+};
+
+const FACTION_ARCHETYPES = {
+  nemesis_claw:         ['infiltration', 'seek_destroy'],
+  death_korps:          ['security', 'recon'],
+  tempestus_aquilons:   ['recon', 'seek_destroy'],
+  angels_of_death:      ['security', 'seek_destroy'],
+  deathwatch:           ['security', 'seek_destroy'],
+  murderwing:           ['recon', 'seek_destroy'],
+  celestian_insidiants: ['security', 'seek_destroy'],
+  spectre_squad:        ['recon', 'infiltration'],
+  kasrkin:              ['security', 'recon'],
+  legionaries:          ['security', 'seek_destroy'],
+  plague_marines:       ['security', 'seek_destroy'],
+  legion_of_the_damned: ['security', 'seek_destroy'],
+  exaction_squad:       ['security', 'seek_destroy'],
+  npo_force:            ['recon', 'seek_destroy', 'security', 'infiltration'],
+  custom:               ['recon', 'seek_destroy', 'security', 'infiltration']
+};
+
+const APPROVED_OPS_PACKS = {
+  '2024': {
+    id: '2024',
+    name: 'Approved Ops 2024',
+    short: '2024 팩',
+    badge: 'KT24 기본 시즌',
+    desc: 'Kill Team 3rd (KT24) 기본 Approved Ops 2024 미션 · Tac Op 12종 · Primary Op 비공개 잠금',
+    primaryRules: {
+      selectPhase: 'TP 1 시작 전 (미션 준비 단계)',
+      revealPhase: 'TP 4 종료 후 최종 정산 시 동시 공개',
+      scoringRule: '선택한 Op(Crit / Tac / Kill) 최종 점수의 절반(올림, 최대 +3 VP)',
+      lockRule: '선택 확정 후 게임 중 임의 변경 불가 (비공개 잠금)'
+    },
+    critOps: [
+      {
+        id: 'secure', code: '01', name: '확보 (Secure)', eng: 'Secure',
+        objectiveCount: 3, minTp: 2, maxPerTp: 2, maxTotal: 6,
+        controlRule: '목표물 2" 이내 아군 APL 합계 > 적 APL 합계 시 점령(Control).',
+        missionAction: { name: '확보 (Secure)', ap: 1, restriction: '점령 중인 목표물 2" 이내 · 적 통제 범위(1") 밖', effect: '해당 목표물을 아군 확보(Secured) 상태로 전환합니다. (상대가 점령·확보 전까지 유지)' },
+        scoringTiming: 'TP 2~4 종료 시 (최대 2 VP/TP)',
+        conditions: [
+          { id: 'c1', label: '아군 확보(Secured) 목표물 1개 이상 보유', vp: 1, check: { type: 'secured_min', min: 1 } },
+          { id: 'c2', label: '상대보다 더 많은 목표물 확보(Secured)', vp: 1, check: { type: 'secured_more' } }
+        ]
+      },
+      {
+        id: 'loot', code: '02', name: '약탈 (Loot)', eng: 'Loot',
+        objectiveCount: 3, minTp: 2, maxPerTp: 2, maxTotal: 6,
+        controlRule: '목표물 2" 이내 아군 APL 합계 > 적 APL 합계 시 약탈 액션 수행 가능.',
+        missionAction: { name: '약탈 (Loot)', ap: 1, restriction: '점령 중인 목표물 · 목표물당 TP별 1회 / 게임 중 최대 2회', effect: '약탈 수행 즉시 +1 VP (TP 2~4, 턴당 최대 2 VP).' },
+        scoringTiming: 'TP 2~4 약탈 액션 수행 시 즉시 (최대 2 VP/TP)',
+        conditions: [
+          { id: 'c1', label: '이번 TP 약탈(Loot) 액션 1회 수행', vp: 1, check: { type: 'action_min', min: 1 } },
+          { id: 'c2', label: '이번 TP 약탈(Loot) 액션 2회 수행', vp: 1, check: { type: 'action_min', min: 2 } }
+        ]
+      },
+      {
+        id: 'transmission', code: '03', name: '송신 (Transmission)', eng: 'Transmission',
+        objectiveCount: 3, minTp: 2, maxPerTp: 2, maxTotal: 6,
+        controlRule: '송신 활성(Transmitting) 상태의 목표물을 턴 종료 시 점령해야 점수 획득.',
+        missionAction: { name: '송신 개시 (Initiate Transmission)', ap: 1, restriction: '점령 중인 비송신 목표물 · 적 통제 범위 밖', effect: '해당 목표물을 송신 활성 상태로 전환합니다.' },
+        scoringTiming: 'TP 2~4 종료 시 (최대 2 VP/TP)',
+        conditions: [
+          { id: 'c1', label: '송신 중인 목표물 1개 이상 점령', vp: 1, check: { type: 'tx_ctrl_min', min: 1 } },
+          { id: 'c2', label: '상대보다 많은 송신 중 목표물 점령', vp: 1, check: { type: 'tx_ctrl_more' } }
+        ]
+      },
+      {
+        id: 'orb', code: '04', name: '오브 (Orb)', eng: 'Orb',
+        objectiveCount: 3, minTp: 2, maxPerTp: 2, maxTotal: 6,
+        controlRule: '게임 시작 시 중앙 목표물(2번)에 오브 배치. 오브가 없는 목표물 점령으로 득점.',
+        missionAction: { name: '오브 이동 (Move Orb)', ap: 1, restriction: '오브가 있는 목표물 점령 중 수행', effect: '오브를 다른 목표물로 이동시킵니다.' },
+        scoringTiming: 'TP 2~4 종료 시 (최대 2 VP/TP)',
+        conditions: [
+          { id: 'c1', label: '오브 없는 목표물 1개 이상 점령', vp: 1, check: { type: 'non_orb_min', min: 1 } },
+          { id: 'c2', label: '오브 없는 목표물 2개 이상(또는 상대보다 많이) 점령', vp: 1, check: { type: 'non_orb_more' } }
+        ]
+      },
+      {
+        id: 'stake_claim', code: '05', name: '영역 선포 (Stake Claim)', eng: 'Stake Claim',
+        objectiveCount: 3, minTp: 2, maxPerTp: 2, maxTotal: 6,
+        controlRule: '매 TP 2~4 전략 페이즈에 목표물 1개를 선포(Stake Claim)하고 턴 종료 시 점령.',
+        missionAction: null,
+        strategyGambit: '전략 페이즈(TP 2~4): 각 팀이 이번 턴에 점령할 목표물 1개를 선언합니다.',
+        scoringTiming: 'TP 2~4 종료 시 (최대 2 VP/TP)',
+        conditions: [
+          { id: 'c1', label: '목표물 1개 이상 점령', vp: 1, check: { type: 'ctrl_min', min: 1 } },
+          { id: 'c2', label: '전략 페이즈에 선포한 목표물 점령', vp: 1, check: { type: 'stake_ctrl' } }
+        ]
+      },
+      {
+        id: 'energy_cells', code: '06', name: '에너지 셀 (Energy Cells)', eng: 'Energy Cells',
+        objectiveCount: 3, minTp: 2, maxPerTp: 2, maxTotal: 6,
+        controlRule: '목표물(에너지 셀)을 점령하거나 요원이 픽업하여 운반 보유.',
+        missionAction: { name: '셀 픽업 (Pick Up Cell)', ap: 1, restriction: '점령 중 수행 · 운반 시 이동력 -2"', effect: '요원이 에너지 셀을 운반합니다. (전투불능 시 제자리 드롭)' },
+        scoringTiming: 'TP 2~4 종료 시 (최대 2 VP/TP)',
+        conditions: [
+          { id: 'c1', label: '에너지 셀 1개 이상 점령/보유', vp: 1, check: { type: 'ctrl_or_carry_min', min: 1 } },
+          { id: 'c2', label: '상대보다 많은 에너지 셀 점령/보유', vp: 1, check: { type: 'ctrl_or_carry_more' } }
+        ]
+      },
+      {
+        id: 'download', code: '07', name: '다운로드 (Download)', eng: 'Download',
+        objectiveCount: 3, minTp: 2, maxPerTp: 2, maxTotal: 6,
+        controlRule: '일반 목표물 점령 + TP 2부터 중앙 목표물(2번)에서 다운로드 액션 수행.',
+        missionAction: { name: '다운로드 (Download)', ap: 1, restriction: 'TP 2~4 · 중앙 목표물 점령 중 (팀당 TP 1회)', effect: '다운로드 완료 시 +1 VP 조건 충족.' },
+        scoringTiming: 'TP 2~4 (목표물 점령 + 다운로드, 최대 2 VP/TP)',
+        conditions: [
+          { id: 'c1', label: '목표물 1개 이상 점령', vp: 1, check: { type: 'ctrl_min', min: 1 } },
+          { id: 'c2', label: '이번 TP 다운로드(Download) 액션 완료', vp: 1, check: { type: 'action_min', min: 1 } }
+        ]
+      },
+      {
+        id: 'data', code: '08', name: '데이터 (Data)', eng: 'Data',
+        objectiveCount: 3, minTp: 2, maxPerTp: 2, maxTotal: 6,
+        controlRule: '목표물 점령 중 데이터 컴파일을 누적하고 TP 3~4에 전송(Send)하여 추가 득점.',
+        missionAction: { name: '컴파일 / 전송 (Compile / Send Data)', ap: 1, restriction: '점령 중인 목표물 · 목표물당 TP 1회', effect: '컴파일 수행(1회당 +1 조건) 및 전송 완료 기록.' },
+        scoringTiming: 'TP 2~4 종료 시 (최대 2 VP/TP)',
+        conditions: [
+          { id: 'c1', label: '이번 TP 데이터 컴파일/전송 1회 수행', vp: 1, check: { type: 'action_min', min: 1 } },
+          { id: 'c2', label: '이번 TP 추가 컴파일 또는 데이터 전송 완료 (2회+)', vp: 1, check: { type: 'action_min', min: 2 } }
+        ]
+      },
+      {
+        id: 'reboot', code: '09', name: '재부팅 (Reboot)', eng: 'Reboot',
+        objectiveCount: 3, minTp: 2, maxPerTp: 2, maxTotal: 6,
+        controlRule: '매 TP 시작 시 비활성화된 목표물은 재부팅(Reboot) 전까지 점령 점수 불가.',
+        missionAction: { name: '재부팅 (Reboot)', ap: 1, restriction: '비활성 목표물 2" 이내 · 적 통제 범위 밖', effect: '비활성 목표물을 다시 활성 상태로 복구합니다.' },
+        scoringTiming: 'TP 2~4 종료 시 (최대 2 VP/TP)',
+        conditions: [
+          { id: 'c1', label: '활성 목표물 1개 이상 점령', vp: 1, check: { type: 'active_ctrl_min', min: 1 } },
+          { id: 'c2', label: '상대보다 많은 활성 목표물 점령', vp: 1, check: { type: 'active_ctrl_more' } }
+        ]
+      }
+    ],
+    tacOps: [
+      // Recon
+      {
+        id: 'confirm_kill', archetype: 'recon', name: '처치 확인 (Confirm Kill)', eng: 'Confirm Kill',
+        trackType: 'kill', revealTiming: '적 첫 처치 마커 배치 시 공개', scoringTiming: 'TP 2~4 종료 시 (최대 2 VP/TP)',
+        maxPerTp: 2, maxTotal: 6,
+        summary: '적을 전투불능으로 만든 위치에 처치 마커 배치. 턴 종료 시 아군이 마커를 점령(적보다 가까움/2" 내)하면 득점.',
+        conditions: [
+          { id: 't1', label: '처치 확인 마커 1개 점령 (또는 아군 2" 내 적 없음)', vp: 1 },
+          { id: 't2', label: '처치 확인 마커 2개 이상 점령', vp: 1 }
+        ]
+      },
+      {
+        id: 'recover_items', archetype: 'recon', name: '물품 회수 (Recover Items)', eng: 'Recover Items',
+        trackType: 'objective', revealTiming: 'TP 1 시작 시 공개 (마커 3개 배치)', scoringTiming: 'TP 2~4 종료 시 또는 최종 정산 (최대 2 VP/TP)',
+        maxPerTp: 2, maxTotal: 6,
+        summary: '전장에 배치한 물품 마커 3개를 픽업(1AP)하여 아군이 보유·유지합니다.',
+        conditions: [
+          { id: 't1', label: '물품 마커 1개 이상 픽업·보유', vp: 1 },
+          { id: 't2', label: '물품 마커 2개 이상 픽업·보유', vp: 1 }
+        ]
+      },
+      {
+        id: 'plant_beacons', archetype: 'recon', name: '비콘 설치 (Plant Beacons)', eng: 'Plant Beacons',
+        trackType: 'action', revealTiming: '첫 비콘 설치 액션 시 공개', scoringTiming: 'TP 2~4 종료 시 (최대 2 VP/TP)',
+        maxPerTp: 2, maxTotal: 6,
+        summary: 'Plant Beacon(1AP)으로 아군 진영 밖·지형 근처에 비콘 설치(상호 6" 이격).',
+        conditions: [
+          { id: 't1', label: '전장에 아군 비콘 1개 이상 유지', vp: 1 },
+          { id: 't2', label: '전장에 아군 비콘 2개 이상 유지', vp: 1 }
+        ]
+      },
+      // Seek & Destroy
+      {
+        id: 'overrun', archetype: 'seek_destroy', name: '돌파 점령 (Overrun)', eng: 'Overrun',
+        trackType: 'position', revealTiming: '조건 첫 달성 시 공개', scoringTiming: 'TP 2~4 종료 시 (최대 2 VP/TP)',
+        maxPerTp: 2, maxTotal: 6,
+        summary: '적 진영(Enemy Territory) 내에 아군 요원을 진입시켜 적보다 높은 APL 합계를 유지합니다.',
+        conditions: [
+          { id: 't1', label: '적 진영 내 아군 요원 진입 및 유지', vp: 1 },
+          { id: 't2', label: '적 진영 내 아군 APL 합계 > 적 APL 합계', vp: 1 }
+        ]
+      },
+      {
+        id: 'storm_objectives', archetype: 'seek_destroy', name: '목표물 강습 (Storm Objectives)', eng: 'Storm Objectives',
+        trackType: 'objective', revealTiming: '조건 첫 달성 시 공개', scoringTiming: 'TP 2~4 종료 시 (최대 2 VP/TP)',
+        maxPerTp: 2, maxTotal: 6,
+        summary: '이번 TP 시작 시 적이 점령하고 있던 목표물을 아군이 탈취해 점령합니다.',
+        conditions: [
+          { id: 't1', label: '적이 점령했던 목표물 1개 탈취·점령', vp: 1 },
+          { id: 't2', label: '탈취한 목표물 턴 종료까지 유지 (또는 2개 탈취)', vp: 1 }
+        ]
+      },
+      {
+        id: 'champion', archetype: 'seek_destroy', name: '챔피언 (Champion)', eng: 'Champion',
+        trackType: 'kill', revealTiming: '챔피언 지정 및 첫 처치 시 공개', scoringTiming: 'TP 2~4 종료 시 (최대 2 VP/TP)',
+        maxPerTp: 2, maxTotal: 6,
+        summary: '아군 요원 1명을 챔피언으로 지정하여 적 요원을 직접 처치합니다.',
+        conditions: [
+          { id: 't1', label: '지정 챔피언이 이번 TP 적 1명 처치', vp: 1 },
+          { id: 't2', label: '챔피언이 추가 처치 (또는 더 높은 W 적 처치)', vp: 1 }
+        ]
+      },
+      // Security
+      {
+        id: 'contain', archetype: 'security', name: '봉쇄 (Contain)', eng: 'Contain',
+        trackType: 'position', revealTiming: '첫 점수 획득 시 공개', scoringTiming: 'TP 2~4 종료 시 (최대 2 VP/TP)',
+        maxPerTp: 2, maxTotal: 6,
+        summary: '턴 종료 시 아군 진영(Friendly Territory) 내에 침입한 적 모델 수를 차단합니다.',
+        conditions: [
+          { id: 't1', label: '아군 진영 내 적 요원 1명 이하', vp: 1 },
+          { id: 't2', label: '아군 진영 내 적 요원 0명 (완전 봉쇄)', vp: 1 }
+        ]
+      },
+      {
+        id: 'take_ground', archetype: 'security', name: '거점 장악 (Take Ground)', eng: 'Take Ground',
+        trackType: 'position', revealTiming: '첫 점수 획득 시 공개', scoringTiming: 'TP 2~4 종료 시 (최대 2 VP/TP)',
+        maxPerTp: 2, maxTotal: 6,
+        summary: '아군 진영 밖의 주요 중엄폐/고지대 지형을 아군이 점령(APL 우위)합니다.',
+        conditions: [
+          { id: 't1', label: '아군 진영 밖 주요 지형 1곳 장악', vp: 1 },
+          { id: 't2', label: '아군 진영 밖 주요 지형 2곳 이상 장악', vp: 1 }
+        ]
+      },
+      {
+        id: 'secure_centre', archetype: 'security', name: '중앙 확보 (Secure Centre)', eng: 'Secure Centre',
+        trackType: 'position', revealTiming: '첫 점수 획득 시 공개', scoringTiming: 'TP 2~4 종료 시 (최대 2 VP/TP)',
+        maxPerTp: 2, maxTotal: 6,
+        summary: '전장 중앙선 3" 이내 구역에서 아군 APL 합계가 적보다 높도록 유지합니다.',
+        conditions: [
+          { id: 't1', label: '중앙 3" 이내 아군 APL 합계 > 적 APL 합계', vp: 1 },
+          { id: 't2', label: '중앙 3" 이내 아군 APL 우위 2 이상 (또는 적 0명)', vp: 1 }
+        ]
+      },
+      // Infiltration
+      {
+        id: 'surveillance', archetype: 'infiltration', name: '감시 (Surveillance)', eng: 'Surveillance',
+        trackType: 'action', revealTiming: '첫 감시 액션 시 공개', scoringTiming: 'TP 2~4 종료 시 (최대 2 VP/TP)',
+        maxPerTp: 2, maxTotal: 6,
+        summary: '적 진영 내에서 Surveillance(1AP) 액션으로 교전 중인 적을 감시합니다.',
+        conditions: [
+          { id: 't1', label: '이번 TP 감시(Surveillance) 액션 성공', vp: 1 },
+          { id: 't2', label: '감시 요원이 턴 종료까지 적에게 발각·처치되지 않음', vp: 1 }
+        ]
+      },
+      {
+        id: 'implant', archetype: 'infiltration', name: '장치 삽입 (Implant)', eng: 'Implant',
+        trackType: 'action', revealTiming: '첫 장치 삽입 선언 시 공개', scoringTiming: 'TP 2~4 종료 시 (최대 2 VP/TP)',
+        maxPerTp: 2, maxTotal: 6,
+        summary: '근접 타격 1회를 포기하고 적 모델에 추적 장치(Implant)를 심어 유지합니다.',
+        conditions: [
+          { id: 't1', label: '추적 장치 삽입된 생존 적 1명 이상', vp: 1 },
+          { id: 't2', label: '추적 장치 삽입된 생존 적 2명 이상 (또는 이번 TP 신규 삽입)', vp: 1 }
+        ]
+      },
+      {
+        id: 'wiretap', archetype: 'infiltration', name: '도청 (Wiretap)', eng: 'Wiretap',
+        trackType: 'action', revealTiming: '도청 마커 설치 시 공개', scoringTiming: 'TP 2~4 종료 시 (최대 2 VP/TP)',
+        maxPerTp: 2, maxTotal: 6,
+        summary: 'Wiretap(1AP)으로 도청 마커를 배치하고 2" 내 적 활성화/존재를 감청합니다.',
+        conditions: [
+          { id: 't1', label: '도청 마커 2" 이내 적 모델 활성화 또는 종료', vp: 1 },
+          { id: 't2', label: '도청 마커 2" 이내 적 2회 이상 감청 (또는 2명 이상)', vp: 1 }
+        ]
+      }
+    ]
+  },
+
+  '2026': {
+    id: '2026',
+    name: 'Approved Ops 2026',
+    short: '2026 팩',
+    badge: '신규 시즌 (2025-26)',
+    desc: 'Approved Ops 2026 신규 미션 · 개편된 Tac Op 12종 · Primary Op 선택/잠금/최종 공개 정산 지원',
+    primaryRules: {
+      selectPhase: 'TP 1 시작 전 (미션·Tac Op 확정 직후)',
+      revealPhase: 'TP 4 종료 후 최종 점수 정산 시 공개',
+      scoringRule: '선택한 Op(Crit / Tac / Kill) 최종 점수의 절반(올림, 최대 +3 VP)',
+      lockRule: '선택 잠금 후 게임 진행 중 변경 불가 · TP 4 종료 시 공개 정산'
+    },
+    critOps: [
+      {
+        id: 'secure_26', code: '01', name: '확보 (Secure) [26]', eng: 'Secure (2026)',
+        objectiveCount: 3, minTp: 2, maxPerTp: 2, maxTotal: 6,
+        controlRule: '목표물 2" 이내 아군 APL 합계 > 적 APL 합계 시 점령 및 확보 가능.',
+        missionAction: { name: '확보 (Secure)', ap: 1, restriction: '점령 중인 목표물 · 적 통제 범위(1") 밖', effect: '목표물을 아군 확보(Secured) 상태로 전환합니다.' },
+        scoringTiming: 'TP 2~4 종료 시 (최대 2 VP/TP)',
+        conditions: [
+          { id: 'c1', label: '아군 확보(Secured) 목표물 1개 이상 보유', vp: 1, check: { type: 'secured_min', min: 1 } },
+          { id: 'c2', label: '상대보다 많은 목표물 확보(Secured)', vp: 1, check: { type: 'secured_more' } }
+        ]
+      },
+      {
+        id: 'loot_26', code: '02', name: '약탈 (Loot) [26]', eng: 'Loot (2026)',
+        objectiveCount: 3, minTp: 2, maxPerTp: 2, maxTotal: 6,
+        controlRule: '목표물 점령 중 약탈(Loot) 액션 수행으로 즉시 VP 획득.',
+        missionAction: { name: '약탈 (Loot)', ap: 1, restriction: '점령 중인 목표물 · 목표물당 TP 1회 / 게임 2회', effect: '약탈 1회당 즉시 +1 VP (TP당 최대 2 VP).' },
+        scoringTiming: 'TP 2~4 약탈 액션 시 즉시 (최대 2 VP/TP)',
+        conditions: [
+          { id: 'c1', label: '이번 TP 약탈(Loot) 액션 1회 수행', vp: 1, check: { type: 'action_min', min: 1 } },
+          { id: 'c2', label: '이번 TP 약탈(Loot) 액션 2회 수행', vp: 1, check: { type: 'action_min', min: 2 } }
+        ]
+      },
+      {
+        id: 'transmission_26', code: '03', name: '송신 (Transmission) [26]', eng: 'Transmission (2026)',
+        objectiveCount: 3, minTp: 2, maxPerTp: 2, maxTotal: 6,
+        controlRule: '송신 활성 목표물을 턴 종료 시 점령해야 득점.',
+        missionAction: { name: '송신 개시 (Initiate Transmission)', ap: 1, restriction: '점령 중인 비송신 목표물 · 적 통제 범위 밖', effect: '해당 목표물을 송신 활성 상태로 전환합니다.' },
+        scoringTiming: 'TP 2~4 종료 시 (최대 2 VP/TP)',
+        conditions: [
+          { id: 'c1', label: '송신 중인 목표물 1개 이상 점령', vp: 1, check: { type: 'tx_ctrl_min', min: 1 } },
+          { id: 'c2', label: '상대보다 많은 송신 중 목표물 점령', vp: 1, check: { type: 'tx_ctrl_more' } }
+        ]
+      },
+      {
+        id: 'orb_26', code: '04', name: '오브 (Orb) [26]', eng: 'Orb (2026)',
+        objectiveCount: 3, minTp: 2, maxPerTp: 2, maxTotal: 6,
+        controlRule: '중앙 목표물 오브를 이동시키고, 오브가 없는 목표물을 점령하여 득점.',
+        missionAction: { name: '오브 이동 (Move Orb)', ap: 1, restriction: '오브 위치 목표물 점령 중 수행', effect: '오브를 다른 목표물로 이동시킵니다.' },
+        scoringTiming: 'TP 2~4 종료 시 (최대 2 VP/TP)',
+        conditions: [
+          { id: 'c1', label: '오브 없는 목표물 1개 이상 점령', vp: 1, check: { type: 'non_orb_min', min: 1 } },
+          { id: 'c2', label: '오브 없는 목표물 상대보다 많이 점령', vp: 1, check: { type: 'non_orb_more' } }
+        ]
+      },
+      {
+        id: 'stake_claim_26', code: '05', name: '영역 선포 (Stake Claim) [26]', eng: 'Stake Claim (2026)',
+        objectiveCount: 3, minTp: 2, maxPerTp: 2, maxTotal: 6,
+        controlRule: '전략 페이즈(TP 2~4)에 선포한 목표물 및 전체 목표물 점령으로 득점.',
+        missionAction: null,
+        strategyGambit: '전략 페이즈(TP 2~4): 이번 TP에 점령할 목표물 1개를 선포합니다.',
+        scoringTiming: 'TP 2~4 종료 시 (최대 2 VP/TP)',
+        conditions: [
+          { id: 'c1', label: '목표물 1개 이상 점령', vp: 1, check: { type: 'ctrl_min', min: 1 } },
+          { id: 'c2', label: '선포한 목표물(Stake Claim) 점령', vp: 1, check: { type: 'stake_ctrl' } }
+        ]
+      },
+      {
+        id: 'energy_cells_26', code: '06', name: '에너지 셀 (Energy Cells) [26]', eng: 'Energy Cells (2026)',
+        objectiveCount: 3, minTp: 2, maxPerTp: 2, maxTotal: 6,
+        controlRule: '에너지 셀 목표물 점령 또는 픽업·운반 보유 수로 득점.',
+        missionAction: { name: '셀 픽업 (Pick Up Cell)', ap: 1, restriction: '점령 중 수행 · 운반 시 이동력 -2"', effect: '요원이 에너지 셀을 운반합니다.' },
+        scoringTiming: 'TP 2~4 종료 시 (최대 2 VP/TP)',
+        conditions: [
+          { id: 'c1', label: '에너지 셀 1개 이상 점령/보유', vp: 1, check: { type: 'ctrl_or_carry_min', min: 1 } },
+          { id: 'c2', label: '상대보다 많은 에너지 셀 점령/보유', vp: 1, check: { type: 'ctrl_or_carry_more' } }
+        ]
+      },
+      {
+        id: 'download_26', code: '07', name: '다운로드 (Download) [26]', eng: 'Download (2026)',
+        objectiveCount: 3, minTp: 2, maxPerTp: 2, maxTotal: 6,
+        controlRule: '목표물 점령 및 TP 2~4 중앙 목표물 다운로드 액션 수행으로 득점.',
+        missionAction: { name: '다운로드 (Download)', ap: 1, restriction: 'TP 2~4 · 중앙 목표물 점령 중 (팀당 TP 1회)', effect: '데이터 추출 완료 (+1 VP 조건 충족).' },
+        scoringTiming: 'TP 2~4 (점령 + 다운로드, 최대 2 VP/TP)',
+        conditions: [
+          { id: 'c1', label: '목표물 1개 이상 점령', vp: 1, check: { type: 'ctrl_min', min: 1 } },
+          { id: 'c2', label: '이번 TP 다운로드(Download) 완료', vp: 1, check: { type: 'action_min', min: 1 } }
+        ]
+      },
+      {
+        id: 'power_surge_26', code: '08', name: '전력 급증 (Power Surge) [26 신규]', eng: 'Power Surge (2026)',
+        objectiveCount: 3, minTp: 2, maxPerTp: 2, maxTotal: 6,
+        controlRule: '목표물 점령 상태에서 전력 급증(Surge) 액션을 가동해 턴 종료까지 사수.',
+        missionAction: { name: '전력 급증 (Power Surge)', ap: 1, restriction: '점령 중인 목표물 · TP 2~4 수행', effect: '목표물에 전력 급증을 가동해 추가 VP 조건을 활성화합니다.' },
+        scoringTiming: 'TP 2~4 종료 시 (최대 2 VP/TP)',
+        conditions: [
+          { id: 'c1', label: '목표물 1개 이상 점령', vp: 1, check: { type: 'ctrl_min', min: 1 } },
+          { id: 'c2', label: '전력 급증(Surge) 가동 및 점령 유지', vp: 1, check: { type: 'action_and_ctrl', minAction: 1, minCtrl: 1 } }
+        ]
+      },
+      {
+        id: 'coordinates_26', code: '09', name: '좌표 전송 (Coordinates) [26 신규]', eng: 'Coordinates (2026)',
+        objectiveCount: 3, minTp: 2, maxPerTp: 2, maxTotal: 6,
+        controlRule: '목표물 점령 상태에서 좌표 전송(Transmit) 액션 수행 및 2개 이상 다중 점령으로 득점.',
+        missionAction: { name: '좌표 전송 (Transmit Coordinates)', ap: 1, restriction: '점령 중인 목표물 · 적 통제 범위(1") 밖', effect: '좌표 전송 기록 (1회 이상 수행 시 득점 조건 충족).' },
+        scoringTiming: 'TP 2~4 종료 시 (최대 2 VP/TP)',
+        conditions: [
+          { id: 'c1', label: '이번 TP 좌표 전송 액션 1회 이상 수행', vp: 1, check: { type: 'action_min', min: 1 } },
+          { id: 'c2', label: '목표물 2개 이상 점령 (또는 상대보다 많이 점령)', vp: 1, check: { type: 'ctrl_more' } }
+        ]
+      }
+    ],
+    tacOps: [
+      // Recon (2026)
+      {
+        id: 'flank_26', archetype: 'recon', name: '측면 우회 (Flank)', eng: 'Flank',
+        trackType: 'position', revealTiming: '조건 첫 달성 시 공개', scoringTiming: 'TP 2~4 종료 시 (최대 2 VP/TP)',
+        maxPerTp: 2, maxTotal: 6,
+        summary: '전장 좌·우 측면 구역(Flank)에 아군 요원을 배치해 적보다 높은 APL을 유지합니다.',
+        conditions: [
+          { id: 't1', label: '좌·우 측면 구역 중 1곳 이상 아군 APL 우위', vp: 1 },
+          { id: 't2', label: '좌·우 측면 구역 2곳 모두 아군 APL 우위', vp: 1 }
+        ]
+      },
+      {
+        id: 'retrieval_26', archetype: 'recon', name: '물품 회수 (Retrieval)', eng: 'Retrieval',
+        trackType: 'objective', revealTiming: 'TP 1 시작 시 공개 (회수 마커 배치)', scoringTiming: 'TP 2~4 종료 시 (최대 2 VP/TP)',
+        maxPerTp: 2, maxTotal: 6,
+        summary: '지정된 회수 마커를 Retrieve(1AP) 액션으로 회수·운반하여 안전하게 확보합니다.',
+        conditions: [
+          { id: 't1', label: '이번 TP 회수(Retrieve) 마커 확보/보유 1개', vp: 1 },
+          { id: 't2', label: '회수 마커 2개 이상 확보 또는 아군 진영 반입', vp: 1 }
+        ]
+      },
+      {
+        id: 'scout_movement_26', archetype: 'recon', name: '적 이동 정찰 (Scout Enemy Movement)', eng: 'Scout Enemy Movement',
+        trackType: 'action', revealTiming: '첫 정찰 액션 수행 시 공개', scoringTiming: 'TP 2~4 종료 시 (최대 2 VP/TP)',
+        maxPerTp: 2, maxTotal: 6,
+        summary: '적 진영/고지대에서 Scout(1AP) 액션으로 적 요원의 이동 경로를 관측·보고합니다.',
+        conditions: [
+          { id: 't1', label: '이번 TP 정찰(Scout) 액션으로 적 1명 이상 관측', vp: 1 },
+          { id: 't2', label: '이번 TP 적 2명 이상 관측 (또는 정찰 요원 무피해 생존)', vp: 1 }
+        ]
+      },
+      // Seek & Destroy (2026)
+      {
+        id: 'sweep_clear_26', archetype: 'seek_destroy', name: '소탕 작전 (Sweep & Clear)', eng: 'Sweep & Clear',
+        trackType: 'kill', revealTiming: '첫 소탕 조건 달성 시 공개', scoringTiming: 'TP 2~4 종료 시 (최대 2 VP/TP)',
+        maxPerTp: 2, maxTotal: 6,
+        summary: '목표물 주변(2" 이내)의 적을 전투불능으로 만들고 해당 구역을 아군이 장악합니다.',
+        conditions: [
+          { id: 't1', label: '이번 TP 목표물 주변 적 1명 이상 처치', vp: 1 },
+          { id: 't2', label: '처치 지점 목표물 아군 점령 완료', vp: 1 }
+        ]
+      },
+      {
+        id: 'rout_26', archetype: 'seek_destroy', name: '격퇴 (Rout)', eng: 'Rout',
+        trackType: 'kill', revealTiming: '첫 격퇴 처치 시 공개', scoringTiming: 'TP 2~4 종료 시 (최대 2 VP/TP)',
+        maxPerTp: 2, maxTotal: 6,
+        summary: '적 드롭존 6" 이내에 있는 적 요원을 처치하거나 아군 요원이 적 드롭존을 압박합니다.',
+        conditions: [
+          { id: 't1', label: '적 드롭존 6" 이내 적 1명 처치', vp: 1 },
+          { id: 't2', label: '적 드롭존 6" 이내 추가 처치 (또는 아군 진입 유지)', vp: 1 }
+        ]
+      },
+      {
+        id: 'dominate_26', archetype: 'seek_destroy', name: '지배 (Dominate)', eng: 'Dominate',
+        trackType: 'kill', revealTiming: '첫 지배 점수 획득 시 공개', scoringTiming: 'TP 2~4 종료 시 (최대 2 VP/TP)',
+        maxPerTp: 2, maxTotal: 6,
+        summary: '이번 TP 동안 상대보다 더 많은 적 요원을 전투불능으로 만들어 교전 우위를 증명합니다.',
+        conditions: [
+          { id: 't1', label: '이번 TP 적 요원 1명 이상 처치 & 상대보다 많이 처치', vp: 1 },
+          { id: 't2', label: '이번 TP 적 요원 2명 이상 처치', vp: 1 }
+        ]
+      },
+      // Security (2026)
+      {
+        id: 'plant_banner_26', archetype: 'security', name: '군기 설치 (Plant Banner)', eng: 'Plant Banner',
+        trackType: 'action', revealTiming: '군기 설치 액션 시 공개', scoringTiming: 'TP 2~4 종료 시 (최대 2 VP/TP)',
+        maxPerTp: 2, maxTotal: 6,
+        summary: 'Plant Banner(1AP)로 적 진영 내에 군기를 꽂고 턴 종료 시까지 아군이 사수합니다.',
+        conditions: [
+          { id: 't1', label: '적 진영 내 군기 설치 완료 & 유지', vp: 1 },
+          { id: 't2', label: '군기 2" 이내 아군 APL 우위 유지 (적 탈취 차단)', vp: 1 }
+        ]
+      },
+      {
+        id: 'martyrs_26', archetype: 'security', name: '순교 거점 (Martyrs)', eng: 'Martyrs',
+        trackType: 'objective', revealTiming: '아군 첫 전투불능 또는 조건 달성 시 공개', scoringTiming: 'TP 2~4 종료 시 (최대 2 VP/TP)',
+        maxPerTp: 2, maxTotal: 6,
+        summary: '아군 요원이 쓰러진 위치 또는 목표물 지점을 다른 아군이 사수하여 거점을 지켜냅니다.',
+        conditions: [
+          { id: 't1', label: '순교 지점/목표물 1곳 아군 점령 사수', vp: 1 },
+          { id: 't2', label: '순교 지점/목표물 2곳 이상 사수 (또는 적 완전 배제)', vp: 1 }
+        ]
+      },
+      {
+        id: 'envoy_26', archetype: 'security', name: '특사 호위 (Envoy)', eng: 'Envoy',
+        trackType: 'position', revealTiming: 'TP 2 시작 시 특사 요원 지정·공개', scoringTiming: 'TP 2~4 종료 시 (최대 2 VP/TP)',
+        maxPerTp: 2, maxTotal: 6,
+        summary: '지정한 특사(Envoy) 요원이 적 진영 내에 진입해 전투불능 없이 생존합니다.',
+        conditions: [
+          { id: 't1', label: '지정 특사 요원 적 진영 내 생존', vp: 1 },
+          { id: 't2', label: '특사 요원이 부상 미만(건강) 또는 적 통제 범위 밖 유지', vp: 1 }
+        ]
+      },
+      // Infiltration (2026)
+      {
+        id: 'track_enemy_26', archetype: 'infiltration', name: '적 추적 (Track Enemy)', eng: 'Track Enemy',
+        trackType: 'position', revealTiming: '첫 추적 점수 획득 시 공개', scoringTiming: 'TP 2~4 종료 시 (최대 2 VP/TP)',
+        maxPerTp: 2, maxTotal: 6,
+        summary: '은신(Conceal) 상태 아군이 적 모델 6" 이내에 위치하면서 적의 유효 타겟이 되지 않게 추적합니다.',
+        conditions: [
+          { id: 't1', label: '은신 아군 1명 이상 적 6" 이내 비발각 추적', vp: 1 },
+          { id: 't2', label: '은신 아군 2명 이상(또는 적 리더) 비발각 추적', vp: 1 }
+        ]
+      },
+      {
+        id: 'steal_intel_26', archetype: 'infiltration', name: '기밀 탈취 (Steal Intelligence)', eng: 'Steal Intelligence',
+        trackType: 'kill', revealTiming: '기밀 마커 첫 드롭 시 공개', scoringTiming: 'TP 2~4 종료 시 (최대 2 VP/TP)',
+        maxPerTp: 2, maxTotal: 6,
+        summary: '처치한 적이 떨군 기밀(Intel) 마커를 아군이 픽업(1AP)하여 운반·확보합니다.',
+        conditions: [
+          { id: 't1', label: '기밀 마커 1개 이상 픽업·운반 중', vp: 1 },
+          { id: 't2', label: '기밀 마커 2개 이상 보유 (또는 아군 진영 이송)', vp: 1 }
+        ]
+      },
+      {
+        id: 'plant_devices_26', archetype: 'infiltration', name: '장치 설치 (Plant Devices)', eng: 'Plant Devices',
+        trackType: 'action', revealTiming: '첫 교란 장치 설치 시 공개', scoringTiming: 'TP 2~4 종료 시 (최대 2 VP/TP)',
+        maxPerTp: 2, maxTotal: 6,
+        summary: '목표물 2" 이내에서 Plant Device(1AP) 액션으로 교란 장치를 설치해 유지합니다.',
+        conditions: [
+          { id: 't1', label: '교란 장치 설치된 목표물 1개 이상 유지', vp: 1 },
+          { id: 't2', label: '교란 장치 설치된 목표물 2개 이상 유지', vp: 1 }
+        ]
+      }
+    ]
+  }
+};

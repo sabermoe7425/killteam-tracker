@@ -1,5 +1,5 @@
 /* ============================================================================
-   KILL TEAM 3RD (KT24) v6.1 - 코어 애플리케이션 로직 모듈 (app.js)
+   KILL TEAM 3RD (KT24) v6.2 - 코어 애플리케이션 로직 모듈 (app.js)
    상태 관리 / 로스터 / 3탭 요원 조종 창 / 전투 해결기 / 트리거 / 토큰 허브 / 사진 / 저장 슬롯
    * 분리 모듈: devlan.js (테러 온 데블란 PvE) · tutorial.js (라이트 룰 튜토리얼) *
    ============================================================================ */
@@ -253,19 +253,209 @@ function defaultTeamEquip() {
 }
 
 function defaultTeamScores() {
-  return { crit: 0, tac: 0, primary: '', manualOffset: 0 };
+  return {
+    crit: 0,
+    tac: 0,
+    primary: '',
+    primaryLocked: false,
+    primaryRevealed: false,
+    tacArchetype: '',
+    tacOpId: '',
+    tacRevealed: false,
+    tacProgress: {},
+    tacTrack: { kills: 0, objectives: 0, positions: 0, actions: 0, note: '' },
+    manualOffset: 0
+  };
+}
+
+function defaultMissionState() {
+  return {
+    pack: '2026',
+    critOpId: '',
+    critClaimed: { my: {}, enemy: {} },
+    critActionCounts: { my: {}, enemy: {} },
+    stakeTarget: { my: null, enemy: null },
+    orbObjId: 2,
+    disabledObjId: null
+  };
 }
 
 function defaultBoardState() {
   return {
     objectives: [
-      { id: 1, label: '목표물 1', owner: 'none' },
-      { id: 2, label: '목표물 2', owner: 'none' },
-      { id: 3, label: '목표물 3', owner: 'none' }
+      { id: 1, label: '목표물 1', owner: 'none', securedBy: 'none', tx: false },
+      { id: 2, label: '목표물 2', owner: 'none', securedBy: 'none', tx: false },
+      { id: 3, label: '목표물 3', owner: 'none', securedBy: 'none', tx: false }
     ],
     smokes: [],
     markers: []
   };
+}
+
+function getActiveOpsPack() {
+  const pid = (state && state.mission && state.mission.pack) || '2026';
+  return (typeof APPROVED_OPS_PACKS !== 'undefined' && APPROVED_OPS_PACKS[pid])
+    ? APPROVED_OPS_PACKS[pid]
+    : APPROVED_OPS_PACKS['2026'];
+}
+
+function getActiveCritOp() {
+  const pack = getActiveOpsPack();
+  const cid = state && state.mission && state.mission.critOpId;
+  if (!cid || !pack) return null;
+  return pack.critOps.find(c => c.id === cid) || null;
+}
+
+function getTeamTacOp(teamKey) {
+  const pack = getActiveOpsPack();
+  const t = state && state.teams && state.teams[teamKey];
+  const tid = t && t.scores && t.scores.tacOpId;
+  if (!tid || !pack) return null;
+  return pack.tacOps.find(x => x.id === tid) || null;
+}
+
+function recalcTeamMissionScores(teamKey) {
+  const team = state && state.teams && state.teams[teamKey];
+  if (!team) return;
+  if (!team.scores) team.scores = defaultTeamScores();
+
+  // Crit Op VP: 미션이 선택되어 있고 조건 기록이 있으면 자동 합산 (최대 6)
+  const critOp = getActiveCritOp();
+  if (critOp && state.mission && state.mission.critClaimed && state.mission.critClaimed[teamKey]) {
+    const byTp = state.mission.critClaimed[teamKey];
+    let sumCrit = 0;
+    Object.keys(byTp).forEach(tpKey => {
+      const claims = byTp[tpKey] || {};
+      let tpSum = 0;
+      critOp.conditions.forEach(c => {
+        if (claims[c.id]) tpSum += (c.vp || 1);
+      });
+      sumCrit += Math.min(critOp.maxPerTp || 2, tpSum);
+    });
+    team.scores.crit = Math.min(critOp.maxTotal || 6, sumCrit);
+  }
+
+  // Tac Op VP: 선택된 Tac Op 조건 기록으로부터 자동 합산 (최대 6)
+  const tacOp = getTeamTacOp(teamKey);
+  if (tacOp && team.scores.tacProgress) {
+    const prog = team.scores.tacProgress;
+    let sumTac = 0;
+    Object.keys(prog).forEach(tpKey => {
+      const claims = prog[tpKey] || {};
+      let tpSum = 0;
+      tacOp.conditions.forEach(c => {
+        if (claims[c.id]) tpSum += (c.vp || 1);
+      });
+      sumTac += Math.min(tacOp.maxPerTp || 2, tpSum);
+    });
+    team.scores.tac = Math.min(tacOp.maxTotal || 6, sumTac);
+  }
+}
+
+function getTeamMissionActionCount(teamKey, tp = state.tp) {
+  if (!state.mission || !state.mission.critActionCounts || !state.mission.critActionCounts[teamKey]) return 0;
+  return state.mission.critActionCounts[teamKey][String(tp)] || 0;
+}
+
+function evaluateCritCondition(teamKey, cond, critOp, tp = state.tp) {
+  if (!critOp) return { met: false, reason: '먼저 Crit Op 미션을 선택하세요.' };
+  const minTp = critOp.minTp || 2;
+  if (tp < minTp) {
+    return { met: false, reason: `TP ${minTp}부터 점수 획득 가능 (TP ${tp} 불가)` };
+  }
+  const oppKey = teamKey === 'my' ? 'enemy' : 'my';
+  const objs = (state.board && state.board.objectives) ? state.board.objectives : [];
+  const chk = cond.check || { type: 'manual' };
+
+  const myCtrl = objs.filter(o => o.owner === teamKey).length;
+  const oppCtrl = objs.filter(o => o.owner === oppKey).length;
+  const mySec = objs.filter(o => o.securedBy === teamKey).length;
+  const oppSec = objs.filter(o => o.securedBy === oppKey).length;
+  const myTxCtrl = objs.filter(o => o.tx && o.owner === teamKey).length;
+  const oppTxCtrl = objs.filter(o => o.tx && o.owner === oppKey).length;
+  const orbId = state.mission ? state.mission.orbObjId : 2;
+  const myNonOrb = objs.filter(o => o.id !== orbId && o.owner === teamKey).length;
+  const oppNonOrb = objs.filter(o => o.id !== orbId && o.owner === oppKey).length;
+  const disId = state.mission ? state.mission.disabledObjId : null;
+  const myActCtrl = objs.filter(o => o.id !== disId && o.owner === teamKey).length;
+  const oppActCtrl = objs.filter(o => o.id !== disId && o.owner === oppKey).length;
+  const myActCnt = getTeamMissionActionCount(teamKey, tp);
+  const myCarry = (state.teams[teamKey] && state.teams[teamKey].operatives || []).filter(o => o.currentWounds > 0 && o.statusTags && o.statusTags.carrying).length;
+  const oppCarry = (state.teams[oppKey] && state.teams[oppKey].operatives || []).filter(o => o.currentWounds > 0 && o.statusTags && o.statusTags.carrying).length;
+
+  switch (chk.type) {
+    case 'secured_min':
+      return mySec >= (chk.min || 1)
+        ? { met: true, reason: `확보 목표물 ${mySec}개 충족` }
+        : { met: false, reason: `확보(Secured) 목표물 ${mySec}/${chk.min || 1}개 (먼저 목표물 확보 필요)` };
+    case 'secured_more':
+      return (mySec > oppSec && mySec > 0)
+        ? { met: true, reason: `확보 우위 (${mySec} vs ${oppSec})` }
+        : { met: false, reason: `상대보다 많이 확보 필요 (현재 ${mySec} vs ${oppSec})` };
+    case 'action_min':
+      return myActCnt >= (chk.min || 1)
+        ? { met: true, reason: `TP ${tp} 미션 액션 ${myActCnt}회 수행 완료` }
+        : { met: false, reason: `TP ${tp} 미션 액션 ${myActCnt}/${chk.min || 1}회 (미션 액션 먼저 기록)` };
+    case 'tx_ctrl_min':
+      return myTxCtrl >= (chk.min || 1)
+        ? { met: true, reason: `송신 중 점령 ${myTxCtrl}개 충족` }
+        : { met: false, reason: `송신 활성+점령 ${myTxCtrl}/${chk.min || 1}개 (송신 개시 & 점령 필요)` };
+    case 'tx_ctrl_more':
+      return (myTxCtrl > oppTxCtrl && myTxCtrl > 0)
+        ? { met: true, reason: `송신 점령 우위 (${myTxCtrl} vs ${oppTxCtrl})` }
+        : { met: false, reason: `상대보다 많은 송신 목표물 점령 필요 (${myTxCtrl} vs ${oppTxCtrl})` };
+    case 'non_orb_min':
+      return myNonOrb >= (chk.min || 1)
+        ? { met: true, reason: `오브 없는 목표물 ${myNonOrb}개 점령` }
+        : { met: false, reason: `오브 없는 목표물 1개 이상 점령 필요 (현재 ${myNonOrb}개)` };
+    case 'non_orb_more':
+      return (myNonOrb >= 2 || (myNonOrb > oppNonOrb && myNonOrb > 0))
+        ? { met: true, reason: `오브 없는 목표물 점령 우위 (${myNonOrb} vs ${oppNonOrb})` }
+        : { met: false, reason: `오브 없는 목표물 상대보다 많이(또는 2개+) 점령 필요 (${myNonOrb} vs ${oppNonOrb})` };
+    case 'ctrl_min':
+      return myCtrl >= (chk.min || 1)
+        ? { met: true, reason: `목표물 ${myCtrl}개 점령 충족` }
+        : { met: false, reason: `목표물 ${myCtrl}/${chk.min || 1}개 점령 (먼저 목표물 점령 필요)` };
+    case 'ctrl_more':
+      return (myCtrl >= 2 || (myCtrl > oppCtrl && myCtrl > 0))
+        ? { met: true, reason: `목표물 점령 우위 (${myCtrl} vs ${oppCtrl})` }
+        : { met: false, reason: `목표물 2개 이상 또는 상대보다 많이 점령 필요 (${myCtrl} vs ${oppCtrl})` };
+    case 'stake_ctrl': {
+      const stId = state.mission && state.mission.stakeTarget && state.mission.stakeTarget[teamKey];
+      if (!stId) return { met: false, reason: '전략 페이즈에서 선포(Stake Claim) 목표물을 먼저 지정하세요.' };
+      const stObj = objs.find(o => o.id === stId);
+      return (stObj && stObj.owner === teamKey)
+        ? { met: true, reason: `선포 목표물 #${stId} 점령 완료` }
+        : { met: false, reason: `선포한 목표물 #${stId}을(를) 현재 점령하고 있지 않음` };
+    }
+    case 'ctrl_or_carry_min': {
+      const myTot = myCtrl + myCarry;
+      return myTot >= (chk.min || 1)
+        ? { met: true, reason: `셀 점령/운반 ${myTot}개 충족` }
+        : { met: false, reason: `에너지 셀 점령 또는 마커 운반 1개 이상 필요 (현재 ${myTot})` };
+    }
+    case 'ctrl_or_carry_more': {
+      const myTot = myCtrl + myCarry;
+      const oppTot = oppCtrl + oppCarry;
+      return (myTot > oppTot && myTot > 0)
+        ? { met: true, reason: `셀 점령/운반 우위 (${myTot} vs ${oppTot})` }
+        : { met: false, reason: `상대보다 많은 셀 점령/운반 필요 (${myTot} vs ${oppTot})` };
+    }
+    case 'action_and_ctrl':
+      return (myActCnt >= (chk.minAction || 1) && myCtrl >= (chk.minCtrl || 1))
+        ? { met: true, reason: `액션 ${myActCnt}회 & 점령 ${myCtrl}개 충족` }
+        : { met: false, reason: `미션 액션(${myActCnt}/${chk.minAction||1}) 및 점령(${myCtrl}/${chk.minCtrl||1}) 모두 충족 필요` };
+    case 'active_ctrl_min':
+      return myActCtrl >= (chk.min || 1)
+        ? { met: true, reason: `활성 목표물 ${myActCtrl}개 점령` }
+        : { met: false, reason: `활성(재부팅된) 목표물 ${myActCtrl}/${chk.min || 1}개 점령 필요` };
+    case 'active_ctrl_more':
+      return (myActCtrl > oppActCtrl && myActCtrl > 0)
+        ? { met: true, reason: `활성 목표물 점령 우위 (${myActCtrl} vs ${oppActCtrl})` }
+        : { met: false, reason: `상대보다 많은 활성 목표물 점령 필요 (${myActCtrl} vs ${oppActCtrl})` };
+    default:
+      return { met: true, reason: '조건 확인 후 체크 가능' };
+  }
 }
 
 function getWeaponLimit(wrStr) {
@@ -321,9 +511,10 @@ function getTeamScoreBreakdown(teamKey) {
   const team = state.teams[teamKey];
   const oppKey = teamKey === 'my' ? 'enemy' : 'my';
   const oppTeam = state.teams[oppKey];
-  if (!team) return { crit:0, tac:0, kill:0, killGrade:0, killAdv:0, deadCount:0, enemyTotal:0, nextKillNeed:null, primary:'', primaryBonus:0, manualOffset:0, total:0 };
+  if (!team) return { crit:0, tac:0, kill:0, killGrade:0, killAdv:0, deadCount:0, enemyTotal:0, nextKillNeed:null, primary:'', primaryLocked:false, primaryRevealed:false, primaryBonus:0, primaryPotentialBonus:0, manualOffset:0, total:0 };
 
   if (!team.scores) team.scores = defaultTeamScores();
+  recalcTeamMissionScores(teamKey);
   const crit = Math.max(0, Math.min(6, team.scores.crit || 0));
   const tac = Math.max(0, Math.min(6, team.scores.tac || 0));
 
@@ -333,10 +524,15 @@ function getTeamScoreBreakdown(teamKey) {
   const kill = Math.min(6, myKill.grade + killAdv);
 
   const primary = team.scores.primary || '';
-  let primaryBonus = 0;
-  if (primary === 'crit') primaryBonus = Math.ceil(crit / 2);
-  else if (primary === 'tac') primaryBonus = Math.ceil(tac / 2);
-  else if (primary === 'kill') primaryBonus = Math.ceil(kill / 2);
+  const primaryLocked = !!team.scores.primaryLocked;
+  const primaryRevealed = !!team.scores.primaryRevealed;
+  let primaryPotentialBonus = 0;
+  if (primary === 'crit') primaryPotentialBonus = Math.ceil(crit / 2);
+  else if (primary === 'tac') primaryPotentialBonus = Math.ceil(tac / 2);
+  else if (primary === 'kill') primaryPotentialBonus = Math.ceil(kill / 2);
+
+  // 비공개 잠금 중에는 공개(Reveal) 시점까지 보너스를 공개 총점에 합산하지 않음
+  const primaryBonus = (primary && primaryRevealed) ? primaryPotentialBonus : 0;
 
   const manualOffset = team.scores.manualOffset || 0;
   const total = Math.max(0, crit + tac + kill + primaryBonus + manualOffset);
@@ -347,7 +543,7 @@ function getTeamScoreBreakdown(teamKey) {
     deadCount: myKill.dead,
     enemyTotal: myKill.total,
     nextKillNeed: myKill.nextNeed,
-    primary, primaryBonus, manualOffset, total
+    primary, primaryLocked, primaryRevealed, primaryBonus, primaryPotentialBonus, manualOffset, total
   };
 }
 
@@ -798,6 +994,7 @@ function defaultState() {
       branchOutcome: null,
       nextMissionId: null
     },
+    mission: defaultMissionState(),
     board: defaultBoardState(),
     teams: {
       my: { factionId:null, label:'미편성', cp:3, vp:0, startingCount:0, scores: defaultTeamScores(), equip: defaultTeamEquip(), ruleOption:'', tpUses:{}, prescience:0, operatives:[] },
@@ -976,13 +1173,38 @@ function normalizeState(p) {
   if (typeof p.devlan.activeTargetType === 'undefined') p.devlan.activeTargetType = null;
   if (typeof p.devlan.activeCardBuff !== 'string') p.devlan.activeCardBuff = '';
   if (!Array.isArray(p.snapshots) || p.snapshots.length !== 3) p.snapshots = [null, null, null];
+  if (!p.mission) p.mission = defaultMissionState();
+  if (!p.mission.pack || (p.mission.pack !== '2024' && p.mission.pack !== '2026')) p.mission.pack = '2026';
+  if (typeof p.mission.critOpId !== 'string') p.mission.critOpId = '';
+  if (!p.mission.critClaimed) p.mission.critClaimed = { my: {}, enemy: {} };
+  if (!p.mission.critClaimed.my) p.mission.critClaimed.my = {};
+  if (!p.mission.critClaimed.enemy) p.mission.critClaimed.enemy = {};
+  if (!p.mission.critActionCounts) p.mission.critActionCounts = { my: {}, enemy: {} };
+  if (!p.mission.critActionCounts.my) p.mission.critActionCounts.my = {};
+  if (!p.mission.critActionCounts.enemy) p.mission.critActionCounts.enemy = {};
+  if (!p.mission.stakeTarget) p.mission.stakeTarget = { my: null, enemy: null };
+  if (typeof p.mission.orbObjId !== 'number') p.mission.orbObjId = 2;
+  if (typeof p.mission.disabledObjId === 'undefined') p.mission.disabledObjId = null;
+
   if (!p.board) p.board = defaultBoardState();
   if (!Array.isArray(p.board.objectives)) p.board.objectives = defaultBoardState().objectives;
+  p.board.objectives.forEach(o => {
+    if (typeof o.securedBy !== 'string') o.securedBy = 'none';
+    if (typeof o.tx !== 'boolean') o.tx = false;
+  });
   if (!Array.isArray(p.board.smokes)) p.board.smokes = [];
   if (!Array.isArray(p.board.markers)) p.board.markers = [];
   ['my','enemy'].forEach(k => {
     if (!p.teams[k].tpUses) p.teams[k].tpUses = {};
-    if (!p.teams[k].scores) p.teams[k].scores = { crit: 0, tac: 0, primary: '', manualOffset: p.teams[k].vp || 0 };
+    if (!p.teams[k].scores) p.teams[k].scores = defaultTeamScores();
+    const sc = p.teams[k].scores;
+    if (typeof sc.primaryLocked !== 'boolean') sc.primaryLocked = false;
+    if (typeof sc.primaryRevealed !== 'boolean') sc.primaryRevealed = false;
+    if (typeof sc.tacArchetype !== 'string') sc.tacArchetype = '';
+    if (typeof sc.tacOpId !== 'string') sc.tacOpId = '';
+    if (typeof sc.tacRevealed !== 'boolean') sc.tacRevealed = false;
+    if (!sc.tacProgress || typeof sc.tacProgress !== 'object') sc.tacProgress = {};
+    if (!sc.tacTrack || typeof sc.tacTrack !== 'object') sc.tacTrack = { kills: 0, objectives: 0, positions: 0, actions: 0, note: '' };
     if (!Array.isArray(p.teams[k].equip)) p.teams[k].equip = defaultTeamEquip();
     if (typeof p.teams[k].prescience !== 'number') p.teams[k].prescience = p.teams[k].factionId === 'nemesis_claw' ? 2 : 0;
     if (typeof p.teams[k].startingCount !== 'number') p.teams[k].startingCount = countKillOpEligible(p.teams[k].operatives);
@@ -1523,7 +1745,10 @@ function renderTracker() {
   const tokBtn = document.getElementById('btn-token-hub');
   if (tokBtn && state.board) {
     const expSmokes = (state.board.smokes || []).filter(s => s.tpPlaced < state.tp).length;
-    tokBtn.innerHTML = expSmokes > 0 ? `🎒 토큰 <span class="badge badge-red" style="padding:0 4px;">${expSmokes}</span>` : '🎒 토큰';
+    const critOp = getActiveCritOp();
+    const mBadge = !critOp && state.appMode === 'killteam' ? ' <span class="badge badge-orange" style="padding:0 4px;">미선택</span>' : '';
+    const sBadge = expSmokes > 0 ? ` <span class="badge badge-red" style="padding:0 4px;">${expSmokes}</span>` : '';
+    tokBtn.innerHTML = `🎯<span class="hide-mobile-sm"> 미션·점수</span>${mBadge}${sBadge}`;
   }
   const modeSub = document.getElementById('hud-mode-sub');
   const dvBar = document.getElementById('hud-devlan-bar');
@@ -2281,6 +2506,15 @@ function spendActionAp(actionKey, actionLabel, cost) {
     ensureOpStatusFields(op);
     op.statusTags.guard = true;
   }
+  if (actionKey === 'mission' && state.appMode === 'killteam') {
+    const critOp = getActiveCritOp();
+    if (critOp && critOp.missionAction) {
+      const tk = opControlCtx.teamKey;
+      const tpKey = String(state.tp);
+      if (!state.mission.critActionCounts[tk]) state.mission.critActionCounts[tk] = {};
+      state.mission.critActionCounts[tk][tpKey] = (state.mission.critActionCounts[tk][tpKey] || 0) + 1;
+    }
+  }
   state.inProgressOp = { teamKey: opControlCtx.teamKey, opId: op.id };
   addBattleLog(`🏃 [${op.name}] ${actionLabel} (-${cost} AP · 잔여 ${op.remAp} AP)`);
   saveState();
@@ -2737,10 +2971,15 @@ function renderOpControlModal() {
         <div style="font-size:10px;color:#fca5a5;">⚠️ 1활성화 1회 · 재배치·돌격과 병행 불가</div>
       </div>
 
-      <div class="grid-2">
-        <button class="btn btn-sm" ${dead||readOnlyTurn||remAp<1?'disabled':''} onclick="spendActionAp('mission','미션 액션',1)">🎯 미션 액션 (-1 AP)</button>
-        <button class="btn btn-sm" ${dead||readOnlyTurn||remAp<1?'disabled':''} onclick="spendActionAp('guard','경계(Guard)',1)">👁️ 경계 (-1 AP)</button>
-      </div>
+      ${(() => {
+        const curCrit = getActiveCritOp();
+        const mActName = (curCrit && curCrit.missionAction) ? curCrit.missionAction.name : '미션 액션';
+        const mActCost = (curCrit && curCrit.missionAction) ? (curCrit.missionAction.ap || 1) : 1;
+        return `<div class="grid-2">
+          <button class="btn btn-sm ${curCrit&&curCrit.missionAction?'btn-ghost-emerald':''}" ${dead||readOnlyTurn||remAp<mActCost?'disabled':''} onclick="spendActionAp('mission','${jsStr(mActName)}',${mActCost})">🎯 ${esc(mActName)} (-${mActCost} AP)</button>
+          <button class="btn btn-sm" ${dead||readOnlyTurn||remAp<1?'disabled':''} onclick="spendActionAp('guard','경계(Guard)',1)">👁️ 경계 (-1 AP)</button>
+        </div>`;
+      })()}
     `;
   } else if (tab === 'attack') {
     const ws = getOpWeapons(op);
@@ -2930,12 +3169,18 @@ function switchTeam(t) { state.activeTeam = t; saveState(); renderTracker(); }
 function adjustRes(k, d, teamKey = state.activeTeam) {
   const t = state.teams[teamKey];
   if (!t) return;
-  pushUndo(`${teamKey==='my'?'내 팀':'상대'} ${k.toUpperCase()} ${d>0?'+':''}${d}`);
   if (k === 'vp') {
+    if (state.appMode === 'killteam') {
+      openTokenHub(getActiveCritOp() ? 'score' : 'mission');
+      toast('🎯 VP는 [미션·Op] 조건 충족 시 자동 계산됩니다. 미션 창을 열었습니다.');
+      return;
+    }
+    pushUndo(`${teamKey==='my'?'내 팀':'상대'} VP 보정 ${d>0?'+':''}${d}`);
     if (!t.scores) t.scores = defaultTeamScores();
-    t.scores.crit = Math.max(0, Math.min(6, (t.scores.crit || 0) + d));
+    t.scores.manualOffset = (t.scores.manualOffset || 0) + d;
     syncTeamVpTotals();
   } else {
+    pushUndo(`${teamKey==='my'?'내 팀':'상대'} ${k.toUpperCase()} ${d>0?'+':''}${d}`);
     t[k] = Math.max(0, t[k] + d);
   }
   saveState();
@@ -3179,7 +3424,44 @@ function renderStrategyPhaseModal() {
     if (t.factionId === 'deathwatch') gambitNotes.push(`${who} 🎯 특수 탄약(SIA) 턴당 1회 준비`);
   });
 
+  const curPack = getActiveOpsPack();
+  const curCrit = getActiveCritOp();
+  const myTac = getTeamTacOp('my');
+  const enTac = getTeamTacOp('enemy');
+  const myPrimLocked = !!(myT.scores && myT.scores.primaryLocked);
+  const enPrimLocked = !!(enT.scores && enT.scores.primaryLocked);
+  const missionReady = !!(curCrit && myPrimLocked);
+  const stakeBlock = (curCrit && curCrit.id.startsWith('stake_claim') && state.tp >= 2) ? `
+    <div class="strategy-step space-y-2" style="border-color:rgba(245,158,11,0.55);">
+      <div style="font-weight:900;font-size:12.5px;color:var(--orange);">🚩 영역 선포 (Stake Claim) — TP ${state.tp} 목표물 지정</div>
+      <div class="grid-2">
+        <div class="space-y-1">
+          <div style="font-size:10.5px;color:var(--cyan);font-weight:800;">🛡️ 내 팀 선포</div>
+          <div class="flex gap-1">${(state.board.objectives||[]).map(o => `<button class="btn btn-xs ${(state.mission.stakeTarget.my===o.id)?'btn-cyan':''}" onclick="setStakeClaimTarget('my',${o.id});renderStrategyPhaseModal();">#${o.id}</button>`).join('')}</div>
+        </div>
+        <div class="space-y-1">
+          <div style="font-size:10.5px;color:var(--orange);font-weight:800;">⚔️ 상대 선포</div>
+          <div class="flex gap-1">${(state.board.objectives||[]).map(o => `<button class="btn btn-xs ${(state.mission.stakeTarget.enemy===o.id)?'btn-orange':''}" onclick="setStakeClaimTarget('enemy',${o.id});renderStrategyPhaseModal();">#${o.id}</button>`).join('')}</div>
+        </div>
+      </div>
+    </div>` : '';
+
+  const preGameOpsBlock = (state.appMode === 'killteam' && (strategyCtx.isTp1Start || state.tp === 1 || !curCrit)) ? `
+    <div class="strategy-step space-y-2" style="border-color:${missionReady?'rgba(16,185,129,0.55)':'rgba(245,158,11,0.75)'};">
+      <div class="flex items-center justify-between gap-2">
+        <span style="font-weight:900;font-size:12.5px;color:${missionReady?'var(--emerald)':'var(--orange)'};">🎯 미션 · Tac Op · Primary Op 준비 (${esc(curPack.short)})</span>
+        <button class="btn btn-xs btn-orange shrink-0" onclick="closeStrategyPhaseModal();openTokenHub('mission');">⚙️ 미션 설정</button>
+      </div>
+      <div style="font-size:11px;color:#cbd5e1;line-height:1.5;">
+        <div>• <b>Crit Op:</b> ${curCrit ? `<span style="color:var(--emerald);">✅ ${esc(curCrit.name)}</span>` : '<span style="color:#fca5a5;">⚠️ 미선택 (미션을 먼저 선택하세요)</span>'}</div>
+        <div>• <b>Tac Op:</b> 내 팀 ${myTac?'✅ 선택됨':'미선택'} / 상대 ${enTac?'✅ 선택됨':'미선택'}</div>
+        <div>• <b>Primary Op (TP 1 전 비공개 잠금):</b> 내 팀 ${myPrimLocked?'🔒 잠금 완료':'⚠️ 미잠금'} / 상대 ${enPrimLocked?'🔒 잠금 완료':'미잠금'}</div>
+      </div>
+    </div>` : '';
+
   document.getElementById('st-body').innerHTML = `
+    ${preGameOpsBlock}
+    ${stakeBlock}
     <!-- STEP 1: 선공(Initiative) -->
     <div class="strategy-step space-y-2">
       <div class="flex items-center justify-between gap-2">
@@ -5835,9 +6117,9 @@ function deleteSituationSlot(idx) {
 
 
 // ============================================================================
-// 13-C. 토큰 대체 허브 (점수판·Kill Op / 팀 공용 장비 / 맵 마커 / 색상 일괄 배정)
+// 13-C. Approved Ops (2024/2026) 미션 · Tac Op · Primary Op · 점수판 · 장비 · 맵 마커
 // ============================================================================
-let tokenHubState = { tab: 'score', equipTeam: 'my' };
+let tokenHubState = { tab: 'mission', equipTeam: 'my', opsTeam: 'my', showManualOffset: false };
 
 function renderOpModalColorPalette() {
   const cur = document.getElementById('op-marker-color').value || '';
@@ -5853,9 +6135,10 @@ function pickOpModalColor(hex) {
   renderOpModalColorPalette();
 }
 
-function openTokenHub(tab = 'score') {
+function openTokenHub(tab = 'mission') {
   tokenHubState.tab = tab;
   tokenHubState.equipTeam = state.activeTeam || 'my';
+  tokenHubState.opsTeam = state.activeTeam || 'my';
   document.getElementById('modal-token-hub').classList.remove('hidden');
   renderTokenHub();
 }
@@ -5869,11 +6152,336 @@ function switchTokenHubTab(tab) {
   renderTokenHub();
 }
 
-function adjustTeamScore(teamKey, field, delta) {
+function setMissionPack(packId) {
+  if (!APPROVED_OPS_PACKS[packId]) return;
+  if (state.mission.pack === packId) return;
+  const hasProgress = !!(state.mission.critOpId || state.teams.my.scores.tacOpId || state.teams.enemy.scores.tacOpId);
+  const doSwitch = () => {
+    pushUndo(`미션 버전 변경 (${packId})`);
+    state.mission = defaultMissionState();
+    state.mission.pack = packId;
+    ['my', 'enemy'].forEach(k => {
+      const sc = state.teams[k].scores || defaultTeamScores();
+      sc.crit = 0; sc.tac = 0;
+      sc.tacOpId = ''; sc.tacArchetype = ''; sc.tacRevealed = false; sc.tacProgress = {};
+      sc.tacTrack = { kills: 0, objectives: 0, positions: 0, actions: 0, note: '' };
+      state.teams[k].scores = sc;
+    });
+    syncTeamVpTotals();
+    saveState();
+    renderTokenHub();
+    renderTracker();
+    toast(`📘 ${APPROVED_OPS_PACKS[packId].name} 버전으로 전환되었습니다!`);
+  };
+  if (hasProgress) {
+    openConfirm('미션 버전 변경', `${APPROVED_OPS_PACKS[packId].name} 버전으로 전환하면 현재 선택된 Crit Op / Tac Op 진행 기록이 초기화됩니다. 계속할까요?`, doSwitch);
+  } else {
+    doSwitch();
+  }
+}
+
+function selectCritOp(critId) {
+  const pack = getActiveOpsPack();
+  const found = pack.critOps.find(c => c.id === critId);
+  if (!found) return;
+  if (state.mission.critOpId === critId) return;
+  pushUndo(`Crit Op 선택 (${found.name})`);
+  state.mission.critOpId = critId;
+  state.mission.critClaimed = { my: {}, enemy: {} };
+  state.mission.critActionCounts = { my: {}, enemy: {} };
+  state.mission.stakeTarget = { my: null, enemy: null };
+  state.mission.orbObjId = 2;
+  state.mission.disabledObjId = null;
+  if (!state.board) state.board = defaultBoardState();
+  state.board.objectives = Array.from({ length: found.objectiveCount || 3 }, (_, i) => ({
+    id: i + 1, label: `목표물 ${i + 1}`, owner: 'none', securedBy: 'none', tx: false
+  }));
+  ['my', 'enemy'].forEach(k => { if (state.teams[k] && state.teams[k].scores) state.teams[k].scores.crit = 0; });
+  syncTeamVpTotals();
+  addBattleLog(`🎯 미션 확정 [${pack.short}]: ${found.name}`);
+  saveState();
+  renderTokenHub();
+  renderTracker();
+  toast(`🎯 Crit Op 미션 선택: ${found.name}`);
+}
+
+function setObjectiveSecured(objId, who) {
+  if (!state.board) state.board = defaultBoardState();
+  const obj = state.board.objectives.find(o => o.id === objId);
+  if (!obj) return;
+  obj.securedBy = (obj.securedBy === who) ? 'none' : who;
+  if (obj.securedBy !== 'none') obj.owner = obj.securedBy;
+  saveState();
+  renderTokenHub();
+}
+
+function toggleObjectiveTx(objId) {
+  if (!state.board) state.board = defaultBoardState();
+  const obj = state.board.objectives.find(o => o.id === objId);
+  if (!obj) return;
+  obj.tx = !obj.tx;
+  saveState();
+  renderTokenHub();
+}
+
+function setOrbObjective(objId) {
+  state.mission.orbObjId = objId;
+  saveState();
+  renderTokenHub();
+  toast(`🔮 오브(Orb) 위치 → 목표물 #${objId}`);
+}
+
+function setDisabledObjective(objId) {
+  state.mission.disabledObjId = (state.mission.disabledObjId === objId) ? null : objId;
+  saveState();
+  renderTokenHub();
+}
+
+function setStakeClaimTarget(teamKey, objId) {
+  if (!state.mission.stakeTarget) state.mission.stakeTarget = { my: null, enemy: null };
+  state.mission.stakeTarget[teamKey] = (state.mission.stakeTarget[teamKey] === objId) ? null : objId;
+  saveState();
+  renderTokenHub();
+}
+
+function adjustMissionActionCount(teamKey, delta) {
+  const tpKey = String(state.tp);
+  if (!state.mission.critActionCounts[teamKey]) state.mission.critActionCounts[teamKey] = {};
+  const next = Math.max(0, Math.min(6, (state.mission.critActionCounts[teamKey][tpKey] || 0) + delta));
+  state.mission.critActionCounts[teamKey][tpKey] = next;
+  saveState();
+  renderTokenHub();
+}
+
+function toggleCritConditionClaim(teamKey, condId) {
+  const critOp = getActiveCritOp();
+  if (!critOp) { toastWarn('⚠️ 먼저 Crit Op 미션을 선택해 주세요.'); return; }
+  const cond = critOp.conditions.find(c => c.id === condId);
+  if (!cond) return;
+
+  const tpKey = String(state.tp);
+  if (!state.mission.critClaimed[teamKey]) state.mission.critClaimed[teamKey] = {};
+  if (!state.mission.critClaimed[teamKey][tpKey]) state.mission.critClaimed[teamKey][tpKey] = {};
+  const claims = state.mission.critClaimed[teamKey][tpKey];
+
+  if (claims[condId]) {
+    delete claims[condId];
+    recalcTeamMissionScores(teamKey);
+    syncTeamVpTotals();
+    saveState();
+    renderTokenHub();
+    renderTracker();
+    toast(`↩️ TP ${state.tp} Crit Op 점수 체크 해제`);
+    return;
+  }
+
+  // 조건 충족 여부 엄격 판정! 미충족 시 VP 지급 차단
+  const ev = evaluateCritCondition(teamKey, cond, critOp, state.tp);
+  if (!ev.met) {
+    toastWarn(`🚫 VP 지급 불가: ${ev.reason}`);
+    return;
+  }
+
+  const prevTotal = getTeamScoreBreakdown(teamKey).crit;
+  if (prevTotal >= (critOp.maxTotal || 6)) {
+    toastWarn(`⚠️ Crit Op 최대 점수(${critOp.maxTotal || 6} VP)에 이미 도달했습니다.`);
+    return;
+  }
+  pushUndo(`${teamKey==='my'?'내 팀':'상대'} Crit Op +${cond.vp} VP`);
+  claims[condId] = true;
+  recalcTeamMissionScores(teamKey);
+  syncTeamVpTotals();
+  addBattleLog(`🏆 [${teamKey==='my'?'내 팀':'상대'}] Crit Op +${cond.vp} VP (${cond.label})`);
+  saveState();
+  renderTokenHub();
+  renderTracker();
+  toast(`🏆 조건 충족! ${teamKey==='my'?'내 팀':'상대'} Crit Op +${cond.vp} VP 지급`);
+}
+
+// Tac Op 선택 · 공개 · 추적 · 자동 점수 계산
+function selectTacArchetype(teamKey, archId) {
   const t = state.teams[teamKey];
   if (!t) return;
   if (!t.scores) t.scores = defaultTeamScores();
-  t.scores[field] = Math.max(0, Math.min(6, (t.scores[field] || 0) + delta));
+  t.scores.tacArchetype = archId;
+  const pack = getActiveOpsPack();
+  const curTac = pack.tacOps.find(x => x.id === t.scores.tacOpId);
+  if (curTac && curTac.archetype !== archId) {
+    t.scores.tacOpId = '';
+    t.scores.tacProgress = {};
+    t.scores.tac = 0;
+  }
+  syncTeamVpTotals();
+  saveState();
+  renderTokenHub();
+}
+
+function selectTacOp(teamKey, tacId) {
+  const t = state.teams[teamKey];
+  const pack = getActiveOpsPack();
+  const found = pack.tacOps.find(x => x.id === tacId);
+  if (!t || !found) return;
+  if (!t.scores) t.scores = defaultTeamScores();
+  t.scores.tacArchetype = found.archetype;
+  t.scores.tacOpId = found.id;
+  t.scores.tacProgress = {};
+  t.scores.tacRevealed = false;
+  t.scores.tac = 0;
+  syncTeamVpTotals();
+  saveState();
+  renderTokenHub();
+  renderTracker();
+  toast(`🃏 ${teamKey==='my'?'내 킬팀':'상대 팀'} Tac Op 선택 완료 (비공개 유지 중)`);
+}
+
+function toggleTacRevealed(teamKey) {
+  const t = state.teams[teamKey];
+  if (!t || !t.scores || !t.scores.tacOpId) return;
+  t.scores.tacRevealed = !t.scores.tacRevealed;
+  const tac = getTeamTacOp(teamKey);
+  if (t.scores.tacRevealed && tac) addBattleLog(`🃏 [${teamKey==='my'?'내 팀':'상대'}] Tac Op 공개: ${tac.name}`);
+  saveState();
+  renderTokenHub();
+  toast(t.scores.tacRevealed ? '🔓 Tac Op 공개 처리됨' : '🔒 Tac Op 비공개로 전환됨');
+}
+
+function adjustTacTrack(teamKey, field, delta) {
+  const t = state.teams[teamKey];
+  if (!t || !t.scores) return;
+  if (!t.scores.tacTrack) t.scores.tacTrack = { kills: 0, objectives: 0, positions: 0, actions: 0, note: '' };
+  t.scores.tacTrack[field] = Math.max(0, Math.min(20, (t.scores.tacTrack[field] || 0) + delta));
+  saveState();
+  renderTokenHub();
+}
+
+function updateTacTrackNote(teamKey, val) {
+  const t = state.teams[teamKey];
+  if (!t || !t.scores) return;
+  if (!t.scores.tacTrack) t.scores.tacTrack = { kills: 0, objectives: 0, positions: 0, actions: 0, note: '' };
+  t.scores.tacTrack.note = val;
+  saveState();
+}
+
+function toggleTacConditionClaim(teamKey, condId) {
+  const t = state.teams[teamKey];
+  const tac = getTeamTacOp(teamKey);
+  if (!t || !tac) { toastWarn('먼저 Tac Op를 선택하세요.'); return; }
+  if (state.tp < 2) {
+    toastWarn('🚫 대부분의 Tac Op는 TP 2~4 종료 시 점수를 획득합니다. (TP 1 점수 불가)');
+    return;
+  }
+  const tpKey = String(state.tp);
+  if (!t.scores.tacProgress) t.scores.tacProgress = {};
+  if (!t.scores.tacProgress[tpKey]) t.scores.tacProgress[tpKey] = {};
+  const claims = t.scores.tacProgress[tpKey];
+
+  if (claims[condId]) {
+    delete claims[condId];
+    recalcTeamMissionScores(teamKey);
+    syncTeamVpTotals();
+    saveState();
+    renderTokenHub();
+    renderTracker();
+    toast(`↩️ TP ${state.tp} Tac Op 달성 체크 해제`);
+    return;
+  }
+
+  const prevTac = getTeamScoreBreakdown(teamKey).tac;
+  if (prevTac >= (tac.maxTotal || 6)) {
+    toastWarn(`⚠️ Tac Op 최대 점수(${tac.maxTotal || 6} VP)에 이미 도달했습니다.`);
+    return;
+  }
+
+  const cond = tac.conditions.find(c => c.id === condId);
+  pushUndo(`${teamKey==='my'?'내 팀':'상대'} Tac Op 달성`);
+  claims[condId] = true;
+  if (!t.scores.tacRevealed) t.scores.tacRevealed = true;
+  recalcTeamMissionScores(teamKey);
+  syncTeamVpTotals();
+  addBattleLog(`🃏 [${teamKey==='my'?'내 팀':'상대'}] Tac Op +${cond ? cond.vp : 1} VP (${tac.name})`);
+  saveState();
+  renderTokenHub();
+  renderTracker();
+  toast(`🃏 Tac Op 달성! +${cond ? cond.vp : 1} VP 자동 반영 (총 ${t.scores.tac}/6 VP)`);
+}
+
+// Primary Op: 선택 → 비공개 잠금 → TP 4 최종 공개 정산
+function selectTeamPrimaryOp(teamKey, opType) {
+  const t = state.teams[teamKey];
+  if (!t) return;
+  if (!t.scores) t.scores = defaultTeamScores();
+  if (t.scores.primaryLocked) {
+    toastWarn('🔒 Primary Op가 이미 잠겨 있어 임의로 변경할 수 없습니다!');
+    return;
+  }
+  t.scores.primary = opType;
+  saveState();
+  renderTokenHub();
+}
+
+function lockTeamPrimaryOp(teamKey) {
+  const t = state.teams[teamKey];
+  if (!t || !t.scores || !t.scores.primary) {
+    toastWarn('먼저 Crit / Tac / Kill 중 하나를 선택해 주세요.');
+    return;
+  }
+  const doLock = () => {
+    t.scores.primaryLocked = true;
+    t.scores.primaryRevealed = false;
+    syncTeamVpTotals();
+    addBattleLog(`🔒 [${teamKey==='my'?'내 팀':'상대'}] Primary Op 비공개 선택 잠금 완료`);
+    saveState();
+    renderTokenHub();
+    renderTracker();
+    toast(`🔒 ${teamKey==='my'?'내 킬팀':'상대 팀'} Primary Op 비공개 잠금 완료! (게임 종료 시 공개)`);
+  };
+  if (state.tp > 1) {
+    openConfirm('Primary Op 늦은 잠금 확인', '공식 룰상 Primary Op는 TP 1 시작 전에 비공개로 선택·잠금합니다. 지금 잠글까요?', doLock);
+  } else {
+    doLock();
+  }
+}
+
+function revealTeamPrimaryOp(teamKey) {
+  const t = state.teams[teamKey];
+  if (!t || !t.scores || !t.scores.primaryLocked) return;
+  const doReveal = () => {
+    t.scores.primaryRevealed = true;
+    syncTeamVpTotals();
+    const s = getTeamScoreBreakdown(teamKey);
+    const nm = { crit:'Crit Op', tac:'Tac Op', kill:'Kill Op' }[s.primary] || s.primary;
+    addBattleLog(`🔓 [${teamKey==='my'?'내 팀':'상대'}] Primary Op 공개: ${nm} (+${s.primaryBonus} VP)`);
+    saveState();
+    renderTokenHub();
+    renderTracker();
+    toast(`🔓 Primary Op 공개: ${nm} (+${s.primaryBonus} VP 가산!)`);
+  };
+  if (state.tp < 4) {
+    openConfirm('조기 공개 확인', `현재 TP ${state.tp}입니다. 공식 룰상 Primary Op는 TP 4 종료 후 최종 정산 시 공개합니다. 지금 공개할까요?`, doReveal);
+  } else {
+    doReveal();
+  }
+}
+
+function unlockTeamPrimaryOp(teamKey) {
+  openConfirm('Primary Op 잠금 해제 (오류 정정용)', '게임 규칙상 확정된 Primary Op는 변경할 수 없습니다. 입력 실수 정정 목적으로만 잠금을 해제할까요?', () => {
+    const t = state.teams[teamKey];
+    if (!t || !t.scores) return;
+    t.scores.primaryLocked = false;
+    t.scores.primaryRevealed = false;
+    syncTeamVpTotals();
+    saveState();
+    renderTokenHub();
+    renderTracker();
+    toast('🔓 Primary Op 잠금이 해제되었습니다.');
+  });
+}
+
+function adjustTeamManualOffset(teamKey, delta) {
+  const t = state.teams[teamKey];
+  if (!t) return;
+  if (!t.scores) t.scores = defaultTeamScores();
+  t.scores.manualOffset = Math.max(-6, Math.min(12, (t.scores.manualOffset || 0) + delta));
   syncTeamVpTotals();
   saveState();
   renderTokenHub();
@@ -5892,17 +6500,6 @@ function adjustTeamStartingCount(teamKey, delta) {
   toast(`🔒 ${t.label} Kill Op 기준 인원: ${t.startingCount}명 고정`);
 }
 
-function setTeamPrimaryOp(teamKey, opType) {
-  const t = state.teams[teamKey];
-  if (!t) return;
-  if (!t.scores) t.scores = defaultTeamScores();
-  t.scores.primary = t.scores.primary === opType ? '' : opType;
-  syncTeamVpTotals();
-  saveState();
-  renderTokenHub();
-  renderTracker();
-}
-
 function adjustEquipCount(teamKey, eqId, delta) {
   const t = state.teams[teamKey];
   if (!t || !Array.isArray(t.equip)) return;
@@ -5919,7 +6516,7 @@ function adjustEquipCount(teamKey, eqId, delta) {
       tpPlaced: state.tp,
       owner: teamKey
     });
-    toast(`💨 연막탄 사용! [📍 맵 마커]에 연막 구역 #${num} (TP ${state.tp}) 자동 등록`);
+    toast(`💨 연막탄 사용! [📍 마커]에 연막 구역 #${num} (TP ${state.tp}) 자동 등록`);
   } else if (delta < 0 && prev > 0) {
     toast(`${item.icon || '🎒'} ${item.name} 사용 (잔여 ${item.count}/${item.max})`);
   }
@@ -5986,7 +6583,7 @@ function setObjectiveOwner(objId, owner) {
 function addBoardObjective() {
   if (!state.board) state.board = defaultBoardState();
   const nextId = state.board.objectives.reduce((m, o) => Math.max(m, o.id), 0) + 1;
-  state.board.objectives.push({ id: nextId, label: `목표물 ${nextId}`, owner: 'none' });
+  state.board.objectives.push({ id: nextId, label: `목표물 ${nextId}`, owner: 'none', securedBy: 'none', tx: false });
   saveState();
   renderTokenHub();
 }
@@ -6049,38 +6646,317 @@ function removeBoardMarker(mkId) {
   renderTokenHub();
 }
 
+function renderMissionTabHtml() {
+  const pack = getActiveOpsPack();
+  const critOp = getActiveCritOp();
+  const tk = tokenHubState.opsTeam || 'my';
+  const team = state.teams[tk];
+  if (!team.scores) team.scores = defaultTeamScores();
+  const sc = team.scores;
+  const sBreak = getTeamScoreBreakdown(tk);
+  const tpKey = String(state.tp);
+  const objs = (state.board && state.board.objectives) ? state.board.objectives : [];
+
+  // 1) 미션 버전 선택 (Approved Ops 2024 vs 2026)
+  const packHtml = `
+    <div class="card space-y-2" style="padding:10px;">
+      <div class="flex items-center justify-between gap-2">
+        <span class="mono" style="font-size:10.5px;color:var(--emerald);font-weight:800;">📚 1. 미션 팩 버전 선택</span>
+        <span class="badge ${pack.id==='2026'?'badge-emerald':'badge-cyan'}">${esc(pack.badge)}</span>
+      </div>
+      <div class="pack-seg">
+        <button type="button" class="${pack.id==='2024'?'active-2024':''}" onclick="setMissionPack('2024')">📘 Approved Ops 2024</button>
+        <button type="button" class="${pack.id==='2026'?'active-2026':''}" onclick="setMissionPack('2026')">📗 Approved Ops 2026</button>
+      </div>
+      <div style="font-size:10.5px;color:var(--muted);">${esc(pack.desc)}</div>
+    </div>`;
+
+  // 2) Crit Op 미션 선택 및 [목표물 점령 / 미션 액션 / 점수 조건] 3단 분리 UI
+  const teamLabel = tk === 'my' ? '🛡️ 내 킬팀' : (state.npoMode ? '🤖 NPO' : '⚔️ 상대 팀');
+  let critDetailHtml = '';
+  if (!critOp) {
+    critDetailHtml = `
+      <div class="cond-check-box" style="margin-top:6px;">
+        <div class="cond-check-title">⚠️ 먼저 이번 게임의 Crit Op 미션을 선택하세요</div>
+        <div style="font-size:11px;color:#fde68a;">미션을 선택해야 목표물 점령 · 미션 액션 · TP별 점수 획득 조건이 활성화됩니다.</div>
+      </div>`;
+  } else {
+    const isSecure = critOp.id.startsWith('secure');
+    const isTx = critOp.id.startsWith('transmission');
+    const isOrb = critOp.id.startsWith('orb');
+    const isStake = critOp.id.startsWith('stake_claim');
+    const isReboot = critOp.id.startsWith('reboot');
+    const myClaims = (state.mission.critClaimed[tk] && state.mission.critClaimed[tk][tpKey]) || {};
+    const actCnt = getTeamMissionActionCount(tk, state.tp);
+
+    critDetailHtml = `
+      <div class="space-y-2 mt-2">
+        <!-- ① 목표물 점령 & 특수 상태 -->
+        <div class="op-section-box space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="mono" style="font-size:10px;color:var(--cyan);font-weight:800;">① 목표물 점령 조건</span>
+            <span class="badge mono">${objs.filter(o=>o.owner===tk).length}/${objs.length} 점령</span>
+          </div>
+          <div style="font-size:11px;color:#cbd5e1;">${esc(critOp.controlRule)}</div>
+          <div class="space-y-1">
+            ${objs.map(o => `
+              <div style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:6px 8px;">
+                <div class="flex items-center justify-between gap-1 mb-1">
+                  <span style="font-size:11.5px;font-weight:800;color:#fff;">
+                    📍 #${o.id}
+                    ${isOrb && state.mission.orbObjId===o.id ? '<span class="badge badge-purple">🔮 오브</span>' : ''}
+                    ${isReboot && state.mission.disabledObjId===o.id ? '<span class="badge badge-soft-red">⛔ 비활성</span>' : ''}
+                    ${isSecure && o.securedBy!=='none' ? `<span class="badge ${o.securedBy==='my'?'badge-cyan':'badge-orange'}">🔒 ${o.securedBy==='my'?'내 확보':'상대 확보'}</span>` : ''}
+                    ${isTx && o.tx ? '<span class="badge badge-emerald">📡 송신 중</span>' : ''}
+                  </span>
+                  <div class="flex gap-1">
+                    ${isSecure ? `<button class="btn btn-xs ${o.securedBy===tk?'btn-emerald':''}" style="min-height:24px;padding:1px 6px;" onclick="setObjectiveSecured(${o.id},'${tk}')">${o.securedBy===tk?'✓ 확보됨':'확보'}</button>` : ''}
+                    ${isTx ? `<button class="btn btn-xs ${o.tx?'btn-emerald':''}" style="min-height:24px;padding:1px 6px;" onclick="toggleObjectiveTx(${o.id})">${o.tx?'📡 ON':'송신'}</button>` : ''}
+                    ${isOrb ? `<button class="btn btn-xs ${state.mission.orbObjId===o.id?'btn-orange':''}" style="min-height:24px;padding:1px 6px;" onclick="setOrbObjective(${o.id})">🔮 오브</button>` : ''}
+                    ${isReboot ? `<button class="btn btn-xs ${state.mission.disabledObjId===o.id?'btn-red':''}" style="min-height:24px;padding:1px 6px;" onclick="setDisabledObjective(${o.id})">${state.mission.disabledObjId===o.id?'재부팅':'비활성'}</button>` : ''}
+                    ${isStake ? `<button class="btn btn-xs ${state.mission.stakeTarget[tk]===o.id?'btn-orange':''}" style="min-height:24px;padding:1px 6px;" onclick="setStakeClaimTarget('${tk}',${o.id})">${state.mission.stakeTarget[tk]===o.id?'🚩 선포됨':'🚩 선포'}</button>` : ''}
+                  </div>
+                </div>
+                <div class="obj-chip-row">
+                  <button class="btn btn-xs ${o.owner==='none'?'btn-orange':''}" style="min-height:24px;font-size:10px;padding:1px;" onclick="setObjectiveOwner(${o.id},'none')">중립</button>
+                  <button class="btn btn-xs ${o.owner==='my'?'btn-cyan':''}" style="min-height:24px;font-size:10px;padding:1px;" onclick="setObjectiveOwner(${o.id},'my')">🛡️ 내 팀</button>
+                  <button class="btn btn-xs ${o.owner==='enemy'?'btn-red':''}" style="min-height:24px;font-size:10px;padding:1px;" onclick="setObjectiveOwner(${o.id},'enemy')">⚔️ 상대</button>
+                  <button class="btn btn-xs ${o.owner==='contested'?'btn-ghost-orange':''}" style="min-height:24px;font-size:10px;padding:1px;" onclick="setObjectiveOwner(${o.id},'contested')">⚡ 경합</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- ② 미션 액션 -->
+        <div class="op-section-box space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="mono" style="font-size:10px;color:var(--orange);font-weight:800;">② 미션 액션 ${critOp.missionAction ? `(${critOp.missionAction.ap} AP)` : '(전략 갬빗)'}</span>
+            ${critOp.missionAction ? `
+              <div class="flex items-center gap-1">
+                <span class="mono" style="font-size:10.5px;color:#fde68a;">TP ${state.tp} 수행: <b>${actCnt}회</b></span>
+                <button class="btn btn-xs" style="min-width:24px;min-height:24px;padding:0;" onclick="adjustMissionActionCount('${tk}',-1)">-</button>
+                <button class="btn btn-xs btn-ghost-orange" style="min-width:24px;min-height:24px;padding:0;" onclick="adjustMissionActionCount('${tk}',1)">+1</button>
+              </div>` : ''}
+          </div>
+          ${critOp.missionAction ? `
+            <div style="font-size:11.5px;font-weight:800;color:#fff;">🎯 ${esc(critOp.missionAction.name)}</div>
+            <div style="font-size:10.5px;color:#fca5a5;">제한: ${esc(critOp.missionAction.restriction)}</div>
+            <div style="font-size:10.5px;color:#cbd5e1;">효과: ${esc(critOp.missionAction.effect)}</div>
+          ` : `<div style="font-size:11px;color:#fde68a;">⚡ ${esc(critOp.strategyGambit || '별도 미션 액션 없음 (목표물 점령으로 수행)')}</div>`}
+        </div>
+
+        <!-- ③ 점수 획득 조건 (충족 시에만 지급!) -->
+        <div class="op-section-box space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="mono" style="font-size:10px;color:var(--emerald);font-weight:800;">③ 점수 획득 조건 (${teamLabel} · TP ${state.tp})</span>
+            <span class="badge badge-cyan mono">누적 ${sBreak.crit} / ${critOp.maxTotal} VP</span>
+          </div>
+          <div style="font-size:10.5px;color:var(--muted);">획득 시점: <b>${esc(critOp.scoringTiming)}</b></div>
+          ${critOp.conditions.map(c => {
+            const claimed = !!myClaims[c.id];
+            const ev = evaluateCritCondition(tk, c, critOp, state.tp);
+            const rowCls = claimed ? 'claimed' : (ev.met ? 'met' : 'blocked');
+            return `
+              <div class="op-cond-row ${rowCls}">
+                <div class="flex-1" style="min-width:0;">
+                  <div style="font-weight:800;color:#fff;">${esc(c.label)} <span class="badge badge-orange mono">+${c.vp} VP</span></div>
+                  <div style="font-size:10px;color:${claimed?'#fde68a':(ev.met?'#6ee7b7':'#fca5a5')};margin-top:2px;">${claimed ? '✅ TP ' + state.tp + ' 점수 지급됨' : (ev.met ? '✓ ' : '⛔ ') + esc(ev.reason)}</div>
+                </div>
+                <button class="btn btn-xs ${claimed?'btn-orange':(ev.met?'btn-emerald':'')} shrink-0" style="min-height:30px;" onclick="toggleCritConditionClaim('${tk}','${c.id}')">${claimed?'✓ 지급됨':(ev.met?'+1 VP 획득':'미충족')}</button>
+              </div>`;
+          }).join('')}
+        </div>
+      </div>`;
+  }
+
+  const critCardHtml = `
+    <div class="card space-y-2" style="padding:10px;border-color:rgba(6,182,212,0.5);">
+      <div class="flex items-center justify-between gap-2">
+        <span class="mono" style="font-size:10.5px;color:var(--cyan);font-weight:800;">🎯 2. Crit Op 미션 (${esc(pack.short)})</span>
+        <span class="badge mono">TP ${state.tp}</span>
+      </div>
+      <select onchange="selectCritOp(this.value)" style="min-height:38px;font-size:12.5px;font-weight:800;">
+        <option value="">-- 먼저 Crit Op 미션을 선택하세요 --</option>
+        ${pack.critOps.map(c => `<option value="${c.id}" ${critOp&&critOp.id===c.id?'selected':''}>${c.code}. ${esc(c.name)}</option>`).join('')}
+      </select>
+      ${critDetailHtml}
+    </div>`;
+
+  // 3) Tac Op 선택 · 추적 · 자동 점수 계산
+  const recArchs = (typeof FACTION_ARCHETYPES !== 'undefined' && FACTION_ARCHETYPES[team.factionId]) ? FACTION_ARCHETYPES[team.factionId] : Object.keys(TAC_OP_ARCHETYPES);
+  const curArch = sc.tacArchetype || recArchs[0] || 'security';
+  const archTacOps = pack.tacOps.filter(x => x.archetype === curArch);
+  const curTac = getTeamTacOp(tk);
+  const tacClaims = (sc.tacProgress && sc.tacProgress[tpKey]) || {};
+  const trk = sc.tacTrack || { kills: 0, objectives: 0, positions: 0, actions: 0, note: '' };
+
+  const tacCardHtml = `
+    <div class="card space-y-2" style="padding:10px;border-color:rgba(245,158,11,0.5);">
+      <div class="flex items-center justify-between gap-2">
+        <span class="mono" style="font-size:10.5px;color:var(--orange);font-weight:800;">🃏 3. Tac Op (${teamLabel})</span>
+        <span class="badge badge-orange mono">자동 ${sBreak.tac} / 6 VP</span>
+      </div>
+      <div class="flex gap-1" style="flex-wrap:wrap;">
+        ${Object.values(TAC_OP_ARCHETYPES).map(a => {
+          const isRec = recArchs.includes(a.id);
+          return `<button type="button" class="btn btn-xs ${curArch===a.id?'btn-orange':''}" style="min-height:28px;" onclick="selectTacArchetype('${tk}','${a.id}')">${a.icon} ${a.name.split(' ')[0]}${isRec?' ★':''}</button>`;
+        }).join('')}
+      </div>
+      <select onchange="selectTacOp('${tk}',this.value)" style="min-height:36px;font-size:12px;">
+        <option value="">-- Tac Op 카드 선택 (${esc(TAC_OP_ARCHETYPES[curArch].name)}) --</option>
+        ${archTacOps.map(x => `<option value="${x.id}" ${curTac&&curTac.id===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}
+      </select>
+      ${curTac ? `
+        <div class="op-section-box space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span style="font-weight:900;font-size:12.5px;color:#fff;">${sc.tacRevealed ? '🔓' : '🔒'} ${esc(curTac.name)}</span>
+            <button class="btn btn-xs ${sc.tacRevealed?'btn-emerald':'btn-ghost-orange'}" style="min-height:26px;" onclick="toggleTacRevealed('${tk}')">${sc.tacRevealed?'🔓 공개됨':'🔒 비공개 (공개하기)'}</button>
+          </div>
+          <div style="font-size:11px;color:#cbd5e1;line-height:1.45;">${esc(curTac.summary)}</div>
+          <div style="font-size:10px;color:var(--muted);">• 공개 시점: <b>${esc(curTac.revealTiming)}</b> · 점수 시점: <b>${esc(curTac.scoringTiming)}</b></div>
+
+          <!-- 조건 추적 카운터 (처치 · 목표물 · 위치 · 액션) -->
+          <div class="tac-track-grid">
+            ${[
+              ['kills', '☠️ 처치', sBreak.deadCount],
+              ['objectives', '📍 목표물', objs.filter(o=>o.owner===tk).length],
+              ['positions', '🧭 위치', trk.positions],
+              ['actions', '⚡ 액션', trk.actions]
+            ].map(([fKey, lbl, liveHint]) => `
+              <div class="tac-track-cell">
+                <div style="font-size:9.5px;color:var(--muted);">${lbl}</div>
+                <div class="mono" style="font-size:14px;font-weight:900;color:#fff;">${trk[fKey] || 0}</div>
+                <div class="flex justify-center gap-1 mt-1">
+                  <button class="btn btn-xs" style="min-width:22px;min-height:22px;padding:0;" onclick="adjustTacTrack('${tk}','${fKey}',-1)">-</button>
+                  <button class="btn btn-xs btn-ghost-cyan" style="min-width:22px;min-height:22px;padding:0;" onclick="adjustTacTrack('${tk}','${fKey}',1)">+</button>
+                </div>
+                ${(fKey==='kills'||fKey==='objectives') ? `<div style="font-size:8.5px;color:var(--cyan);margin-top:2px;">실시간 ${liveHint}</div>` : ''}
+              </div>
+            `).join('')}
+          </div>
+          <input type="text" value="${esc(trk.note||'')}" oninput="updateTacTrackNote('${tk}',this.value)" placeholder="지정 요원(챔피언/특사) 또는 마커 위치 메모..." style="min-height:34px;font-size:11px;">
+
+          <div class="space-y-1">
+            ${curTac.conditions.map(c => {
+              const done = !!tacClaims[c.id];
+              const lockedTp1 = state.tp < 2;
+              return `
+                <div class="op-cond-row ${done?'claimed':(lockedTp1?'blocked':'met')}">
+                  <div class="flex-1" style="min-width:0;">
+                    <div style="font-weight:800;color:#fff;">${esc(c.label)} <span class="badge badge-orange mono">+${c.vp} VP</span></div>
+                    <div style="font-size:10px;color:${done?'#fde68a':(lockedTp1?'#fca5a5':'var(--muted)')};">${done?`✅ TP ${state.tp} 달성 (+${c.vp} VP)`:(lockedTp1?'🔒 TP 2부터 점수 획득 가능':'달성 시 터치해 점수 자동 반영')}</div>
+                  </div>
+                  <button class="btn btn-xs ${done?'btn-orange':(lockedTp1?'':'btn-emerald')} shrink-0" style="min-height:28px;" onclick="toggleTacConditionClaim('${tk}','${c.id}')">${done?'✓ 달성':'달성 +1'}</button>
+                </div>`;
+            }).join('')}
+          </div>
+        </div>
+      ` : `<div style="font-size:11px;color:var(--dim);text-align:center;padding:4px;">★ 표시는 현재 팩션의 공식 권장 아키타입입니다.</div>`}
+    </div>`;
+
+  // 4) Primary Op 선택 시점 · 비공개 잠금 · 최종 공개 정산
+  const prNames = { crit: 'Crit Op', tac: 'Tac Op', kill: 'Kill Op' };
+  const prMeta = pack.primaryRules;
+  const primaryCardHtml = `
+    <div class="primary-lock-card space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <span class="mono" style="font-size:10.5px;color:#e9d5ff;font-weight:900;">★ 4. Primary Op (${teamLabel})</span>
+        <span class="badge ${sc.primaryRevealed?'badge-emerald':(sc.primaryLocked?'badge-purple':'badge-orange')}">
+          ${sc.primaryRevealed ? `🔓 공개됨 (+${sBreak.primaryBonus} VP)` : (sc.primaryLocked ? '🔒 비공개 잠금' : '선택 대기')}
+        </span>
+      </div>
+      <div class="primary-meta-grid">
+        <div class="primary-meta-pill">선택 시점<b>TP 1 시작 전</b></div>
+        <div class="primary-meta-pill">공개 여부<b>${sc.primaryRevealed?'🔓 공개 완료':(sc.primaryLocked?'🔒 비공개 유지':'미확정')}</b></div>
+        <div class="primary-meta-pill">점수 시점<b>TP 4 종료 후</b></div>
+      </div>
+      <div style="font-size:10.5px;color:#cbd5e1;">• ${esc(prMeta.scoringRule)}</div>
+
+      ${!sc.primaryLocked ? `
+        <div class="grid-3">
+          ${[['crit','Crit Op'],['tac','Tac Op'],['kill','Kill Op']].map(([code, nm]) => `
+            <button type="button" class="btn btn-xs ${sc.primary===code?'btn-orange':''}" style="min-height:34px;" onclick="selectTeamPrimaryOp('${tk}','${code}')">${nm}</button>
+          `).join('')}
+        </div>
+        <button class="btn btn-sm btn-emerald w-full" ${!sc.primary?'disabled':''} onclick="lockTeamPrimaryOp('${tk}')">🔒 선택한 Primary Op 비공개 확정 &amp; 잠금</button>
+      ` : (!sc.primaryRevealed ? `
+        <div class="op-section-box text-center space-y-2">
+          <div style="font-size:12px;font-weight:900;color:#e9d5ff;">🔒 Primary Op가 비공개로 잠겨 있습니다</div>
+          <div style="font-size:10.5px;color:var(--muted);">게임 진행 중에는 임의로 변경할 수 없으며, TP 4 종료 후 공개 시 보너스 VP가 자동 가산됩니다.</div>
+          <div class="grid-2">
+            <button class="btn btn-xs btn-orange" onclick="revealTeamPrimaryOp('${tk}')">🔓 최종 공개 &amp; 보너스 정산</button>
+            <button class="btn btn-xs btn-ghost-red" onclick="unlockTeamPrimaryOp('${tk}')">⚙️ 잠금 해제(정정)</button>
+          </div>
+        </div>
+      ` : `
+        <div class="op-section-box flex items-center justify-between gap-2">
+          <div>
+            <div style="font-size:12.5px;font-weight:900;color:#6ee7b7;">🔓 공개됨: ${esc(prNames[sc.primary] || sc.primary)} (+${sBreak.primaryBonus} VP)</div>
+            <div style="font-size:10px;color:var(--muted);">선택한 Op 점수의 절반(올림)이 총 VP에 반영되었습니다.</div>
+          </div>
+          <button class="btn btn-xs btn-ghost-red shrink-0" onclick="unlockTeamPrimaryOp('${tk}')">재설정</button>
+        </div>
+      `)}
+    </div>`;
+
+  return `
+    ${packHtml}
+    <div class="seg-control">
+      <button class="seg-btn ${tk==='my'?'active-cyan':''}" onclick="tokenHubState.opsTeam='my';renderTokenHub();">🛡️ 내 킬팀 기준</button>
+      <button class="seg-btn ${tk==='enemy'?'active-orange':''}" onclick="tokenHubState.opsTeam='enemy';renderTokenHub();">${state.npoMode?'🤖 NPO 기준':'⚔️ 상대 팀 기준'}</button>
+    </div>
+    ${critCardHtml}
+    ${tacCardHtml}
+    ${primaryCardHtml}
+  `;
+}
+
 function renderTokenHub() {
-  ['score','equip','board'].forEach(t => {
+  ['mission','score','equip','board'].forEach(t => {
     const el = document.getElementById(`th-tab-${t}`);
     if (el) el.className = 'ctrl-tab' + (tokenHubState.tab === t ? ' active' : '');
   });
 
   const body = document.getElementById('th-body');
+  if (tokenHubState.tab === 'mission') {
+    body.innerHTML = renderMissionTabHtml();
+    return;
+  }
+
   if (tokenHubState.tab === 'score') {
+    const pack = getActiveOpsPack();
+    const critOp = getActiveCritOp();
     const myS = getTeamScoreBreakdown('my');
     const enS = getTeamScoreBreakdown('enemy');
-    const buildTeamScoreCard = (k, label, s, accent) => `
+    const prNames = { crit: 'Crit Op', tac: 'Tac Op', kill: 'Kill Op' };
+
+    const buildTeamScoreCard = (k, label, s, accent) => {
+      const tac = getTeamTacOp(k);
+      const tSc = (state.teams[k] && state.teams[k].scores) || defaultTeamScores();
+      const primStatusTxt = s.primaryRevealed
+        ? `🔓 ${prNames[s.primary]} (+${s.primaryBonus} VP)`
+        : (s.primaryLocked ? '🔒 비공개 잠금 (TP 4 종료 시 공개)' : '⚠️ 미잠금 ([미션·Op]에서 선택)');
+      return `
       <div class="score-box space-y-2" style="border-color:${accent}66;">
         <div class="flex items-center justify-between">
           <span style="font-weight:900;font-size:13px;color:${accent};">${label}</span>
           <span class="mono" style="font-size:18px;font-weight:900;color:#fff;">총 ${s.total} VP</span>
         </div>
         <div class="grid-2">
-          <div class="card flex items-center justify-between" style="padding:6px 8px;">
-            <span style="font-size:11px;font-weight:800;">Crit Op</span>
-            <div class="flex items-center gap-1">
-              <button class="btn btn-xs" style="min-width:26px;padding:0;" onclick="adjustTeamScore('${k}','crit',-1)">-</button>
-              <span class="mono" style="min-width:22px;text-align:center;font-weight:900;color:var(--cyan);">${s.crit}</span>
-              <button class="btn btn-xs btn-ghost-cyan" style="min-width:26px;padding:0;" onclick="adjustTeamScore('${k}','crit',1)">+</button>
+          <div class="card space-y-1" style="padding:7px 9px;">
+            <div class="flex items-center justify-between">
+              <span style="font-size:11px;font-weight:800;color:var(--cyan);">Crit Op</span>
+              <span class="mono" style="font-weight:900;color:#fff;">${s.crit} / 6</span>
             </div>
+            <div style="font-size:9.5px;color:var(--muted);" class="truncate">${critOp ? esc(critOp.name) : '미션 미선택'}</div>
           </div>
-          <div class="card flex items-center justify-between" style="padding:6px 8px;">
-            <span style="font-size:11px;font-weight:800;">Tac Op</span>
-            <div class="flex items-center gap-1">
-              <button class="btn btn-xs" style="min-width:26px;padding:0;" onclick="adjustTeamScore('${k}','tac',-1)">-</button>
-              <span class="mono" style="min-width:22px;text-align:center;font-weight:900;color:var(--orange);">${s.tac}</span>
-              <button class="btn btn-xs btn-ghost-orange" style="min-width:26px;padding:0;" onclick="adjustTeamScore('${k}','tac',1)">+</button>
+          <div class="card space-y-1" style="padding:7px 9px;">
+            <div class="flex items-center justify-between">
+              <span style="font-size:11px;font-weight:800;color:var(--orange);">Tac Op</span>
+              <span class="mono" style="font-weight:900;color:#fff;">${s.tac} / 6</span>
             </div>
+            <div style="font-size:9.5px;color:var(--muted);" class="truncate">${tac ? (tSc.tacRevealed ? esc(tac.name) : '🔒 비공개 선택됨') : 'Tac Op 미선택'}</div>
           </div>
         </div>
         <div class="flex items-center justify-between gap-2" style="background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.4);border-radius:9px;padding:6px 9px;font-size:11px;">
@@ -6094,17 +6970,32 @@ function renderTokenHub() {
             <button class="btn btn-xs" style="min-width:24px;min-height:24px;padding:0;" onclick="adjustTeamStartingCount('${k==='my'?'enemy':'my'}',1)">+</button>
           </div>
         </div>
-        <div class="flex items-center justify-between gap-1" style="flex-wrap:wrap;">
-          <span style="font-size:10px;color:var(--muted);font-weight:800;">★ Primary Op (+${s.primaryBonus} VP):</span>
-          <div class="flex gap-1">
-            ${[['crit','Crit'],['tac','Tac'],['kill','Kill']].map(([code, nm]) =>
-              `<button class="btn btn-xs ${s.primary===code?'btn-orange':''}" style="min-height:24px;padding:2px 8px;" onclick="setTeamPrimaryOp('${k}','${code}')">${nm}</button>`
-            ).join('')}
-          </div>
+        <div class="flex items-center justify-between gap-2" style="background:rgba(168,85,247,0.1);border:1px solid rgba(168,85,247,0.4);border-radius:9px;padding:6px 9px;font-size:11px;">
+          <span style="color:#e9d5ff;font-weight:800;">★ Primary: ${primStatusTxt}</span>
+          ${s.primaryLocked && !s.primaryRevealed
+            ? `<button class="btn btn-xs btn-orange shrink-0" style="min-height:24px;" onclick="revealTeamPrimaryOp('${k}')">🔓 공개</button>`
+            : `<button class="btn btn-xs shrink-0" style="min-height:24px;" onclick="tokenHubState.opsTeam='${k}';switchTokenHubTab('mission')">설정 →</button>`
+          }
         </div>
+        ${tokenHubState.showManualOffset ? `
+          <div class="flex items-center justify-between gap-2" style="padding:4px 6px;border-top:1px dashed var(--border);font-size:10.5px;">
+            <span style="color:var(--muted);">하우스룰 수동 보정: <b class="mono" style="color:#fff;">${s.manualOffset >= 0 ? '+' : ''}${s.manualOffset} VP</b></span>
+            <div class="flex gap-1">
+              <button class="btn btn-xs" style="min-width:26px;min-height:24px;padding:0;" onclick="adjustTeamManualOffset('${k}',-1)">-1</button>
+              <button class="btn btn-xs" style="min-width:26px;min-height:24px;padding:0;" onclick="adjustTeamManualOffset('${k}',1)">+1</button>
+            </div>
+          </div>` : ''}
       </div>`;
+    };
 
     body.innerHTML = `
+      <div class="card flex items-center justify-between gap-2" style="padding:9px 12px;border-color:${critOp?'rgba(16,185,129,0.5)':'rgba(245,158,11,0.65)'};">
+        <div class="flex-1" style="min-width:0;">
+          <div class="mono" style="font-size:10px;color:var(--emerald);font-weight:800;">${esc(pack.name)} · TP ${state.tp}</div>
+          <div style="font-weight:900;font-size:12.5px;color:#fff;" class="truncate">${critOp ? `🎯 ${esc(critOp.name)}` : '⚠️ 미션 미선택 — [미션·Op] 탭에서 먼저 선택하세요'}</div>
+        </div>
+        <button class="btn btn-xs btn-orange shrink-0" onclick="switchTokenHubTab('mission')">🎯 미션·조건 기록</button>
+      </div>
       <div class="card flex items-center justify-between" style="padding:10px 14px;background:var(--deep);">
         <div class="text-center flex-1">
           <div style="font-size:10px;color:var(--cyan);font-weight:800;">🛡️ 내 킬팀</div>
@@ -6118,6 +7009,9 @@ function renderTokenHub() {
       </div>
       ${buildTeamScoreCard('my', `🛡️ 내 킬팀 (${esc(state.teams.my.label)})`, myS, '#06b6d4')}
       ${buildTeamScoreCard('enemy', `${state.npoMode?'🤖':'⚔️'} 상대 팀 (${esc(state.teams.enemy.label)})`, enS, '#f59e0b')}
+      <div class="text-right">
+        <button class="btn btn-xs" onclick="tokenHubState.showManualOffset=!tokenHubState.showManualOffset;renderTokenHub();">${tokenHubState.showManualOffset?'수동 보정 숨기기':'⚙️ 특수 룰 수동 보정'}</button>
+      </div>
     `;
   } else if (tokenHubState.tab === 'equip') {
     const tk = tokenHubState.equipTeam;
@@ -6183,7 +7077,7 @@ function renderTokenHub() {
           ${objs.map(o => `
             <div style="background:var(--deep);border:1px solid var(--border);border-radius:10px;padding:8px;">
               <div class="flex items-center justify-between mb-2">
-                <span style="font-weight:800;font-size:12px;color:#fff;">📍 ${esc(o.label)}</span>
+                <span style="font-weight:800;font-size:12px;color:#fff;">📍 ${esc(o.label)} ${o.securedBy&&o.securedBy!=='none'?`<span class="badge badge-emerald">🔒 확보</span>`:''} ${o.tx?'<span class="badge badge-cyan">📡 송신</span>':''}</span>
                 ${objs.length > 1 ? `<button class="btn btn-xs btn-ghost-red" style="min-height:22px;padding:0 6px;" onclick="removeBoardObjective(${o.id})">✕</button>` : ''}
               </div>
               <div class="obj-chip-row">
@@ -6505,10 +7399,13 @@ function buildBattleSummaryText() {
     return `${icon} ${t.label} (CP ${t.cp} / VP ${vp.total}${extra.length ? ' / ' + extra.join(' · ') : ''})\n${opsTxt || '  (배치 모델 없음)'}`;
   };
 
+  const pack = getActiveOpsPack();
+  const critOp = getActiveCritOp();
+  const missionHdr = critOp ? `${pack.name} · ${critOp.name}` : `${pack.name} · 미션 미선택`;
   const turnStr = state.turnOwner === 'my' ? '내 킬팀 차례' : (state.turnOwner === 'enemy' ? (state.npoMode ? 'NPO 차례' : '상대 킬팀 차례') : '자유/대기');
   const recent = (state.battleLog || []).slice(0, 5).map(l => `  • [TP${l.tp}] ${l.text}`).join('\n');
   return [
-    `[킬팀 전황 요약 | TP ${state.tp} | ${turnStr}]`,
+    `[킬팀 전황 요약 | TP ${state.tp} | ${turnStr} | ${missionHdr}]`,
     fmtTeam('my', '🛡️ 내 팀:'),
     fmtTeam('enemy', state.npoMode ? '🤖 NPO:' : '⚔️ 상대 팀:'),
     recent ? `📜 최근 기록:\n${recent}` : ''
