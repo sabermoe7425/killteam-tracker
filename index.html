@@ -1420,10 +1420,68 @@
       align-items: start;
     }
   }
-  .tut-step-pills {
+  .tut-chap-tabs {
     display: grid;
-    grid-template-columns: repeat(6, 1fr);
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .tut-chap-btn {
+    min-height: 36px;
+    border-radius: 10px;
+    background: var(--deep);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 800;
+    padding: 5px 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.25;
+  }
+  .tut-chap-btn.active {
+    background: var(--cyan-bg);
+    border-color: var(--cyan);
+    color: #a5f3fc;
+  }
+  .tut-step-pills {
+    display: flex;
     gap: 5px;
+    flex-wrap: wrap;
+  }
+  .tut-step-pills .tut-step-pill {
+    flex: 1 1 0;
+    min-width: 72px;
+  }
+  .tut-app-tip {
+    background: rgba(6, 182, 212, 0.09);
+    border: 1px dashed rgba(6, 182, 212, 0.5);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 11px;
+    color: #a5f3fc;
+    line-height: 1.45;
+  }
+  .tut-cancel-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 5px 8px;
+    border-radius: 8px;
+    background: rgba(11, 14, 20, 0.78);
+    border: 1px solid var(--border);
+    font-size: 11px;
+  }
+  .tut-reason-card {
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(239, 68, 68, 0.55);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 11.5px;
+    color: #fecaca;
+    line-height: 1.45;
   }
   .tut-step-pill {
     min-height: 34px;
@@ -1799,8 +1857,8 @@
       </div>
 
       <div class="seg-control">
-        <button id="tut-tab-course" class="seg-btn active-cyan" onclick="switchTutorialMode('course')">📘 6단계 실전 체험</button>
-        <button id="tut-tab-sandbox" class="seg-btn" onclick="switchTutorialMode('sandbox')">🧪 자유 시야선(LOS) 보드</button>
+        <button id="tut-tab-course" class="seg-btn active-cyan" onclick="switchTutorialMode('course')">📘 3챕터 · 10단계 정밀 코스</button>
+        <button id="tut-tab-sandbox" class="seg-btn" onclick="switchTutorialMode('sandbox')">🧪 자유 사거리·시야선 실험실</button>
       </div>
     </div>
   </header>
@@ -2239,7 +2297,7 @@
       <span style="font-size:20px;">🎓</span>
       <div class="flex-1">
         <div style="font-weight:900;font-size:13px;color:#6ee7b7;">킬팀 입문 튜토리얼 (라이트 룰)</div>
-        <div style="font-size:11px;color:var(--muted);">6단계 직접 조작 · 자유 시야선(LOS) 보드</div>
+        <div style="font-size:11px;color:var(--muted);">10단계 정밀 체험 · 사거리/시야선 실험실</div>
       </div>
       <span style="color:var(--muted);">→</span>
     </button>
@@ -2442,7 +2500,7 @@
   </div>
 </div>
 
-<script src="./data.js?v=5.5"></script>
-<script src="./app.js?v=5.5"></script>
+<script src="./data.js?v=5.6"></script>
+<script src="./app.js?v=5.6"></script>
 </body>
 </html>
