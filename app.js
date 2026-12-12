@@ -1,5 +1,5 @@
 /* ============================================================================
-   KILL TEAM 3RD (KT24) v6.2 - 코어 애플리케이션 로직 모듈 (app.js)
+   KILL TEAM 3RD (KT24) v6.3 - 코어 애플리케이션 로직 모듈 (app.js)
    상태 관리 / 로스터 / 3탭 요원 조종 창 / 전투 해결기 / 트리거 / 토큰 허브 / 사진 / 저장 슬롯
    * 분리 모듈: devlan.js (테러 온 데블란 PvE) · tutorial.js (라이트 룰 튜토리얼) *
    ============================================================================ */
@@ -1945,7 +1945,11 @@ function buildFactionBannerHtml(team, teamKey) {
         ${skills.map(s => `<button class="status-chip ${team.ruleOption===s?'on-orange':''}" onclick="setFactionRuleOption('${s.replace(/'/g,"\\'").replace(/"/g,'&quot;')}','${teamKey}')">${esc(s)}</button>`).join('')}
       </div>`;
   } else if (teamKey === 'enemy' && state.npoMode) {
-    return `<div class="badge badge-soft-red w-full" style="justify-content:center;padding:5px;">🤖 NPO AI 모드 활성 · 사격/근접 시 자동 방어 및 반격 대응</div>`;
+    return `
+      <div class="flex items-center justify-between gap-2" style="background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.5);border-radius:10px;padding:5px 9px;">
+        <span style="font-size:11px;font-weight:800;color:#fca5a5;" class="truncate">🤖 NPO AI 활성 · 자동 방어/근접 대응</span>
+        <button type="button" class="btn btn-xs btn-ghost-orange shrink-0" style="min-height:26px;" onclick="openNpoGuideModal()">🧠 자동/수동·이유</button>
+      </div>`;
   }
   return '';
 }
@@ -2926,6 +2930,7 @@ function renderOpControlModal() {
           <button class="btn btn-xs btn-orange shrink-0" onclick="toggleOrder('${op.id}','${teamKey}');renderOpControlModal();">⚔️ 교전 전환</button>
         </div>` : ''}
       ${rtBlock}
+      ${(teamKey === 'enemy' && state.npoMode && !dead) ? buildOpControlNpoInlineHtml(op) : ''}
 
       <div class="action-card ${usedRep?'used':''} ${repBlocked?'blocked':''}">
         <div class="flex items-center justify-between gap-2">
@@ -3916,7 +3921,7 @@ function openCombat(attackerId, mode, prefProfileName = '', teamKey = state.acti
     defProfiles: [], defProfIdx: 0, defMeleeDice: [],
     meleeTurn: 'atk', meleeFirstTurn: 'atk',
     meleeAtkDmg: 0, meleeDefDmg: 0, meleeAtkNormHits: 0, meleeAtkCritHits: 0,
-    meleeDmgBonus: 0, meleeLog: [],
+    meleeDmgBonus: 0, meleeLog: [], npoLastReason: '', npoDefNote: '',
     fromControl: !!opts.fromControl,
     apCommitted: false,
     isFreeOverride: !!opts.isFreeOverride,
@@ -4342,6 +4347,7 @@ function renderCombat() {
             <div style="font-size:11px;color:var(--muted);">최종 관통 데미지 (모탈 운드 ${devDamage} 포함${combat.toxicBonus?' · Toxic +1/+1':''})</div>
             <div class="mono" style="font-size:24px;font-weight:900;color:var(--red);margin:4px 0;">${combat.finalDamage} DMG</div>
             ${(combat.cancelLines && combat.cancelLines.length) ? `<div class="cb-cancel-box">${combat.cancelLines.map(ln => `<div>• ${esc(ln)}</div>`).join('')}</div>` : ''}
+            ${combat.npoDefNote ? `<div class="npo-reason-box mt-2 text-left" style="font-size:11px;">${combat.npoDefNote}</div>` : ''}
             ${buildWeaponAuditHtml(audits)}
           </div>
         ` : `<div class="text-center" style="font-size:12px;color:var(--dim);padding:10px;">유효 공격 성공: 치명타 ${atkCrits} / 일반 ${atkHits}${devDamage?` (모탈 ${devDamage})`:''}</div>${buildWeaponAuditHtml(audits)}`}
@@ -4485,6 +4491,7 @@ function renderMeleeClashSection(target, prof, wr, isNpoDef, audits = []) {
               </div>`
         ) : ''}
 
+        ${combat.npoLastReason ? `<div class="npo-reason-box" style="padding:7px 9px;font-size:11px;"><b>🧠 NPO 직전 행동 이유:</b> ${esc(combat.npoLastReason)}</div>` : ''}
         ${combat.meleeLog.length ? `<div style="max-height:76px;overflow-y:auto;font-size:11px;color:#cbd5e1;border-top:1px solid var(--border);padding-top:6px;">${combat.meleeLog.map(l => `<div>• ${esc(l)}</div>`).join('')}</div>` : ''}
         ${buildWeaponAuditHtml(audits)}
         <button class="btn btn-red w-full mt-2 ${finished?'tut-pulse':''}" onclick="applyMeleeDamage()">💥 누적 피해 일괄 적용 (타겟 -${combat.meleeAtkDmg} / 공격자 -${combat.meleeDefDmg})</button>
@@ -4806,9 +4813,15 @@ function rollCombatDefense(isNpo) {
     combat.defDice.push({ val:v, res:classifyDie(v, effSv, critNeed), rerolled:false });
   }
   combat.defRolled = true;
+  if (isNpo) {
+    const coverTxt = combat.cover ? '엄폐 자동 세이브 적용' : '엄폐 없음(개활지)';
+    combat.npoDefNote = `<b>🤖 NPO 방어 자동/수동 구분:</b><br>• <b>앱 자동:</b> 방어 주사위 ${defCount}D6 굴림(SV ${effSv}+) 및 상쇄·관통 피해 계산 완료<br>• <b>테이블 수동 확인:</b> ${coverTxt} · 시야 방해(${combat.obscured ? 'ON' : 'OFF'}) 조건 확인`;
+  } else {
+    combat.npoDefNote = '';
+  }
   calcShootingDamage();
   renderCombat();
-  if (isNpo) toast('🤖 NPO 자동 방어 완료');
+  if (isNpo) toast('🤖 NPO 자동 방어 완료 (자동/수동 내역 표시됨)');
 }
 
 function rerollDefenseDie(idx, fromFreeBtn = false) {
@@ -5185,13 +5198,37 @@ function npoMeleeStep() {
   const estAtkHp = attacker ? Math.max(0, attacker.currentWounds - combat.meleeDefDmg) : 99;
   const estDefHp = target ? Math.max(0, target.currentWounds - combat.meleeAtkDmg) : 99;
   const bestDie = defRem.find(d => d.res === 'crit') || defRem[0];
-  const canKill = (bestDie.res === 'crit' ? dmg.crit : dmg.norm) >= estAtkHp;
+  const strikeDmg = bestDie.res === 'crit' ? dmg.crit : dmg.norm;
+  const canKill = strikeDmg >= estAtkHp;
   const atkWr = parseWeaponRules(combat.profiles[combat.selProfIdx].wr);
   const brutalActive = combat.shockBrutal || atkWr.brutal;
   const canParry = atkRem.some(d => (bestDie.res === 'crit' ? true : (!brutalActive && d.res === 'hit')));
+  const isBrawler = !!(target && (target.aiType === '돌격형' || target.isRedTerror || target.isRipper));
 
-  if (canKill || (target && target.aiType === '돌격형') || !canParry || estDefHp > 6) meleeAction('strike');
-  else meleeAction('parry');
+  let chosen = 'parry';
+  let reason = '';
+  if (canKill) {
+    chosen = 'strike';
+    reason = `일격 처치 가능 (${strikeDmg} DMG ≥ 공격자 잔여 ${estAtkHp}W) → 최우선 타격(Strike) 선택`;
+  } else if (!canParry) {
+    chosen = 'strike';
+    reason = brutalActive
+      ? '상대 무기 Brutal 규칙으로 일반 주사위 패리 불가 → 타격(Strike)으로 반격'
+      : '상쇄할 상대 공격 주사위가 없음 → 타격(Strike)으로 피해 누적';
+  } else if (isBrawler) {
+    chosen = 'strike';
+    reason = `${target.isRedTerror ? '레드 테러(보스)' : '돌격형(Brawler)'} 성향 → 방어보다 피해 극대화 타격(Strike) 우선`;
+  } else if (estDefHp > 6) {
+    chosen = 'strike';
+    reason = `NPO 잔여 체력 여유(${estDefHp}W > 6W) → 생존 여유가 있어 타격(Strike)으로 교환`;
+  } else {
+    chosen = 'parry';
+    reason = `사격형(Marksman) · 잔여 체력 위험(${estDefHp}W ≤ 6W) → 치명 피해 방어를 위해 패리(Parry) 우선`;
+  }
+
+  combat.npoLastReason = reason;
+  combat.meleeLog.unshift(`🧠 [NPO 이유] ${reason}`);
+  meleeAction(chosen);
 }
 
 function applyMeleeDamage() {
@@ -7437,6 +7474,291 @@ async function copyBattleSummary() {
   }
 }
 
+
+
+// ============================================================================
+// 13-D. NPO 자동/수동 처리 구분 · 전술 행동 추천 & 행동 이유 해설 (v6.3)
+// ============================================================================
+let npoGuideState = {
+  opId: '',
+  archetype: 'marksman', // 'marksman' | 'brawler' | 'red_terror_hunt' | 'red_terror_lurk'
+  sit: {
+    inEngagement: false,
+    hasValidTarget: true,
+    canReachCharge: false,
+    nearObjective: false,
+    hasCoverAhead: true,
+    isInjured: false
+  }
+};
+
+function detectNpoArchetype(op) {
+  if (!op) return 'marksman';
+  if (op.isRedTerror) return op.rtMode === 'lurk' ? 'red_terror_lurk' : 'red_terror_hunt';
+  if (op.aiType === '돌격형' || op.isRipper) return 'brawler';
+  const role = String(op.role || '');
+  if (role.includes('돌격') || role.includes('근접') || role.includes('엘리트')) return 'brawler';
+  return 'marksman';
+}
+
+function getNpoArchetypeMeta(arch) {
+  const map = {
+    marksman: { id:'marksman', name:'사격형 (Marksman)', icon:'🎯', color:'#06b6d4', rule:'엄폐·고지대를 확보하며 유효 타겟 사격(Shoot)을 최우선으로 합니다.' },
+    brawler: { id:'brawler', name:'돌격형 (Brawler)', icon:'🪓', color:'#ef4444', rule:'최단 경로로 돌격(Charge)하여 근접(Fight)으로 플레이어를 압박합니다.' },
+    red_terror_hunt: { id:'red_terror_hunt', name:'레드 테러 (HUNT)', icon:'🦂', color:'#f59e0b', rule:'가장 가까운/취약한 플레이어를 사냥하며 Swallow Whole 치명타를 노립니다.' },
+    red_terror_lurk: { id:'red_terror_lurk', name:'레드 테러 (LURK)', icon:'🕳️', color:'#a855f7', rule:'선공 교전을 피하고 지하 잠복(Underground)과 재생 토큰 회복을 최우선으로 합니다.' }
+  };
+  return map[arch] || map.marksman;
+}
+
+function evaluateNpoBehavior(arch, sit, op = null) {
+  const meta = getNpoArchetypeMeta(arch);
+  const injNote = sit.isInjured ? ' (⚠️ 부상 상태: 재배치/돌격 이동력 -2" · 명중 요구치 +1 악화)' : '';
+  const effMove = Math.max(2, (parseInt(String((op && op.m) || '6"').match(/\d+/)?.[0] || '6', 10)) - (sit.isInjured ? 2 : 0));
+
+  if (arch === 'red_terror_lurk') {
+    if (sit.inEngagement) {
+      return {
+        order: '은신(Conceal) 유지',
+        plan: ['1) 후퇴(Fall Back · 2AP) 또는 지하 잠복 가능 위치로 이탈', '2) 잠복(Burrow)으로 지하 이동 + 재생 토큰 확보'],
+        why: `현재 LURK(잠복/후퇴) 모드입니다. 공식 규칙상 LURK 상태의 레드 테러는 선공 사격/근접을 하지 않으며, 통제 범위(가로 1"/세로 6")에서 벗어나 지하로 숨어 재생하는 것을 최우선으로 합니다.${injNote}`,
+        priorityStep: 'LURK 1순위: 교전 회피 → 지하 잠복'
+      };
+    }
+    return {
+      order: '은신(Conceal) 유지',
+      plan: [`1) 재배치(${effMove}")로 플레이어 시야 밖/엄폐 뒤 이동`, '2) 지하 잠복(1AP) 수행 → 땅굴 마커 배치 & 재생 토큰 +1'],
+      why: `LURK 모드는 생존 본능이 발동해 사냥을 중단하고 회복하는 단계입니다. 전장에 남아 맞기보다 지하로 잠복해 재생 토큰을 쌓은 뒤 다시 HUNT로 기습하는 것이 NPO 최우선 규칙입니다.${injNote}`,
+      priorityStep: 'LURK 1순위: 시야 이탈 → 지하 잠복 & 재생'
+    };
+  }
+
+  if (arch === 'red_terror_hunt') {
+    if (sit.inEngagement) {
+      return {
+        order: '교전(Engage)',
+        plan: ['1) 근접(Fight · 1AP) — 사이드 탈론 & 아귀(6A 3+ 4/6 · Swallow Whole*)', '2) 처치 후 여유 AP가 있으면 가장 가까운 다음 플레이어 쪽으로 재배치/돌격'],
+        why: `HUNT 모드의 레드 테러는 이미 통제 범위(가로 1"/세로 6")에 적이 있으므로 즉시 근접전으로 Swallow Whole(치명타 즉사+회복)을 노립니다.${injNote}`,
+        priorityStep: 'HUNT 1순위: 통제 범위 내 즉시 근접(Fight)'
+      };
+    }
+    if (sit.canReachCharge) {
+      return {
+        order: '교전(Engage)',
+        plan: [`1) 돌격(Charge · ${effMove + 2}")으로 가장 가까운 플레이어 통제 범위 진입`, '2) 근접(Fight · 1AP) 즉시 실행 (스캔 마커 보유자 최우선 표적)'],
+        why: `돌격 사거리(${effMove + 2}") 안에 플레이어가 있으므로 최단 경로 돌격 후 근접 공격을 가합니다. 미션 03 등에서는 스캔 마커를 든 모델이 최우선 표적입니다.${injNote}`,
+        priorityStep: 'HUNT 2순위: 사거리 내 돌격 → 근접'
+      };
+    }
+    return {
+      order: '교전(Engage)',
+      plan: [`1) 재배치(${effMove}") + 대시(3")로 가장 가까운 플레이어에게 최대 접근`, '2) 3" 이내 접근 시 집게 꼬리(Pincer Tail · Seek) 사격 가능'],
+      why: `현재 돌격 거리가 닿지 않으므로 최대 이동(${effMove}"+3")으로 다음 활성화에 돌격할 거리를 좁히며, 3" 내에 들어오면 은신을 무시하는 집게 꼬리(Seek)로 압박합니다.${injNote}`,
+      priorityStep: 'HUNT 3순위: 최대 접근 (+3" 내 집게 꼬리)'
+    };
+  }
+
+  if (arch === 'brawler') {
+    if (sit.inEngagement) {
+      return {
+        order: '교전(Engage)',
+        plan: ['1) 근접(Fight · 1AP) 즉시 실행 (앱이 타격/패리 자동 선택)', '2) 적을 처치했다면 남은 AP로 다음 적 또는 목표물 향해 재배치/대시'],
+        why: `돌격형(Brawler) NPO는 근접 교전(1" 이내) 중일 때 후퇴하지 않고 즉시 근접전(Fight)을 벌여 플레이어에게 피해를 누적시키는 것이 1순위 행동입니다.${injNote}`,
+        priorityStep: 'Brawler 1순위: 근접 교전 중 즉시 Fight'
+      };
+    }
+    if (sit.canReachCharge) {
+      return {
+        order: '교전(Engage)',
+        plan: [`1) 돌격(Charge · ${effMove + 2}")으로 가장 가까운 플레이어 1" 통제 범위 진입`, '2) 근접(Fight · 1AP) 실행 (가장 가까운 적 · 체력 낮은 적 우선)'],
+        why: `돌격 사거리(${effMove + 2}") 안에 적이 있으므로 사격보다 돌격+근접 연계를 우선합니다. 근접전으로 묶어 플레이어의 사격과 목표물 점령을 동시에 방해하기 때문입니다.${injNote}`,
+        priorityStep: 'Brawler 2순위: 돌격(Charge) → 근접(Fight)'
+      };
+    }
+    if (sit.hasValidTarget) {
+      return {
+        order: '교전(Engage)',
+        plan: [`1) 재배치(${effMove}")로 가장 가까운 플레이어 방향 전진 (가능하면 엄폐 경유)`, '2) 보조 화기 사격(Shoot · 1AP) 또는 대시(3")로 거리 단축'],
+        why: `돌격 거리가 닿지 않아 먼저 전진해야 합니다. 전진 후 유효 사격 타겟이 보이면 보조 화기로 견제하고, 다음 턴 확실한 돌격 각을 만듭니다.${injNote}`,
+        priorityStep: 'Brawler 3순위: 전진 재배치 → 견제 사격/대시'
+      };
+    }
+    return {
+      order: sit.hasCoverAhead ? '은신(Conceal) 또는 교전' : '교전(Engage)',
+      plan: [`1) 재배치(${effMove}") + 대시(3")로 ${sit.nearObjective ? '목표물 및 ' : ''}플레이어 쪽 최단 접근`, '2) 전방 엄폐 지형 뒤에 정지해 다음 턴 돌격 대기'],
+      why: `현재 돌격도 사격도 불가능하므로 재배치+대시(2AP)로 거리를 최대로 좁히되, 이동 중 엄폐 뒤에 멈춰 아군 사격 피해를 최소화합니다.${injNote}`,
+      priorityStep: 'Brawler 4순위: 엄폐 경유 최대 접근'
+    };
+  }
+
+  // Marksman (사격형)
+  if (sit.inEngagement) {
+    return {
+      order: '교전(Engage)',
+      plan: ['1) 근접 피해로 처치 가능하면 근접(Fight · 1AP)', '2) 근접이 불리하면 후퇴(Fall Back · 2AP)로 1" 밖 엄폐 지점으로 이탈'],
+      why: `사격형(Marksman)은 근접전보다 사격에 특화되어 있습니다. 적 체력이 매우 낮아 마무리할 수 있을 때만 근접하고, 그렇지 않으면 후퇴(2AP)해 다음 턴 사격 각을 확보합니다.${injNote}`,
+      priorityStep: 'Marksman 1순위: 근접 이탈(Fall Back) 또는 마무리'
+    };
+  }
+  if (sit.hasValidTarget) {
+    return {
+      order: '교전(Engage)',
+      plan: ['1) 유효 사격 타겟(가장 가까운/부상 적은 적 우선)에게 사격(Shoot · 1AP)', `2) 남은 1AP로 ${sit.hasCoverAhead ? '가장 가까운 엄폐/고지대 뒤로 대시(3")/재배치' : (sit.nearObjective ? '목표물 2" 내 진입' : '사거리 유지 재배치')}`],
+      why: `사격형(Marksman)은 현재 위치에서 유효 타겟을 쏠 수 있다면 교전(Engage) 오더로 사격을 최우선 실행합니다. 사격 후 남은 AP로 엄폐 뒤에 숨거나 목표물을 점령해 생존·득점을 동시에 챙깁니다.${injNote}`,
+      priorityStep: 'Marksman 1순위: 사격(Shoot) → 엄폐/목표물 이동'
+    };
+  }
+  return {
+    order: sit.hasCoverAhead ? '교전(Engage) 또는 은신' : '교전(Engage)',
+    plan: [`1) 재배치(${effMove}")로 유효 사선(LOS)이 열리는 엄폐·고지대 지점으로 이동`, '2) 사선이 열리면 즉시 사격(Shoot · 1AP) / 안 열리면 대시(3")로 목표물·엄폐 확보'],
+    why: `현재 위치에서 유효 타겟이 없으므로 먼저 시야(LOS)가 확보되는 엄폐 지점으로 이동합니다. 사격형 NPO는 개활지로 무작정 돌진하지 않고 사선과 엄폐를 동시에 만족하는 지점을 우선 선택합니다.${injNote}`,
+    priorityStep: 'Marksman 2순위: 사선+엄폐 확보 이동 → 사격'
+  };
+}
+
+function buildNpoAutoManualHtml(isDevlan = false) {
+  return `
+    <div class="npo-split-grid">
+      <div class="npo-auto-box">
+        <div class="mono" style="font-size:10px;color:var(--cyan);font-weight:900;margin-bottom:4px;">🤖 앱이 자동 처리 (AUTO)</div>
+        <div style="color:#cbd5e1;">
+          • 방어 주사위 굴림 &amp; 엄폐·관통 상쇄 계산<br>
+          • 근접전 타격(Strike)/패리(Parry) AI 결정 + 이유 해설<br>
+          • 체력·부상·기절·Kill Op 점수 자동 갱신<br>
+          ${isDevlan ? '• 데블란 1~13 덱 드로우 · 증원 주사위 · 대상 강조' : '• 교대 턴 전환 &amp; 대기 요원 상태 관리'}
+        </div>
+      </div>
+      <div class="npo-manual-box">
+        <div class="mono" style="font-size:10px;color:var(--orange);font-weight:900;margin-bottom:4px;">✋ 플레이어가 수동 처리 (MANUAL)</div>
+        <div style="color:#fde68a;">
+          • 실제 테이블 위 미니어처 이동 및 엄폐 배치<br>
+          • 자(인치)로 거리·1" 통제 범위·2" 목표물 실측<br>
+          • 눈높이 시야선(LOS)·경/중엄폐·시야 방해 판정<br>
+          • 아래 NPO 추천에 따라 조종 창에서 액션 클릭
+        </div>
+      </div>
+    </div>`;
+}
+
+function buildOpControlNpoInlineHtml(op) {
+  const arch = detectNpoArchetype(op);
+  const meta = getNpoArchetypeMeta(arch);
+  const inj = op.currentWounds < (op.maxWounds / 2) && !(op.triggers && op.triggers.ignoreInj);
+  const quickRes = evaluateNpoBehavior(arch, {
+    inEngagement: false,
+    hasValidTarget: true,
+    canReachCharge: arch === 'brawler' || arch === 'red_terror_hunt',
+    nearObjective: false,
+    hasCoverAhead: true,
+    isInjured: inj
+  }, op);
+  return `
+    <div class="npo-reason-box space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <span style="font-weight:900;font-size:12px;color:#e9d5ff;">${meta.icon} NPO AI: ${esc(meta.name)}</span>
+        <button type="button" class="btn btn-xs btn-orange shrink-0" style="min-height:26px;" onclick="openNpoGuideModal('${op.id}')">🧠 상황별 이유·자동/수동</button>
+      </div>
+      <div style="font-size:11px;color:#fff;"><b>추천:</b> ${esc(quickRes.priorityStep)}</div>
+      <div style="font-size:10.5px;color:#cbd5e1;">
+        <span style="color:var(--cyan);font-weight:800;">🤖 자동:</span> 방어·근접AI·피해계산 ·
+        <span style="color:var(--orange);font-weight:800;">✋ 수동:</span> 테이블 이동·거리·LOS 확인
+      </div>
+    </div>`;
+}
+
+function openNpoGuideModal(opId = '') {
+  const enOps = (state.teams && state.teams.enemy && state.teams.enemy.operatives) || [];
+  let op = opId ? getOp(opId, 'enemy') : null;
+  if (!op) {
+    op = enOps.find(o => o.currentWounds > 0 && o.ready) || enOps.find(o => o.currentWounds > 0) || null;
+  }
+  npoGuideState.opId = op ? op.id : '';
+  npoGuideState.archetype = op ? detectNpoArchetype(op) : (state.appMode === 'devlan' ? 'red_terror_hunt' : 'marksman');
+  npoGuideState.sit.isInjured = !!(op && op.currentWounds < (op.maxWounds / 2) && !(op.triggers && op.triggers.ignoreInj));
+  document.getElementById('modal-npo-guide').classList.remove('hidden');
+  renderNpoGuideModal();
+}
+
+function closeNpoGuideModal() {
+  document.getElementById('modal-npo-guide').classList.add('hidden');
+}
+
+function selectNpoGuideOp(opId) {
+  npoGuideState.opId = opId;
+  const op = getOp(opId, 'enemy');
+  if (op) {
+    npoGuideState.archetype = detectNpoArchetype(op);
+    npoGuideState.sit.isInjured = op.currentWounds < (op.maxWounds / 2) && !(op.triggers && op.triggers.ignoreInj);
+  }
+  renderNpoGuideModal();
+}
+
+function setNpoGuideArchetype(arch) {
+  npoGuideState.archetype = arch;
+  renderNpoGuideModal();
+}
+
+function toggleNpoGuideSit(key) {
+  npoGuideState.sit[key] = !npoGuideState.sit[key];
+  renderNpoGuideModal();
+}
+
+function renderNpoGuideModal() {
+  const body = document.getElementById('ng-body');
+  if (!body) return;
+  const enOps = (state.teams && state.teams.enemy && state.teams.enemy.operatives) || [];
+  const aliveEn = enOps.filter(o => o.currentWounds > 0);
+  const op = npoGuideState.opId ? getOp(npoGuideState.opId, 'enemy') : null;
+  const arch = npoGuideState.archetype;
+  const meta = getNpoArchetypeMeta(arch);
+  const res = evaluateNpoBehavior(arch, npoGuideState.sit, op);
+
+  body.innerHTML = `
+    ${buildNpoAutoManualHtml(state.appMode === 'devlan')}
+
+    <div class="card space-y-2" style="padding:10px;">
+      <div class="mono" style="font-size:10px;color:var(--cyan);font-weight:800;">1. 대상 NPO 및 성향(Archetype) 선택</div>
+      ${aliveEn.length ? `
+        <select onchange="selectNpoGuideOp(this.value)" style="min-height:36px;font-size:12px;">
+          <option value="">-- 직접 성향 선택 (특정 모델 미지정) --</option>
+          ${aliveEn.map(o => `<option value="${o.id}" ${o.id===npoGuideState.opId?'selected':''}>${esc(o.name)} (${o.currentWounds}/${o.maxWounds}W · ${o.aiType || o.role || 'NPO'})</option>`).join('')}
+        </select>` : ''}
+      <div class="grid-2">
+        ${['marksman','brawler','red_terror_hunt','red_terror_lurk'].map(k => {
+          const m = getNpoArchetypeMeta(k);
+          return `<button type="button" class="btn btn-xs ${arch===k?'btn-orange':''}" style="min-height:34px;" onclick="setNpoGuideArchetype('${k}')">${m.icon} ${m.name}</button>`;
+        }).join('')}
+      </div>
+      <div style="font-size:11px;color:var(--muted);">${esc(meta.rule)}</div>
+    </div>
+
+    <div class="card space-y-2" style="padding:10px;">
+      <div class="mono" style="font-size:10px;color:var(--orange);font-weight:800;">2. 현재 테이블 상황 체크 (터치 시 추천·이유 즉시 갱신)</div>
+      <div class="tactical-chips">
+        <button type="button" class="t-chip ${npoGuideState.sit.inEngagement?'active-orange':''}" onclick="toggleNpoGuideSit('inEngagement')">⚔️ 1" 근접 교전 중</button>
+        <button type="button" class="t-chip ${npoGuideState.sit.hasValidTarget?'active-cyan':''}" onclick="toggleNpoGuideSit('hasValidTarget')">🎯 유효 사격 타겟 있음</button>
+        <button type="button" class="t-chip ${npoGuideState.sit.canReachCharge?'active-orange':''}" onclick="toggleNpoGuideSit('canReachCharge')">⚡ 돌격 사거리(M+2") 내 적</button>
+        <button type="button" class="t-chip ${npoGuideState.sit.hasCoverAhead?'active-cyan':''}" onclick="toggleNpoGuideSit('hasCoverAhead')">🛡️ 주변 엄폐 지형 있음</button>
+        <button type="button" class="t-chip ${npoGuideState.sit.nearObjective?'active-purple':''}" onclick="toggleNpoGuideSit('nearObjective')">📍 목표물 근처</button>
+        <button type="button" class="t-chip ${npoGuideState.sit.isInjured?'active-orange':''}" onclick="toggleNpoGuideSit('isInjured')">⚠️ 부상 (M -2" · 명중+1)</button>
+      </div>
+    </div>
+
+    <div class="npo-reason-box space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <span style="font-weight:900;font-size:13px;color:#fff;">🧠 추천 행동 &amp; 결정 이유 해설</span>
+        <span class="badge badge-purple">${esc(res.priorityStep)}</span>
+      </div>
+      <div style="font-size:11.5px;color:#fde68a;"><b>권장 오더:</b> ${esc(res.order)}</div>
+      <div class="op-section-box space-y-1" style="font-size:11.5px;color:#fff;">
+        ${res.plan.map(p => `<div>• <b>${esc(p)}</b></div>`).join('')}
+      </div>
+      <div style="font-size:11.5px;color:#e9d5ff;line-height:1.55;">
+        <b>왜 이 행동을 선택했나요?</b><br>${esc(res.why)}
+      </div>
+    </div>
+  `;
+}
 
 // 14. 초기화 (window.onload)
 // ============================================================================

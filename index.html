@@ -1862,6 +1862,84 @@
     padding: 5px 4px;
     text-align: center;
   }
+
+  /* v6.3 튜토리얼 준비 5단계 · 이동 동적 계산 · 4 TP 완주 모드 · NPO 자동/수동 & 행동 이유 해설 */
+  .npo-split-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  @media (max-width: 440px) {
+    .npo-split-grid { grid-template-columns: 1fr; }
+  }
+  .npo-auto-box {
+    background: rgba(6, 182, 212, 0.09);
+    border: 1px solid rgba(6, 182, 212, 0.5);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 11px;
+    line-height: 1.5;
+  }
+  .npo-manual-box {
+    background: rgba(245, 158, 11, 0.09);
+    border: 1px solid rgba(245, 158, 11, 0.5);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 11px;
+    line-height: 1.5;
+  }
+  .npo-reason-box {
+    background: rgba(168, 85, 247, 0.12);
+    border: 1.5px solid rgba(168, 85, 247, 0.55);
+    border-radius: 11px;
+    padding: 9px 11px;
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: #f3e8ff;
+  }
+  .tut-chap-tabs-4 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+  }
+  @media (max-width: 420px) {
+    .tut-chap-tabs-4 { grid-template-columns: repeat(2, 1fr); }
+  }
+  .move-calc-box {
+    background: rgba(6, 182, 212, 0.08);
+    border: 1px solid rgba(6, 182, 212, 0.5);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 11px;
+    line-height: 1.45;
+  }
+  .move-calc-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 5px;
+  }
+  .prep-step-card {
+    background: var(--deep);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 10px;
+    transition: border-color 0.15s ease;
+  }
+  .prep-step-card.done {
+    border-color: rgba(16, 185, 129, 0.55);
+    background: rgba(16, 185, 129, 0.08);
+  }
+  .prep-step-card.active {
+    border-color: var(--orange);
+    background: rgba(245, 158, 11, 0.09);
+  }
+  .full4-hud {
+    background: linear-gradient(155deg, rgba(16, 185, 129, 0.14) 0%, rgba(14, 18, 27, 0.96) 100%);
+    border: 1.5px solid rgba(16, 185, 129, 0.55);
+    border-radius: 13px;
+    padding: 10px 12px;
+  }
 </style>
 </head>
 <body>
@@ -2157,9 +2235,10 @@
         <button class="btn btn-xs btn-ghost-cyan shrink-0" onclick="exitTutorialMode()">← 운드표로</button>
       </div>
 
-      <div class="seg-control">
-        <button id="tut-tab-course" class="seg-btn active-cyan" onclick="switchTutorialMode('course')">📘 3챕터 · 10단계 정밀 코스</button>
-        <button id="tut-tab-sandbox" class="seg-btn" onclick="switchTutorialMode('sandbox')">🧪 자유 사거리·시야선 실험실</button>
+      <div class="ctrl-tabs">
+        <button id="tut-tab-course" class="ctrl-tab active" onclick="switchTutorialMode('course')">📘 준비·정밀코스</button>
+        <button id="tut-tab-full4tp" class="ctrl-tab" onclick="switchTutorialMode('full4tp')">🏆 4 TP 완주</button>
+        <button id="tut-tab-sandbox" class="ctrl-tab" onclick="switchTutorialMode('sandbox')">🧪 이동·시야 실험</button>
       </div>
     </div>
   </header>
@@ -2601,7 +2680,7 @@
       <span style="font-size:20px;">🎓</span>
       <div class="flex-1">
         <div style="font-weight:900;font-size:13px;color:#6ee7b7;">킬팀 입문 튜토리얼 (라이트 룰)</div>
-        <div style="font-size:11px;color:var(--muted);">10단계 정밀 체험 · 사거리/시야선 실험실</div>
+        <div style="font-size:11px;color:var(--muted);">준비 5단계 · 이동 동적 계산 · 4 TP 완주 모드</div>
       </div>
       <span style="color:var(--muted);">→</span>
     </button>
@@ -2618,6 +2697,9 @@
       </button>
       <button class="btn btn-sm btn-ghost-emerald w-full" style="justify-content:space-between;" onclick="closeLeftDrawer();openTokenHub('mission');">
         <span>🎯 미션(2024/2026)·점수판·장비</span><span class="mono" style="font-size:10px;">OPS</span>
+      </button>
+      <button class="btn btn-sm btn-ghost-red w-full" style="justify-content:space-between;" onclick="closeLeftDrawer();openNpoGuideModal();">
+        <span>🤖 NPO 자동/수동 · 행동 이유 가이드</span><span class="mono" style="font-size:10px;">NPO AI</span>
       </button>
       <button class="btn btn-sm w-full" style="justify-content:space-between;" onclick="closeLeftDrawer();openDiceTray('free');">
         <span>🎲 만능 주사위 트레이</span><span class="mono" style="font-size:10px;">DICE</span>
@@ -2805,9 +2887,29 @@
   </div>
 </div>
 
-<script src="./data.js?v=6.2"></script>
-<script src="./app.js?v=6.2"></script>
-<script src="./devlan.js?v=6.2"></script>
-<script src="./tutorial.js?v=6.2"></script>
+
+<!-- ========================================================================= -->
+<!-- 모달: NPO 자동/수동 구분 · 전술 행동 추천 & 행동 이유 해설               -->
+<!-- ========================================================================= -->
+<div id="modal-npo-guide" class="modal-backdrop hidden" style="z-index:81;" onclick="if(event.target===this)closeNpoGuideModal()">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <div class="flex-1" style="min-width:0;">
+        <div class="mono" style="font-size:10px;color:#fca5a5;font-weight:800;">JOINT OPS // NPO BEHAVIOR &amp; AUTO/MANUAL GUIDE</div>
+        <div id="ng-title" style="font-weight:900;font-size:15px;color:#fff;" class="truncate">🤖 NPO 행동 결정 &amp; 자동/수동 가이드</div>
+      </div>
+      <button class="btn btn-xs" onclick="closeNpoGuideModal()">✕</button>
+    </div>
+    <div id="ng-body" class="modal-body space-y-3"></div>
+    <div class="modal-foot">
+      <button class="btn btn-cyan w-full btn-sm" onclick="closeNpoGuideModal()">확인 · 닫기</button>
+    </div>
+  </div>
+</div>
+
+<script src="./data.js?v=6.3"></script>
+<script src="./app.js?v=6.3"></script>
+<script src="./devlan.js?v=6.3"></script>
+<script src="./tutorial.js?v=6.3"></script>
 </body>
 </html>

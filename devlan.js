@@ -1,5 +1,5 @@
 /* ============================================================================
-   KILL TEAM 3RD (KT24) v5.8 - 테러 온 데블란 PvE 전용 모듈 (devlan.js)
+   KILL TEAM 3RD (KT24) v6.3 - 테러 온 데블란 PvE 전용 모듈 (devlan.js)
    미션 01~09 허브 / SVG 전술 맵 / 초기 배치 주사위 / 1~13 덱 / 레드 테러 전용 팝업
    * 선행 로드 필수: data.js, app.js *
    ============================================================================ */
@@ -1346,6 +1346,30 @@ function renderDevlanDeckModal() {
       </div>
     </div>` : '';
 
+  const targetType = dv.activeTargetType;
+  const rtOp = state.teams.enemy.operatives.find(o => o.isRedTerror && o.currentWounds > 0);
+  const devlanWhyTxt = targetType === 'red_terror'
+    ? (rtOp && rtOp.rtMode === 'lurk'
+        ? '레드 테러 현재 LURK(잠복) 모드 → 선공 교전 금지, 시야 이탈 후 지하 잠복 & 재생 토큰 확보 최우선'
+        : '레드 테러 HUNT(사냥) 모드 → 최단 돌격 후 근접(Swallow Whole 치명 즉사) 우선 · 3" 내 집게 꼬리(Seek)')
+    : (targetType === 'termagant_or_ripper'
+        ? '터마건트(사격형: 사선+엄폐 사격 우선) 또는 리퍼 스웜(돌격형: 1" 돌격·Hidden Horrors 은신 활용) 선택 활성화'
+        : (targetType === 'termagant'
+            ? '터마건트(사격형 Marksman) → 유효 타겟 사격(Fleshborer) 최우선, 사격 후 엄폐 지형으로 이동'
+            : '카드 1장을 뽑으면 앱이 활성화 대상과 증원 수량을 자동 결정하고, 테이블 이동·거리 측정은 플레이어가 수동 진행합니다.'));
+  const devlanNpoExplainHtml = `
+    <div class="npo-reason-box space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <span style="font-weight:900;font-size:12px;color:#fff;">🧠 데블란 NPO 행동 이유 · 자동/수동 구분</span>
+        <button class="btn btn-xs btn-orange shrink-0" style="min-height:26px;" onclick="closeDevlanDeckModal();openNpoGuideModal();">상황별 가이드 →</button>
+      </div>
+      <div style="font-size:11px;color:#fde68a;"><b>행동 이유:</b> ${esc(devlanWhyTxt)}</div>
+      <div style="font-size:10.5px;color:#cbd5e1;line-height:1.45;">
+        <span style="color:var(--cyan);font-weight:800;">🤖 앱 자동:</span> 1~13 덱 드로우 · 증원 주사위 · 방어/근접 AI 판정 · 활성화 대상 강조<br>
+        <span style="color:var(--orange);font-weight:800;">✋ 테이블 수동:</span> 실제 미니어처 배치/이동 · 거리·LOS·엄폐 판정
+      </div>
+    </div>`;
+
   document.getElementById('dvd-body').innerHTML = `
     ${lockBanner}
     <div class="devlan-card-face space-y-2">
@@ -1371,6 +1395,8 @@ function renderDevlanDeckModal() {
         <button class="btn" onclick="reshuffleDevlanDeck(false)">🔄 덱 다시 셔플</button>
       </div>
     </div>
+
+    ${devlanNpoExplainHtml}
 
     ${specialHtml}
 
