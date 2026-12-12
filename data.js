@@ -262,7 +262,101 @@ const W = {
   dtRipperClaws: { name:'리퍼 발톱과 이빨', type:'melee', profiles:[{ name:'리퍼 발톱과 이빨', atk:5, hit:'4+', dmg:'1/2', wr:'-' }] },
   dtPincerTail: { name:'집게 꼬리 (Pincer tail)', type:'ranged', profiles:[{ name:'집게 꼬리', atk:4, hit:'3+', dmg:'4/5', wr:'Range 3", Seek' }] },
   dtScythingMaw: { name:'사이드 탈론 & 아귀 (Hunt)', type:'melee', profiles:[{ name:'사이드 탈론 & 아귀', atk:6, hit:'3+', dmg:'4/6', wr:'Swallow Whole* (치명타 시 D6 > 남은W 즉사&회복)' }] },
-  dtScythingLurk: { name:'사이드 탈론 (Lurk)', type:'melee', profiles:[{ name:'사이드 탈론 (잠복)', atk:6, hit:'4+', dmg:'4/6', wr:'-' }] }
+  dtScythingLurk: { name:'사이드 탈론 (Lurk)', type:'melee', profiles:[{ name:'사이드 탈론 (잠복)', atk:6, hit:'4+', dmg:'4/6', wr:'-' }] },
+  // --- 리저너리 (Legionaries) ---
+  legPlasmaPistol: { name:'플라즈마 피스톨', type:'ranged', profiles:[
+    { name:'플라즈마 피스톨 (표준)', atk:4, hit:'3+', dmg:'3/5', wr:'Range 8", Piercing 1' },
+    { name:'플라즈마 피스톨 (과충전)', atk:4, hit:'3+', dmg:'4/5', wr:'Range 8", Hot, Lethal 5+, Piercing 1' }
+  ]},
+  legTaintedBoltPistol: { name:'오염된 볼트 피스톨', type:'ranged', profiles:[{ name:'오염된 볼트 피스톨', atk:4, hit:'3+', dmg:'3/5', wr:'Range 8", Rending' }] },
+  legBoltPistol: { name:'볼트 피스톨', type:'ranged', profiles:[{ name:'볼트 피스톨', atk:4, hit:'3+', dmg:'3/4', wr:'Range 8"' }] },
+  legBoltgun: { name:'볼트건', type:'ranged', profiles:[{ name:'볼트건', atk:4, hit:'3+', dmg:'3/4', wr:'-' }] },
+  legPowerFist: { name:'파워 피스트', type:'melee', profiles:[{ name:'파워 피스트', atk:5, hit:'4+', dmg:'5/7', wr:'Brutal' }] },
+  legPowerMaul: { name:'파워 몰', type:'melee', profiles:[{ name:'파워 몰', atk:5, hit:'3+', dmg:'4/6', wr:'Shock' }] },
+  legPowerWeapon: { name:'파워 웨폰', type:'melee', profiles:[{ name:'파워 웨폰', atk:5, hit:'3+', dmg:'4/6', wr:'Lethal 5+' }] },
+  legTaintedChainsword: { name:'오염된 체인소드', type:'melee', profiles:[{ name:'오염된 체인소드', atk:5, hit:'3+', dmg:'4/5', wr:'Rending' }] },
+  legDaemonBlade: { name:'데몬 블레이드', type:'melee', profiles:[{ name:'데몬 블레이드', atk:5, hit:'3+', dmg:'4/7', wr:'Lethal 5+' }] },
+  legDaemonicClaw: { name:'데모닉 클로', type:'melee', profiles:[{ name:'데모닉 클로', atk:5, hit:'3+', dmg:'4/5', wr:'Rending' }] },
+  legFireblast: { name:'파이어블래스트', type:'ranged', profiles:[{ name:'파이어블래스트', atk:4, hit:'3+', dmg:'3/4', wr:'PSYCHIC, Blast 2", 1" Devastating 1, Saturate' }] },
+  legLifeSiphon: { name:'라이프 사이펀', type:'ranged', profiles:[{ name:'라이프 사이펀', atk:5, hit:'3+', dmg:'3/3', wr:'PSYCHIC, Saturate, Siphon Life*' }] },
+  legFellDagger: { name:'펠 대거', type:'melee', profiles:[{ name:'펠 대거', atk:5, hit:'3+', dmg:'3/4', wr:'PSYCHIC, Rending, Siphon Life*' }] },
+  legChainaxe: { name:'양손 체인액스', type:'melee', profiles:[{ name:'양손 체인액스', atk:5, hit:'4+', dmg:'5/7', wr:'Brutal' }] },
+  legFlamer: { name:'플레이머', type:'ranged', profiles:[{ name:'플레이머', atk:4, hit:'2+', dmg:'3/3', wr:'Range 8", Saturate, Torrent 2"' }] },
+  legMelta: { name:'멜타건', type:'ranged', profiles:[{ name:'멜타건', atk:4, hit:'3+', dmg:'6/3', wr:'Range 6", Devastating 4, Piercing 2' }] },
+  legPlasmaGun: { name:'플라즈마 건', type:'ranged', profiles:[
+    { name:'플라즈마 건 (표준)', atk:4, hit:'3+', dmg:'4/6', wr:'Piercing 1' },
+    { name:'플라즈마 건 (과충전)', atk:4, hit:'3+', dmg:'5/6', wr:'Hot, Lethal 5+, Piercing 1' }
+  ]},
+  legHeavyBolter: { name:'헤비 볼터', type:'ranged', profiles:[
+    { name:'헤비 볼터 (집중)', atk:5, hit:'3+', dmg:'4/5', wr:'Heavy (Reposition only), Piercing Crits 1' },
+    { name:'헤비 볼터 (소사)', atk:4, hit:'3+', dmg:'4/5', wr:'Heavy (Reposition only), Piercing Crits 1, Torrent 1"' }
+  ]},
+  legMissile: { name:'미사일 런처', type:'ranged', profiles:[
+    { name:'미사일 런처 (프래그)', atk:4, hit:'3+', dmg:'3/5', wr:'Blast 2", Heavy (Reposition only)' },
+    { name:'미사일 런처 (크랙)', atk:4, hit:'3+', dmg:'5/7', wr:'Heavy (Reposition only), Piercing 1' }
+  ]},
+  legChaincannon: { name:'리퍼 체인캐논', type:'ranged', profiles:[
+    { name:'리퍼 체인캐논 (집중)', atk:5, hit:'3+', dmg:'3/4', wr:'Ceaseless, Heavy (Reposition only), Punishing' },
+    { name:'리퍼 체인캐논 (소사)', atk:4, hit:'3+', dmg:'3/4', wr:'Ceaseless, Heavy (Reposition only), Punishing, Torrent 2"' }
+  ]},
+  legChainsword: { name:'체인소드', type:'melee', profiles:[{ name:'체인소드', atk:5, hit:'3+', dmg:'4/5', wr:'-' }] },
+  legFists: { name:'피스트', type:'melee', profiles:[{ name:'피스트', atk:4, hit:'3+', dmg:'3/4', wr:'-' }] },
+  legFlensingBlades: { name:'플렌싱 블레이드', type:'melee', profiles:[{ name:'플렌싱 블레이드', atk:5, hit:'3+', dmg:'3/5', wr:'Lethal 5+' }] },
+
+  // --- 플레이그 마린 (Plague Marines) ---
+  pmPlagueSword: { name:'플레이그 소드', type:'melee', profiles:[{ name:'플레이그 소드', atk:5, hit:'3+', dmg:'4/5', wr:'Severe, Poison, Toxic*' }] },
+  pmBlightGrenade: { name:'블라이트 수류탄 (척탄병)', type:'ranged', profiles:[{ name:'블라이트 수류탄', atk:4, hit:'3+', dmg:'2/4', wr:'Range 6", Blast 2", Saturate, Severe, Poison, Toxic*' }] },
+  pmKrakGrenade: { name:'크랙 수류탄 (척탄병)', type:'ranged', profiles:[{ name:'크랙 수류탄', atk:4, hit:'3+', dmg:'4/5', wr:'Range 6", Piercing 1, Saturate' }] },
+  pmFlail: { name:'부패의 도리깨', type:'melee', profiles:[{ name:'부패의 도리깨', atk:5, hit:'3+', dmg:'4/5', wr:'Brutal, Severe, Shock, Poison' }] },
+  pmSpewer: { name:'플레이그 스퓨어', type:'ranged', profiles:[{ name:'플레이그 스퓨어', atk:5, hit:'2+', dmg:'3/3', wr:'Range 7", Saturate, Severe, Torrent 2", Poison' }] },
+  pmKnifeIcon: { name:'플레이그 나이프', type:'melee', profiles:[{ name:'플레이그 나이프', atk:5, hit:'3+', dmg:'3/4', wr:'Severe, Poison' }] },
+  pmKnifeWar: { name:'플레이그 나이프', type:'melee', profiles:[{ name:'플레이그 나이프', atk:4, hit:'3+', dmg:'3/4', wr:'Severe, Poison' }] },
+  pmBoltgunToxic: { name:'볼트건 (독성)', type:'ranged', profiles:[{ name:'볼트건', atk:4, hit:'3+', dmg:'3/4', wr:'Toxic*' }] },
+  pmEntropy: { name:'엔트로피', type:'ranged', profiles:[{ name:'엔트로피', atk:4, hit:'3+', dmg:'3/7', wr:'PSYCHIC, Range 7", Saturate, Severe, Poison' }] },
+  pmPlagueWind: { name:'역병의 바람', type:'ranged', profiles:[{ name:'역병의 바람', atk:6, hit:'3+', dmg:'2/3', wr:'PSYCHIC, Saturate, Severe, Torrent 1", Poison' }] },
+  pmCorruptedStaff: { name:'부패한 지팡이', type:'melee', profiles:[{ name:'부패한 지팡이', atk:4, hit:'3+', dmg:'3/4', wr:'PSYCHIC, Severe, Shock, Stun, Poison' }] },
+
+  // --- 리전 오브 더 댐드 (Legion of the Damned) ---
+  lotdBlazingBlade: { name:'블레이징 블레이드', type:'melee', profiles:[{ name:'블레이징 블레이드', atk:5, hit:'3+', dmg:'4/6', wr:'Lethal 5+' }] },
+  lotdSpectralWeapons: { name:'스펙트럴 웨폰', type:'melee', profiles:[{ name:'스펙트럴 웨폰', atk:4, hit:'3+', dmg:'3/4', wr:'Brutal' }] },
+  lotdHeavyFlamer: { name:'헤비 플레이머', type:'ranged', profiles:[
+    { name:'헤비 플레이머 (표준)', atk:5, hit:'2+', dmg:'3/3', wr:'Range 8", Heavy (Reposition only), Saturate, Torrent 2"' },
+    { name:'헤비 플레이머 (집중 분사)', atk:4, hit:'2+', dmg:'3/3', wr:'Range 4", Heavy (Reposition only), Saturate, Seek Light, Torrent 0"' }
+  ]},
+
+  // --- 이그잭션 스쿼드 (Exaction Squad) ---
+  exShotgunProctor: { name:'컴뱃 샷건 (프록터)', type:'ranged', profiles:[
+    { name:'컴뱃 샷건 (근거리)', atk:4, hit:'2+', dmg:'4/4', wr:'Range 6"' },
+    { name:'컴뱃 샷건 (장거리)', atk:4, hit:'4+', dmg:'2/2', wr:'-' }
+  ]},
+  exShotgun: { name:'컴뱃 샷건', type:'ranged', profiles:[
+    { name:'컴뱃 샷건 (근거리)', atk:4, hit:'3+', dmg:'4/4', wr:'Range 6"' },
+    { name:'컴뱃 샷건 (장거리)', atk:4, hit:'5+', dmg:'2/2', wr:'-' }
+  ]},
+  exShotpistolProctor: { name:'샷피스톨 (프록터)', type:'ranged', profiles:[{ name:'샷피스톨', atk:4, hit:'3+', dmg:'3/3', wr:'Range 8"' }] },
+  exShotpistol: { name:'샷피스톨', type:'ranged', profiles:[{ name:'샷피스톨', atk:4, hit:'4+', dmg:'3/3', wr:'Range 8"' }] },
+  exDomMaulShield: { name:'도미네이터 몰 & 방패', type:'melee', profiles:[{ name:'도미네이터 몰 & 어썰트 실드', atk:4, hit:'3+', dmg:'4/4', wr:'Lethal 5+, Shock, Shield*, Repress*' }] },
+  exShockMaulShield: { name:'쇼크 몰 & 방패', type:'melee', profiles:[{ name:'쇼크 몰 & 어썰트 실드', atk:4, hit:'4+', dmg:'4/4', wr:'Shock, Shield*, Repress*' }] },
+  exBatonProctor: { name:'진압봉 (프록터)', type:'melee', profiles:[{ name:'진압봉', atk:3, hit:'3+', dmg:'2/3', wr:'-' }] },
+  exBaton: { name:'진압봉', type:'melee', profiles:[{ name:'진압봉', atk:3, hit:'4+', dmg:'2/3', wr:'-' }] },
+  exExcruciatorMaul: { name:'익스크루시에이터 몰', type:'melee', profiles:[{ name:'익스크루시에이터 몰', atk:4, hit:'3+', dmg:'5/5', wr:'Rending, Shock' }] },
+  exMastiffBite: { name:'기계 턱', type:'melee', profiles:[{ name:'기계 턱 (Mechanical bite)', atk:4, hit:'4+', dmg:'3/5', wr:'Lethal 5+' }] },
+  exGrenadeLauncher: { name:'유탄 발사기', type:'ranged', profiles:[{ name:'유탄 발사기', atk:5, hit:'4+', dmg:'4/5', wr:'Piercing 1' }] },
+  exHeavyStubber: { name:'헤비 스터버', type:'ranged', profiles:[
+    { name:'헤비 스터버 (집중)', atk:5, hit:'4+', dmg:'4/5', wr:'Heavy (Dash Only)' },
+    { name:'헤비 스터버 (소사)', atk:4, hit:'4+', dmg:'4/5', wr:'Heavy (Dash Only), Torrent 1"' }
+  ]},
+  exWebber: { name:'웨버 (Webber)', type:'ranged', profiles:[{ name:'웨버', atk:4, hit:'3+', dmg:'4/5', wr:'Range 12", Severe, Stun' }] },
+  exExecShotgun: { name:'익스큐셔너 샷건', type:'ranged', profiles:[
+    { name:'익스큐셔너 샷건 (은신 저격)', atk:4, hit:'2+', dmg:'4/0', wr:'Devastating 4, Heavy, Silent, Concealed Position' },
+    { name:'익스큐셔너 샷건 (기동)', atk:4, hit:'3+', dmg:'4/4', wr:'-' },
+    { name:'익스큐셔너 샷건 (고정)', atk:4, hit:'2+', dmg:'4/0', wr:'Devastating 4, Heavy' }
+  ]},
+  exScopedShotpistol: { name:'조준경 샷피스톨', type:'ranged', profiles:[
+    { name:'조준경 샷피스톨 (근거리)', atk:4, hit:'3+', dmg:'3/3', wr:'Range 8", Lethal 5+' },
+    { name:'조준경 샷피스톨 (장거리)', atk:4, hit:'3+', dmg:'3/3', wr:'-' }
+  ]}
+
 };
 
 // ============================================================================
@@ -355,7 +449,26 @@ const FACTION_ICONS = {
     <path d="M18 5L23 11L29 8L26 17L31 23L22 25L18 31L14 25L5 23L10 17L7 8L13 11L18 5Z" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
     <circle cx="15" cy="17" r="1.4" fill="currentColor"/><circle cx="21" cy="17" r="1.4" fill="currentColor"/>
     <path d="M14 22L16 25L18 22L20 25L22 22" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+  </svg>`,
+  legionaries: `<svg viewBox="0 0 36 36" fill="none">
+    <circle cx="18" cy="18" r="6" stroke="currentColor" stroke-width="2" fill="currentColor" fill-opacity="0.18"/>
+    <path d="M18 3V12M18 24V33M3 18H12M24 18H33M7.5 7.5L13.5 13.5M22.5 22.5L28.5 28.5M28.5 7.5L22.5 13.5M13.5 22.5L7.5 28.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+  </svg>`,
+  plague_marines: `<svg viewBox="0 0 36 36" fill="none">
+    <circle cx="18" cy="12" r="5.5" stroke="currentColor" stroke-width="2" fill="currentColor" fill-opacity="0.18"/>
+    <circle cx="11.5" cy="23" r="5.5" stroke="currentColor" stroke-width="2" fill="currentColor" fill-opacity="0.18"/>
+    <circle cx="24.5" cy="23" r="5.5" stroke="currentColor" stroke-width="2" fill="currentColor" fill-opacity="0.18"/>
+  </svg>`,
+  legion_of_the_damned: `<svg viewBox="0 0 36 36" fill="none">
+    <path d="M18 4C21 9 26 11 26 18C26 23 23 26 22 27V31H14V27C13 26 10 23 10 18C10 11 15 9 18 4Z" stroke="currentColor" stroke-width="1.9" fill="currentColor" fill-opacity="0.16" stroke-linejoin="round"/>
+    <circle cx="14.8" cy="19" r="1.8" fill="currentColor"/><circle cx="21.2" cy="19" r="1.8" fill="currentColor"/>
+    <path d="M16 27V31M20 27V31" stroke="currentColor" stroke-width="1.6"/>
+  </svg>`,
+  exaction_squad: `<svg viewBox="0 0 36 36" fill="none">
+    <path d="M8 6H28V19C28 26 18 32 18 32C18 32 8 26 8 19V6Z" stroke="currentColor" stroke-width="2" fill="currentColor" fill-opacity="0.15" stroke-linejoin="round"/>
+    <path d="M18 11V24M12 15H24M12 15L10 20H14L12 15ZM24 15L22 20H26L24 15Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
   </svg>`
+
 };
 
 function getFactionIconHtml(fid, small = false) {
@@ -912,7 +1025,158 @@ const FACTIONS = {
       { key:'npo_heavy', name:'NPO 헤비 거너', role:'중화기', w:10, apl:2, sv:'4+', m:'5"', duplicate:true, aiType:'사격형', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['🤖 사격형'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.npoHeavyStubber, W.npoBlade] },
       { key:'npo_boss', name:'NPO 보스 / 엘리트', role:'엘리트', w:14, apl:3, sv:'3+', m:'6"', duplicate:true, aiType:'돌격형', triggers:{ fnp:5, dr:0, deathCheck:true, ignoreInj:true, tags:['🤖 돌격형','FNP 5+','부상 무시'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.npoBossGun, W.npoBossMelee] }
     ]
+  },
+  legionaries: {
+    id:'legionaries', army:'chaos', name:'리저너리', eng:'Legionaries', tag:'카오스 스페이스 마린', color:'#dc2626',
+    minSize:6, maxSize:6, leaderMode:'choice',
+    ruleSummary:'카오스의 낙인(코른·너글·슬라네쉬·젠취·언디바이디드) · 아스타르테스 2회 사격/근접',
+    ruleText:'리더 2종 택1 + 스페셜리스트/워리어 5명 선택 (총 6명)',
+    recommended:['leg_chosen','leg_anointed','leg_balefire','leg_shrivetalon','leg_gunner','leg_heavy'],
+    leaders:[
+      {
+        key:'leg_champ', name:'아스파이어링 챔피언', role:'리더', w:15, apl:3, sv:'3+', m:'6"',
+        triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['아스타르테스','카오스의 낙인','신들의 시선(처치 시 APL+1)'], customAlert:'', customCond:'' },
+        slots:[
+          { id:'ranged', label:'사격 무장', selected:'plasma', options:[
+            { id:'plasma', label:'플라즈마 피스톨', weapons:[W.legPlasmaPistol] },
+            { id:'tainted', label:'오염된 볼트 피스톨', weapons:[W.legTaintedBoltPistol] }
+          ]},
+          { id:'melee', label:'근접 무장', selected:'power', options:[
+            { id:'power', label:'파워 웨폰', weapons:[W.legPowerWeapon] },
+            { id:'fist', label:'파워 피스트', weapons:[W.legPowerFist] },
+            { id:'maul', label:'파워 몰', weapons:[W.legPowerMaul] },
+            { id:'chainsword', label:'오염된 체인소드', weapons:[W.legTaintedChainsword] }
+          ]}
+        ], fixedWeapons:[]
+      },
+      {
+        key:'leg_chosen', name:'초즌', role:'리더', w:15, apl:3, sv:'3+', m:'6"',
+        triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['아스타르테스','카오스의 낙인','영혼 포식(D3+1 회복)','악마의 오라'], customAlert:'', customCond:'' },
+        slots:[
+          { id:'ranged', label:'사격 무장', selected:'plasma', options:[
+            { id:'plasma', label:'플라즈마 피스톨', weapons:[W.legPlasmaPistol] },
+            { id:'tainted', label:'오염된 볼트 피스톨', weapons:[W.legTaintedBoltPistol] }
+          ]}
+        ], fixedWeapons:[W.legDaemonBlade]
+      }
+    ],
+    pool:[
+      { key:'leg_anointed', name:'어노인티드', role:'근접', w:14, apl:3, sv:'3+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['아스타르테스','카오스의 낙인','악마 해방(피해4+ -1·Ceaseless·Lethal 5+)'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.legBoltPistol, W.legDaemonicClaw] },
+      { key:'leg_balefire', name:'베일파이어 애콜라이트', role:'사이커', w:14, apl:3, sv:'3+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['아스타르테스','카오스의 낙인','사이커','생명력 흡수'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.legBoltPistol, W.legFireblast, W.legLifeSiphon, W.legFellDagger] },
+      { key:'leg_butcher', name:'부처', role:'돌격', w:14, apl:3, sv:'3+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['아스타르테스','카오스의 낙인','파괴적 맹공(지원 무시·2" 무료 돌격)'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.legBoltPistol, W.legChainaxe] },
+      { key:'leg_gunner', name:'거너', role:'화기', w:14, apl:3, sv:'3+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['아스타르테스','카오스의 낙인'], customAlert:'', customCond:'' },
+        slots:[{ id:'special', label:'특수 화기', selected:'plasma', options:[
+          { id:'plasma', label:'플라즈마 건', weapons:[W.legPlasmaGun] },
+          { id:'melta', label:'멜타건', weapons:[W.legMelta] },
+          { id:'flamer', label:'플레이머', weapons:[W.legFlamer] }
+        ]}], fixedWeapons:[W.legBoltPistol, W.legFists]
+      },
+      { key:'leg_heavy', name:'헤비 거너', role:'중화기', w:14, apl:3, sv:'3+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['아스타르테스','카오스의 낙인'], customAlert:'', customCond:'' },
+        slots:[{ id:'heavy', label:'중화기', selected:'chaincannon', options:[
+          { id:'chaincannon', label:'리퍼 체인캐논', weapons:[W.legChaincannon] },
+          { id:'hbolter', label:'헤비 볼터', weapons:[W.legHeavyBolter] },
+          { id:'missile', label:'미사일 런처', weapons:[W.legMissile] }
+        ]}], fixedWeapons:[W.legBoltPistol, W.legFists]
+      },
+      { key:'leg_icon', name:'아이콘 베어러', role:'깃발', w:14, apl:3, sv:'3+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['아스타르테스','카오스의 낙인','아이콘 베어러(점령 APL+1)','어둠의 신의 총애(+1CP)'], customAlert:'', customCond:'' },
+        slots:[{ id:'loadout', label:'무장 조합', selected:'melee', options:[
+          { id:'melee', label:'볼트 피스톨 + 체인소드', weapons:[W.legBoltPistol, W.legChainsword] },
+          { id:'boltgun', label:'볼트건 + 피스트', weapons:[W.legBoltgun, W.legFists] }
+        ]}], fixedWeapons:[]
+      },
+      { key:'leg_shrivetalon', name:'슈라이브탈론', role:'암살', w:14, apl:3, sv:'3+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['아스타르테스','카오스의 낙인','선제 반격','공포의 절단(APL-1)'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.legBoltPistol, W.legFlensingBlades] },
+      { key:'leg_warrior', name:'워리어', role:'보병', duplicate:true, w:14, apl:3, sv:'3+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['아스타르테스','카오스의 낙인','지옥의 서약'], customAlert:'', customCond:'' },
+        slots:[{ id:'loadout', label:'무장 조합', selected:'boltgun', options:[
+          { id:'boltgun', label:'볼트건 + 피스트', weapons:[W.legBoltgun, W.legFists] },
+          { id:'melee', label:'볼트 피스톨 + 체인소드', weapons:[W.legBoltPistol, W.legChainsword] }
+        ]}], fixedWeapons:[]
+      }
+    ]
+  },
+
+  plague_marines: {
+    id:'plague_marines', army:'chaos', name:'플레이그 마린', eng:'Plague Marines', tag:'데스 가드', color:'#65a30d',
+    minSize:6, maxSize:6, leaderMode:'fixed',
+    ruleSummary:'역겨운 강인함(피해3+ 4+ -1) · 독성(Poison: 활성화 시 1피해) · 아스타르테스',
+    ruleText:'챔피언(필수) + 6종 중 5명 선택 (각 1명 제한, 총 6명)',
+    recommended:['pm_champ','pm_bombardier','pm_fighter','pm_heavy','pm_icon','pm_caster'],
+    leaders:[{
+      key:'pm_champ', name:'플레이그 마린 챔피언', role:'리더', w:15, apl:3, sv:'3+', m:'5"',
+      triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['아스타르테스','역겨운 강인함','할아버지의 축복(7" 회복)'], customAlert:'', customCond:'' },
+      slots:[], fixedWeapons:[W.legPlasmaPistol, W.pmPlagueSword]
+    }],
+    pool:[
+      { key:'pm_bombardier', name:'봄바디어', role:'척탄병', w:14, apl:3, sv:'3+', m:'5"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['아스타르테스','역겨운 강인함','척탄병(수류탄 명중+1·독성)'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.legBoltgun, W.pmBlightGrenade, W.pmKrakGrenade, W.legFists] },
+      { key:'pm_fighter', name:'파이터', role:'근접', w:14, apl:3, sv:'3+', m:'5"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['아스타르테스','역겨운 강인함','도리깨 광역(2" D3+2)'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.legBoltPistol, W.pmFlail] },
+      { key:'pm_heavy', name:'헤비 거너', role:'중화기', w:14, apl:3, sv:'3+', m:'5"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['아스타르테스','역겨운 강인함'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.legBoltPistol, W.pmSpewer, W.legFists] },
+      { key:'pm_icon', name:'아이콘 베어러', role:'깃발', w:14, apl:3, sv:'3+', m:'5"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['아스타르테스','역겨운 강인함','아이콘 베어러(점령 APL+1)','전염의 성상(0CP)'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.legBoltPistol, W.pmKnifeIcon] },
+      { key:'pm_caster', name:'멀리그넌트 플레이그캐스터', role:'사이커', w:14, apl:3, sv:'3+', m:'5"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['아스타르테스','역겨운 강인함','사이커','부패한 활력(치유)'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.pmEntropy, W.pmPlagueWind, W.pmCorruptedStaff] },
+      { key:'pm_warrior', name:'워리어', role:'보병', w:14, apl:3, sv:'3+', m:'5"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['아스타르테스','역겨운 강인함','혐오스러운 불굴(사격 방어 5+ 치명)'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.pmBoltgunToxic, W.pmKnifeWar] }
+    ]
+  },
+
+  legion_of_the_damned: {
+    id:'legion_of_the_damned', army:'imperium', name:'리전 오브 더 댐드', eng:'Legion of the Damned', tag:'망령 마린', color:'#ea580c',
+    minSize:8, maxSize:8, leaderMode:'fixed',
+    ruleSummary:'현현(TP 1~3 매 턴 2명 증원) · 파이로모티스(턴마다 APL3→2회공격→DMG+1)',
+    ruleText:'서전트(필수) + 7명 선택 (스펙트럴 중복 가능, 총 8명)',
+    recommended:['lotd_sgt','lotd_ancient','lotd_gunner','lotd_incinerator','lotd_spectral','lotd_spectral','lotd_spectral','lotd_spectral'],
+    leaders:[{
+      key:'lotd_sgt', name:'리지오네어 서전트', role:'리더', w:13, apl:3, sv:'3+', m:'6"',
+      triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['파이로모티스+1','아이언 헤일로','반격 시 오더 변경'], customAlert:'', customCond:'' },
+      slots:[{ id:'loadout', label:'무장 조합', selected:'blade', options:[
+        { id:'blade', label:'볼트 피스톨 + 블레이징 블레이드', weapons:[W.legBoltPistol, W.lotdBlazingBlade] },
+        { id:'plasma', label:'플라즈마 피스톨 + 체인소드', weapons:[W.legPlasmaPistol, W.legChainsword] }
+      ]}], fixedWeapons:[]
+    }],
+    pool:[
+      { key:'lotd_ancient', name:'리지오네어 에인션트', role:'깃발', w:12, apl:2, sv:'3+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['파이로모티스','벡실라 모르티스(6" 파이로+1)','아이콘 베어러(점령 APL+1)'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.legBoltgun, W.lotdSpectralWeapons] },
+      { key:'lotd_gunner', name:'리지오네어 거너', role:'화기', w:12, apl:2, sv:'3+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['파이로모티스'], customAlert:'', customCond:'' },
+        slots:[{ id:'special', label:'특수 화기', selected:'melta', options:[
+          { id:'melta', label:'멜타건', weapons:[W.legMelta] },
+          { id:'plasma', label:'플라즈마 건', weapons:[W.legPlasmaGun] }
+        ]}], fixedWeapons:[W.legBoltPistol, W.lotdSpectralWeapons]
+      },
+      { key:'lotd_incinerator', name:'리지오네어 인시너레이터', role:'중화기', w:12, apl:2, sv:'3+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['파이로모티스','불타는 선봉(현현 시 Heavy 무시)'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.legBoltPistol, W.lotdHeavyFlamer, W.lotdSpectralWeapons] },
+      { key:'lotd_spectral', name:'스펙트럴 리지오네어', role:'보병', duplicate:true, w:12, apl:2, sv:'3+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['파이로모티스','불꽃의 복수(현현 보너스)'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.legBoltgun, W.lotdSpectralWeapons] }
+    ]
+  },
+
+  exaction_squad: {
+    id:'exaction_squad', army:'imperium', name:'이그잭션 스쿼드', eng:'Exaction Squad', tag:'아뎁투스 아비테스', color:'#2563eb',
+    minSize:11, maxSize:11, leaderMode:'fixed',
+    ruleSummary:'무자비한 효율(근접전 중 사격 가능) · 정의의 표식(Punishing) · 진압(방패 2개 상쇄)',
+    ruleText:'프록터-이그잭턴트(필수) + 10명 선택 (거너 최대 2, 서브덕터 최대 4, 총 11명)',
+    recommended:['ex_proctor','ex_castigator','ex_chirurgant','ex_leashmaster','ex_mastiff','ex_malocator','ex_marksman','ex_revelatum','ex_vox','ex_gunner','ex_subductor'],
+    leaders:[{
+      key:'ex_proctor', name:'프록터-이그잭턴트', role:'리더', w:9, apl:2, sv:'4+', m:'6"',
+      triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['정의의 표식','눈시오-아퀼라(3" 적 점령-1)','어썰트 실드(장착 시 SV 3+)'], customAlert:'', customCond:'' },
+      slots:[{ id:'loadout', label:'무장 조합', selected:'shotgun', options:[
+        { id:'shotgun', label:'컴뱃 샷건 + 진압봉', weapons:[W.exShotgunProctor, W.exBatonProctor] },
+        { id:'shield', label:'샷피스톨 + 도미네이터 몰 & 방패 (SV 3+)', weapons:[W.exShotpistolProctor, W.exDomMaulShield] }
+      ]}], fixedWeapons:[]
+    }],
+    pool:[
+      { key:'ex_castigator', name:'캐스티게이터', role:'집행관', w:8, apl:2, sv:'4+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:true, tags:['정의의 표식','부상 무시','광신적 헌신(피해3+ 5+ -1)','체포(후퇴 차단)'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.exShotgun, W.exExcruciatorMaul] },
+      { key:'ex_chirurgant', name:'카이러건트', role:'의무병', w:8, apl:2, sv:'4+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, isMedic:true, medicUsed:false, tags:['메딕!','메디킷(2D3 회복)'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.exShotgun, W.exBaton] },
+      { key:'ex_leashmaster', name:'리시마스터', role:'조련사', w:8, apl:2, sv:'4+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['정의의 표식','조련사(마스티프 동시 활성화)','공격 패턴'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.exShotgun, W.exShotpistol, W.exBaton] },
+      { key:'ex_mastiff', name:'R-VR 사이버-마스티프', role:'군견', w:8, apl:2, sv:'4+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['야수','체포(명중-1·후퇴 차단)'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.exMastiffBite] },
+      { key:'ex_gunner', name:'거너', role:'화기', duplicate:true, maxCount:2, w:8, apl:2, sv:'4+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['정의의 표식'], customAlert:'', customCond:'' },
+        slots:[{ id:'special', label:'특수 화기 (최대 2명·중복 불가)', selected:'grenade', options:[
+          { id:'grenade', label:'유탄 발사기', weapons:[W.exGrenadeLauncher] },
+          { id:'stubber', label:'헤비 스터버', weapons:[W.exHeavyStubber] },
+          { id:'webber', label:'웨버', weapons:[W.exWebber] }
+        ]}], fixedWeapons:[W.exBaton]
+      },
+      { key:'ex_malocator', name:'맬로케이터', role:'지원', w:8, apl:2, sv:'4+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['정의의 표식','베리스캔트(Lethal 5+·Severe)','예리한 집중(AP-1)'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.exShotgun, W.exBaton] },
+      { key:'ex_marksman', name:'마크스맨', role:'저격', w:8, apl:2, sv:'4+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['정의의 표식','광학 조준(Lethal 5+·시야방해 무시)'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.exExecShotgun, W.exBaton] },
+      { key:'ex_revelatum', name:'레벨라툼', role:'정찰', w:8, apl:2, sv:'4+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['정의의 표식','선발대(TP1 무료 이동)','스팟(8" Seek Light)'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.exScopedShotpistol, W.exBaton] },
+      { key:'ex_subductor', name:'서브덕터', role:'방패병', duplicate:true, maxCount:4, w:8, apl:2, sv:'3+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['정의의 표식','완고한 진압자','진압(Repress*: 2개 방어·선제 반격)'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.exShotpistol, W.exShockMaulShield] },
+      { key:'ex_vigilant', name:'비질런트', role:'보병', duplicate:true, w:8, apl:2, sv:'4+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['정의의 표식','근접 경계(통제 범위 내 사격)'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.exShotgun, W.exBaton] },
+      { key:'ex_vox', name:'복스-시그니파이어', role:'통신', w:8, apl:2, sv:'4+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['정의의 표식','시그널(아군 APL+1)'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.exShotgun, W.exBaton] }
+    ]
   }
+
 };
 
 
@@ -1577,5 +1841,103 @@ const FACTION_COMBAT_ABILITIES = [
       }
       toast('🌲 샤프슈터 위장 망토 발동! Saturate 무시 & 엄폐 방어 +1');
     }
+  },
+  {
+    id: 'leg_nurgle_vigour', factionId: 'legionaries', phase: 'damage', mode: 'any',
+    name: '☣️ 너글의 낙인: 역겨운 활력',
+    effect: '일반 피해 3 이상을 받을 때 1D6 5+ 시 피해를 1 경감합니다. (어노인티드 악마 해방과 중복 불가)',
+    restriction: '너글 낙인 리저너리 · 일반 피해 3 이상 시',
+    maxPerTp: null,
+    match: (ctx) => ctx.dmg >= 3,
+    apply: (ctx) => {
+      const r = rollD6();
+      if (r >= 5) ctx.reduceDmg(1, `☣️ 역겨운 활력 1D6=${r} (5+ 성공)! 피해 -1`);
+      else toast(`☣️ 역겨운 활력 1D6=${r} (실패)`);
+    }
+  },
+  {
+    id: 'leg_anointed_unleash', factionId: 'legionaries', phase: 'damage', mode: 'any',
+    name: '😈 어노인티드: 악마 해방 피해 경감',
+    effect: '악마 해방(Unleash Daemon) 상태라면 4 이상의 피해를 1 경감합니다.',
+    restriction: '어노인티드 본인 · 피해 4 이상 시',
+    maxPerTp: null,
+    match: (ctx) => ctx.op && ctx.op.name.includes('어노인티드') && ctx.dmg >= 4,
+    apply: (ctx) => ctx.reduceDmg(1, '😈 악마 해방! 받는 피해 -1 경감')
+  },
+  {
+    id: 'leg_shrivetalon_first', factionId: 'legionaries', phase: 'defense', mode: 'melee',
+    name: '🔪 슈라이브탈론: 사악한 반사신경',
+    effect: '근접 반격(방어) 시 공격자보다 먼저 첫 주사위를 해결합니다!',
+    restriction: '슈라이브탈론 본인 · 근접 피격 시 상시',
+    maxPerTp: null,
+    match: (ctx) => ctx.op && ctx.op.name.includes('슈라이브탈론'),
+    apply: () => {
+      if (combat) combat.meleeFirstTurn = 'def';
+      toast('🔪 슈라이브탈론 선제 반격! 방어자가 먼저 주사위를 해결합니다.');
+    }
+  },
+  {
+    id: 'pm_disgustingly_resilient', factionId: 'plague_marines', phase: 'damage', mode: 'any',
+    name: '☣️ 역겨운 강인함 (Disgustingly Resilient)',
+    effect: '3 이상의 피해를 받을 때 1D6을 굴려 4+면 피해를 1 경감합니다.',
+    restriction: '플레이그 마린 전원 · 피해 3 이상 시 상시',
+    maxPerTp: null,
+    match: (ctx) => ctx.dmg >= 3,
+    apply: (ctx) => {
+      const r = rollD6();
+      if (r >= 4) ctx.reduceDmg(1, `☣️ 역겨운 강인함 1D6=${r} (4+ 성공)! 피해 -1`);
+      else toast(`☣️ 역겨운 강인함 1D6=${r} (실패)`);
+    }
+  },
+  {
+    id: 'pm_warrior_fortitude', factionId: 'plague_marines', phase: 'defense', mode: 'ranged',
+    name: '🛡️ 워리어: 혐오스러운 불굴',
+    effect: '사격 방어 주사위에서 5+가 치명 방어(CRIT)로 판정됩니다.',
+    restriction: '플레이그 마린 워리어 본인 · 사격 방어 시 상시',
+    maxPerTp: null,
+    match: (ctx) => ctx.op && ctx.op.name.includes('워리어'),
+    apply: () => {
+      if (combat) combat.defCritNeed = 5;
+      toast('🛡️ 혐오스러운 불굴! 방어 5+ 치명 방어 적용');
+    }
+  },
+  {
+    id: 'lotd_iron_halo', factionId: 'legion_of_the_damned', phase: 'damage', mode: 'any',
+    name: '✨ 서전트: 아이언 헤일로 (게임당 1회)',
+    effect: '일반 명중 주사위 1개의 피해를 완전히 무시합니다.',
+    restriction: '리지오네어 서전트 본인 · 게임당 1회 (일반 명중 피해)',
+    maxPerTp: 1,
+    match: (ctx) => ctx.op && ctx.op.name.includes('서전트') && (ctx.isManual || (ctx.dmgInfo && ctx.dmgInfo.normalHits > 0)),
+    apply: (ctx) => {
+      markTpUsed(ctx.team, 'lotd_iron_halo');
+      const blk = (ctx.dmgInfo && ctx.dmgInfo.normDmgVal) ? ctx.dmgInfo.normDmgVal : Math.min(ctx.dmg, 3);
+      ctx.reduceDmg(blk, `✨ 아이언 헤일로 발동! 일반 명중 피해 ${blk} DMG 무효화`);
+    }
+  },
+  {
+    id: 'ex_repress_first', factionId: 'exaction_squad', phase: 'defense', mode: 'melee',
+    name: '🛡️ 진압 (Repress*): 선제 반격',
+    effect: '어썰트 실드 장착 요원이 근접 반격(방어) 시 공격자보다 먼저 주사위를 해결합니다! (패리 시 2개 동시 상쇄)',
+    restriction: '프록터(방패)/서브덕터 · 근접 피격 시 상시',
+    maxPerTp: null,
+    match: (ctx) => ctx.op && (ctx.op.name.includes('서브덕터') || ctx.op.name.includes('프록터')),
+    apply: () => {
+      if (combat) combat.meleeFirstTurn = 'def';
+      toast('🛡️ 진압(Repress*) 발동! 방어자가 먼저 주사위를 해결합니다.');
+    }
+  },
+  {
+    id: 'ex_castigator_zeal', factionId: 'exaction_squad', phase: 'damage', mode: 'any',
+    name: '⚖️ 캐스티게이터: 광신적 헌신',
+    effect: '3 이상의 피해를 받을 때 1D6 5+ 시 피해를 1 경감합니다.',
+    restriction: '캐스티게이터 본인 · 피해 3 이상 시 상시',
+    maxPerTp: null,
+    match: (ctx) => ctx.op && ctx.op.name.includes('캐스티게이터') && ctx.dmg >= 3,
+    apply: (ctx) => {
+      const r = rollD6();
+      if (r >= 5) ctx.reduceDmg(1, `⚖️ 광신적 헌신 1D6=${r} (5+ 성공)! 피해 -1`);
+      else toast(`⚖️ 광신적 헌신 1D6=${r} (실패)`);
+    }
   }
+
 ];
