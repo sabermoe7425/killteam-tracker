@@ -4520,8 +4520,7 @@ function requestCloseCombatModal() {
   }
   openChoiceModal(
     '⚠️ 전투가 진행 중입니다',
-    '이미 공격 주사위를 굴려 AP가 소모되었습니다.
-피해를 적용하지 않고 전투 창을 닫을까요?',
+    '이미 공격 주사위를 굴려 AP가 소모되었습니다.\n피해를 적용하지 않고 전투 창을 닫을까요?',
     [
       { label: '🎲 전투 계속하기', cls: 'btn-cyan', onClick: () => {} },
       {
