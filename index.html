@@ -76,6 +76,7 @@
     margin: 0;
     padding: 0;
     min-height: 100vh;
+    min-height: 100dvh;
     overflow-x: hidden;
     background-color: var(--bg);
     background-image:
@@ -164,7 +165,7 @@
     backdrop-filter: blur(10px);
     border-bottom: 1px solid var(--border);
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
-    padding: 10px 0;
+    padding: calc(10px + env(safe-area-inset-top)) 0 10px;
   }
 
   .brand-bar {
@@ -397,6 +398,7 @@
     width: 100%;
     max-width: 480px;
     max-height: 92vh;
+    max-height: 92dvh;
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: 22px 22px 0 0;
@@ -406,7 +408,7 @@
     box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.7);
     animation: sheetUp 0.18s ease-out;
   }
-  .modal-backdrop.center .modal-sheet { border-radius: 18px; max-height: 88vh; }
+  .modal-backdrop.center .modal-sheet { border-radius: 18px; max-height: 88vh; max-height: 88dvh; }
   @keyframes sheetUp {
     from { opacity: 0; transform: translateY(20px); }
     to { opacity: 1; transform: translateY(0); }
@@ -426,9 +428,10 @@
     flex: 1;
   }
   .modal-foot {
-    padding: 12px 16px;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
     background: var(--deep);
     border-top: 1px solid var(--border);
+    flex-shrink: 0;
   }
 
   /* 주사위 디자인 */
@@ -688,12 +691,82 @@
   .bottom-bar { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
 
   /* 1) 접었을 때: 좁은 커버 스크린 (340px ~ 412px) 한 손 조작 최적화 */
+  /* 행동 중 요원 강조 · 라운드 완료 배너 · 전투 로그 · 전략 페이즈 · 태블릿 분할 */
+  .card-in-progress {
+    border-color: var(--cyan) !important;
+    box-shadow: 0 0 0 1px rgba(6, 182, 212, 0.45), 0 0 18px rgba(6, 182, 212, 0.22);
+    background: linear-gradient(180deg, rgba(6, 182, 212, 0.09) 0%, var(--card) 100%);
+  }
+  .turn-bar.turn-complete {
+    background: rgba(16, 185, 129, 0.14);
+    border-color: rgba(16, 185, 129, 0.65);
+    color: #a7f3d0;
+  }
+  .cb-dice-split {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .log-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: var(--deep);
+    border: 1px solid var(--border);
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  .strategy-step {
+    background: var(--deep);
+    border: 1px solid var(--border-light);
+    border-radius: 12px;
+    padding: 12px;
+  }
+  .strategy-step-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 999px;
+    background: var(--orange);
+    color: #090d14;
+    font-weight: 900;
+    font-size: 11px;
+    margin-right: 6px;
+    flex-shrink: 0;
+  }
+
+  /* 1) 일반 스마트폰 최적화 (679px 이하) */
+  @media (max-width: 679px) {
+    .sticky-header { padding: calc(7px + env(safe-area-inset-top)) 0 7px; }
+    .sticky-header .space-y-2 > * + * { margin-top: 6px; }
+    .btn-xs { min-height: 34px; padding: 5px 9px; font-size: 11.5px; }
+    .modal-head .btn-xs { min-width: 38px; min-height: 38px; padding: 0 10px; font-size: 13px; }
+    .modal-head { padding: 11px 14px; }
+    .modal-body { padding: 12px 14px; }
+    .hud-top-actions .btn-sm { min-height: 36px; padding: 5px 8px; font-size: 11.5px; gap: 3px; }
+    .menu-trigger-btn { min-width: 36px; min-height: 36px; font-size: 16px; }
+    .hide-mobile-sm { display: none; }
+  }
+
   @media (max-width: 412px) {
     .container { padding: 0 9px; }
     .card { padding: 11px; }
     .grid-4 { gap: 4px; }
     .grid-4 .btn-sm { padding: 6px 3px; font-size: 11px; gap: 2px; }
     .die { width: 44px; height: 44px; font-size: 18px; }
+  }
+
+  @media (max-width: 390px) {
+    .container { padding: 0 8px; }
+    .hud-top-actions .btn-sm { padding: 5px 6px; font-size: 11px; }
+    .ctrl-tab { padding: 8px 4px; font-size: 11px; }
+    .grid-3 { gap: 5px; }
+    .grid-3 .btn-xs { padding: 4px 5px; font-size: 10.5px; }
+    .die { width: 40px; height: 40px; font-size: 16px; }
   }
 
   /* 2) 폈을 때: 정사각형 대화면 (680px 이상) - 힌지 기준 좌/우 분할 & 2열 그리드 */
@@ -743,8 +816,46 @@
 
     /* 모달/시트: 대화면에서는 중앙 팝업으로 쾌적하게 표시 */
     .modal-backdrop { align-items: center; padding: 20px; }
-    .modal-sheet { max-width: 620px; border-radius: 18px; max-height: 88vh; }
+    .modal-sheet { max-width: 620px; border-radius: 18px; max-height: 88vh; max-height: 88dvh; }
     .fab-dice { right: 24px; bottom: 24px; }
+  }
+
+  /* 3) 태블릿 가로 화면 최적화 (1024px 이상) - 독립 스크롤 · 3열 편성 · 전투 주사위 좌우 분할 */
+  @media (min-width: 1024px) {
+    .container { max-width: 1400px; padding: 0 24px; }
+
+    #faction-list,
+    #r-leader-list,
+    #r-pool-list,
+    #op-list {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .dual-grid {
+      gap: 22px;
+      align-items: stretch;
+    }
+    .dual-pane {
+      max-height: calc(100vh - 148px);
+      max-height: calc(100dvh - 148px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 15px;
+    }
+
+    .modal-sheet { max-width: 760px; }
+    #modal-combat .modal-sheet { max-width: 880px; }
+    .cb-dice-split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+    .card { padding: 15px; }
+    .btn { font-size: 14px; }
+    .btn-sm { font-size: 13px; }
+    .die { width: 52px; height: 52px; font-size: 21px; }
   }
 
   /* =========================================================================
@@ -1300,7 +1411,7 @@
 <!-- ========================================================================= -->
 <!-- 1단계: 킬팀 선택창 (view-factions)                                        -->
 <!-- ========================================================================= -->
-<div id="view-factions" class="hidden flex-col" style="min-height:100vh;">
+<div id="view-factions" class="hidden flex-col" style="min-height:100vh;min-height:100dvh;">
   <header class="sticky-header">
     <div class="container space-y-2">
       <div class="flex items-center justify-between gap-2">
@@ -1347,7 +1458,7 @@
 <!-- ========================================================================= -->
 <!-- 2단계: 로스터 픽창 (view-roster)                                          -->
 <!-- ========================================================================= -->
-<div id="view-roster" class="hidden flex-col" style="min-height:100vh;">
+<div id="view-roster" class="hidden flex-col" style="min-height:100vh;min-height:100dvh;">
   <header class="sticky-header">
     <div class="container space-y-2">
       <div class="flex items-center justify-between gap-2">
@@ -1399,7 +1510,7 @@
 <!-- ========================================================================= -->
 <!-- 3단계: 택티컬 운드표 (view-tracker)                                       -->
 <!-- ========================================================================= -->
-<div id="view-tracker" class="hidden flex-col" style="min-height:100vh;">
+<div id="view-tracker" class="hidden flex-col" style="min-height:100vh;min-height:100dvh;">
   <header class="sticky-header">
     <div class="container space-y-2">
       <!-- 1행: 좌측 모드 메뉴 + TP + 선공 + 다음 라운드 + 설정 -->
@@ -1416,12 +1527,13 @@
           </div>
         </div>
 
-        <div class="flex items-center gap-1">
-          <button id="btn-fold-layout" class="btn btn-sm btn-ghost-orange unfolded-only" onclick="toggleFoldView()" title="폴드 대화면 레이아웃 전환">◫ 양팀 분할</button>
-          <button id="btn-token-hub" class="btn btn-sm btn-ghost-emerald" onclick="openTokenHub('score')" title="점수판 · 공용 장비 · 맵 마커">🎒 토큰</button>
-          <button class="btn btn-sm btn-ghost-cyan" onclick="openDiceTray('init')" title="선공 굴림">🎲 선공</button>
-          <button class="btn btn-sm btn-orange" onclick="handleNextRound()">다음 라운드 »</button>
-          <button class="btn btn-sm" style="min-width:40px;padding:0;" onclick="openMenuModal()" aria-label="매치 설정">⚙️</button>
+        <div class="flex items-center gap-1 hud-top-actions">
+          <button id="btn-global-undo" class="btn btn-sm" style="min-width:36px;padding:0 8px;" onclick="performGlobalUndo()" title="직전 행동 1단계 되돌리기" disabled>↩️</button>
+          <button id="btn-fold-layout" class="btn btn-sm btn-ghost-orange unfolded-only" onclick="toggleFoldView()" title="대화면 레이아웃 전환">◫ 양팀 분할</button>
+          <button id="btn-token-hub" class="btn btn-sm btn-ghost-emerald" onclick="openTokenHub('score')" title="점수판 · 공용 장비 · 맵 마커">🎒<span class="hide-mobile-sm"> 토큰</span></button>
+          <button class="btn btn-sm btn-ghost-cyan" onclick="openStrategyPhaseModal(false)" title="전략 페이즈 · 선공 굴림">🎲<span class="hide-mobile-sm"> 선공</span></button>
+          <button class="btn btn-sm btn-orange" onclick="handleNextRound()" title="다음 터닝 포인트">다음<span class="hide-mobile-sm"> 라운드</span> »</button>
+          <button class="btn btn-sm" style="min-width:36px;padding:0;" onclick="openMenuModal()" aria-label="매치 설정">⚙️</button>
         </div>
       </div>
 
@@ -1429,9 +1541,8 @@
       <div id="hud-devlan-bar" class="hidden"></div>
       <div id="hud-turn-bar"></div>
 
-      <!-- 단일 팀 모드 HUD (접었을 때 또는 폈을 때 2열 집중 모드) -->
-      <div id="hud-single-controls" class="space-y-2">
-        <!-- 2행: 내 킬팀 / 상대 킬팀(NPO) 전환 -->
+      <!-- 단일 팀 모드 HUD (상단 고정 최소화: 팀 전환 탭만 고정) -->
+      <div id="hud-single-controls">
         <div class="seg-control">
           <button id="tab-my" class="seg-btn" onclick="switchTeam('my')">
             <span>🛡️ 내 킬팀</span>
@@ -1442,8 +1553,15 @@
             <span id="cnt-enemy" class="badge mono">0/0</span>
           </button>
         </div>
+      </div>
+    </div>
+  </header>
 
-        <!-- 3행: CP / VP -->
+  <main class="container space-y-3" style="padding-top:10px;padding-bottom:100px;">
+    <!-- 단일 팀 보기 컨테이너 -->
+    <div id="tracker-single-wrap" class="space-y-3">
+      <!-- CP / VP + 팩션 고유 규칙 배너 (모바일 세로 공간 확보를 위해 스크롤 본문 최상단 배치) -->
+      <div class="space-y-2">
         <div class="grid-2">
           <div class="flex items-center justify-between" style="background:var(--card);border:1px solid var(--border);border-radius:11px;padding:4px;">
             <button class="btn btn-sm" style="width:40px;height:40px;padding:0;font-size:18px;" onclick="adjustRes('cp', -1)">-</button>
@@ -1462,22 +1580,19 @@
             <button class="btn btn-sm" style="width:40px;height:40px;padding:0;font-size:18px;color:var(--cyan);" onclick="adjustRes('vp', 1)">+</button>
           </div>
         </div>
-
-        <!-- 4행: 팩션 고유 규칙 배너 -->
         <div id="hud-faction-banner"></div>
       </div>
-    </div>
-  </header>
 
-  <main class="container space-y-3" style="padding-top:12px;padding-bottom:100px;">
-    <!-- 단일 팀 보기 컨테이너 -->
-    <div id="tracker-single-wrap" class="space-y-3">
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex-1">
+      <div class="flex items-center justify-between gap-2" style="flex-wrap:wrap;">
+        <div class="flex-1" style="min-width:140px;">
           <div id="hud-team-name" style="font-weight:800;font-size:13px;color:#fff;" class="truncate"></div>
-          <div style="font-size:10px;color:var(--muted);">요원 카드를 터치해 이동·AP·공격·엄폐 조종 · 배지 터치로 규칙 설명 확인</div>
+          <div style="font-size:10px;color:var(--muted);">요원 터치: 조종 창 · 배지 터치: 규칙 설명</div>
         </div>
-        <button class="btn btn-xs btn-ghost-cyan" onclick="openOpModal()">+ 모델</button>
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="btn-sort-ready" class="btn btn-xs btn-ghost-emerald" onclick="toggleSortReadyFirst()" title="대기 요원 상단 자동 정렬">⇅ 대기순</button>
+          <button class="btn btn-xs" onclick="copyBattleSummary()" title="현재 전황 텍스트 복사">📋 전황</button>
+          <button class="btn btn-xs btn-ghost-cyan" onclick="openOpModal()">+ 모델</button>
+        </div>
       </div>
 
       <div id="op-list" class="space-y-3"></div>
@@ -1513,7 +1628,7 @@
 <!-- ========================================================================= -->
 <!-- 4단계: 테러 온 데블란 전용 허브 (view-devlan)                             -->
 <!-- ========================================================================= -->
-<div id="view-devlan" class="hidden flex-col" style="min-height:100vh;">
+<div id="view-devlan" class="hidden flex-col" style="min-height:100vh;min-height:100dvh;">
   <header class="sticky-header">
     <div class="container space-y-2">
       <div class="flex items-center justify-between gap-2">
@@ -1608,9 +1723,10 @@
         <div id="cb-subtitle" class="mono" style="font-size:10px;color:var(--orange);font-weight:800;">COMBAT RESOLVER</div>
         <div id="cb-title" style="font-weight:900;font-size:15px;color:#fff;" class="truncate">전투 해결기</div>
       </div>
-      <button class="btn btn-xs" onclick="closeCombatModal()">✕</button>
+      <button class="btn btn-xs" onclick="requestCloseCombatModal()">✕</button>
     </div>
     <div id="cb-body" class="modal-body space-y-3"></div>
+    <div id="cb-foot" class="modal-foot hidden"></div>
   </div>
 </div>
 
@@ -1854,6 +1970,21 @@
       <button class="btn w-full btn-ghost-emerald" style="justify-content:space-between;" onclick="toggleTurnLock()">
         <span>🔒 교대 턴 잠금 (내 턴↔상대 턴)</span><span id="menu-turnlock-state" class="badge badge-emerald">ON</span>
       </button>
+      <button class="btn w-full" style="justify-content:space-between;" onclick="toggleAutoSwitchTeam()">
+        <span>⇄ 단일 뷰 턴 종료 시 상대 팀 자동 전환</span><span id="menu-autoswitch-state" class="badge badge-emerald">ON</span>
+      </button>
+      <button class="btn w-full" style="justify-content:space-between;" onclick="toggleSortReadyFirst()">
+        <span>⇅ 대기 요원 상단 자동 정렬</span><span id="menu-sort-state" class="badge badge-emerald">ON</span>
+      </button>
+      <button class="btn w-full btn-ghost-orange" style="justify-content:space-between;" onclick="toggleWakeLock()">
+        <span>☀️ 화면 꺼짐 방지 (테이블 플레이용)</span><span id="menu-wakelock-state" class="badge">OFF</span>
+      </button>
+      <button class="btn w-full btn-ghost-cyan" style="justify-content:space-between;" onclick="closeMenuModal();copyBattleSummary();">
+        <span>📋 현재 전황 1탭 복사 (채팅 공유용)</span><span class="mono" style="font-size:11px;">COPY</span>
+      </button>
+      <button class="btn w-full" style="justify-content:space-between;" onclick="closeMenuModal();openBattleLogModal();">
+        <span>📜 미니 전투 로그 보기</span><span id="menu-log-cnt" class="badge mono">0건</span>
+      </button>
       <button class="btn w-full btn-ghost-cyan" style="justify-content:space-between;" onclick="closeMenuModal();openPortraitModal();">
         <span>🖼️ 요원 사진 (불러오기 · 백업)</span><span id="menu-portrait-cnt" class="badge mono">0장</span>
       </button>
@@ -2011,7 +2142,7 @@
       </div>
       <div class="flex items-center gap-1 shrink-0">
         <button id="oc-edit-btn" class="btn btn-xs" title="모델 편집">✎ 편집</button>
-        <button class="btn btn-xs" onclick="closeOpControlModal()">✕</button>
+        <button class="btn btn-xs" onclick="requestCloseOpControlModal()">✕</button>
       </div>
     </div>
     <div id="oc-ap-strip" style="padding:10px 16px;background:#0a0e16;border-bottom:1px solid var(--border);"></div>
@@ -2117,7 +2248,60 @@
   </div>
 </div>
 
-<script src="./data.js?v=5.2"></script>
-<script src="./app.js?v=5.2"></script>
+
+<!-- ========================================================================= -->
+<!-- 모달: 다중 선택 확인창 (X 3지선다 · 행동 중 잠금 · 턴 종료 YES/NO)       -->
+<!-- ========================================================================= -->
+<div id="modal-choice" class="modal-backdrop center hidden" style="z-index:86;">
+  <div class="modal-sheet" style="max-width:380px;">
+    <div class="modal-body space-y-3" style="padding:18px 16px;">
+      <div id="ch-title" style="font-weight:900;font-size:16px;color:#fff;text-align:center;">선택</div>
+      <div id="ch-msg" style="font-size:12.5px;color:var(--muted);line-height:1.5;text-align:center;white-space:pre-line;"></div>
+      <div id="ch-btns" class="space-y-2 mt-2"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- 모달: 전략 페이즈 3단계 체크 (선공 · CP/갬빗 · 전략 플로이)               -->
+<!-- ========================================================================= -->
+<div id="modal-strategy" class="modal-backdrop center hidden" style="z-index:78;">
+  <div class="modal-sheet" style="max-width:460px;">
+    <div class="modal-head">
+      <div class="flex-1" style="min-width:0;">
+        <div id="st-sub" class="mono" style="font-size:10px;color:var(--orange);font-weight:800;">STRATEGY PHASE // 3-STEP CHECK</div>
+        <div id="st-title" style="font-weight:900;font-size:15px;color:#fff;">⚡ 전략 페이즈 체크</div>
+      </div>
+      <button class="btn btn-xs" onclick="closeStrategyPhaseModal()">✕</button>
+    </div>
+    <div id="st-body" class="modal-body space-y-3"></div>
+    <div id="st-foot" class="modal-foot"></div>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- 모달: 미니 전투 로그 (최근 30건 + 전황 1탭 복사)                          -->
+<!-- ========================================================================= -->
+<div id="modal-battle-log" class="modal-backdrop center hidden" style="z-index:79;" onclick="if(event.target===this)closeBattleLogModal()">
+  <div class="modal-sheet" style="max-width:440px;">
+    <div class="modal-head">
+      <div>
+        <div class="mono" style="font-size:10px;color:var(--cyan);font-weight:800;">BATTLE LOG // RECENT 30</div>
+        <div style="font-weight:900;font-size:14px;color:#fff;">📜 미니 전투 로그</div>
+      </div>
+      <button class="btn btn-xs" onclick="closeBattleLogModal()">✕</button>
+    </div>
+    <div id="bl-body" class="modal-body space-y-2"></div>
+    <div class="modal-foot">
+      <div class="grid-2">
+        <button class="btn btn-sm btn-cyan" onclick="copyBattleSummary()">📋 전황 1탭 복사</button>
+        <button class="btn btn-sm btn-ghost-red" onclick="clearBattleLog()">🗑️ 로그 비우기</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="./data.js?v=5.3"></script>
+<script src="./app.js?v=5.3"></script>
 </body>
 </html>
