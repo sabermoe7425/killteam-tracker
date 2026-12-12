@@ -1,5 +1,5 @@
 /* ============================================================================
-   KILL TEAM 3RD (KT24) v5.9 - 코어 애플리케이션 로직 모듈 (app.js)
+   KILL TEAM 3RD (KT24) v5.9.1 - 코어 애플리케이션 로직 모듈 (app.js)
    상태 관리 / 로스터 / 3탭 요원 조종 창 / 전투 해결기 / 트리거 / 토큰 허브 / 사진 / 저장 슬롯
    * 분리 모듈: devlan.js (테러 온 데블란 PvE) · tutorial.js (라이트 룰 튜토리얼) *
    ============================================================================ */
@@ -349,6 +349,7 @@ function ensureOpStatusFields(o) {
   if (typeof o.counteracted !== 'boolean') o.counteracted = false;
   if (typeof o.counteracting !== 'boolean') o.counteracting = false;
   if (typeof o.lastShotWasBolt !== 'boolean') o.lastShotWasBolt = false;
+  if (!Array.isArray(o.shotBoltLog)) o.shotBoltLog = [];
   if (!o.limitedUsed || typeof o.limitedUsed !== 'object') o.limitedUsed = {};
   if (typeof o.markerColor !== 'string') o.markerColor = '';
   if (typeof o.markerTag !== 'string') o.markerTag = '';
@@ -1932,6 +1933,7 @@ function startCounteractActivation(teamKey, opId) {
   op.actionsUsed = [];
   op.heavyShotType = '';
   op.lastShotWasBolt = false;
+  op.shotBoltLog = [];
   op.actSnapshot = {
     remAp: 0,
     actionsUsed: [],
@@ -1939,6 +1941,7 @@ function startCounteractActivation(teamKey, opId) {
     guard: !!op.statusTags.guard,
     heavyShotType: '',
     lastShotWasBolt: false,
+    shotBoltLog: [],
     order: op.order,
     wasCounteracting: true
   };
@@ -1960,6 +1963,7 @@ function captureOpActivationSnapshot(op) {
       guard: !!op.statusTags.guard,
       heavyShotType: op.heavyShotType || '',
       lastShotWasBolt: !!op.lastShotWasBolt,
+      shotBoltLog: clone(op.shotBoltLog || []),
       order: op.order,
       wasCounteracting: !!op.counteracting
     };
@@ -1979,6 +1983,7 @@ function cancelOpActivationAndClose(teamKey, opId) {
       op.actionsUsed = [];
       op.heavyShotType = '';
       op.lastShotWasBolt = false;
+      op.shotBoltLog = [];
       if (snap) {
         op.limitedUsed = clone(snap.limitedUsed || {});
         op.statusTags.guard = !!snap.guard;
@@ -1991,7 +1996,8 @@ function cancelOpActivationAndClose(teamKey, opId) {
       op.limitedUsed = clone(snap.limitedUsed || {});
       op.statusTags.guard = !!snap.guard;
       op.heavyShotType = snap.heavyShotType || '';
-      op.lastShotWasBolt = !!snap.lastShotWasBolt;
+      op.shotBoltLog = Array.isArray(snap.shotBoltLog) ? clone(snap.shotBoltLog) : [];
+      op.lastShotWasBolt = op.shotBoltLog.length ? op.shotBoltLog.some(Boolean) : !!snap.lastShotWasBolt;
       if (snap.order) op.order = snap.order;
       if (op.currentWounds > 0) op.ready = true;
     } else {
@@ -1999,6 +2005,7 @@ function cancelOpActivationAndClose(teamKey, opId) {
       op.actionsUsed = [];
       op.heavyShotType = '';
       op.lastShotWasBolt = false;
+      op.shotBoltLog = [];
       if (op.currentWounds > 0) op.ready = true;
     }
     op.actSnapshot = null;
@@ -2118,32 +2125,33 @@ function requestCloseOpControlModal() {
   const { opId, teamKey } = opControlCtx;
   const op = getOp(opId, teamKey);
   if (op && isOpInProgress(op, teamKey)) {
+    const isCt = !!op.counteracting;
     const rem = getRemAp(op);
-    const usedTxt = (op.actionsUsed || []).join(' → ') || 'AP 소모됨';
+    const usedTxt = (op.actionsUsed || []).join(' → ') || (isCt ? '반격 준비 중' : 'AP 소모됨');
     openChoiceModal(
-      `⚠️ ${op.name} 행동 중`,
+      isCt ? `⚡ ${op.name} 반격(Counteract) 중` : `⚠️ ${op.name} 행동 중`,
       `이번 턴 수행: ${usedTxt} (잔여 ${rem} AP)
 창을 닫기 전에 어떻게 처리할까요?`,
       [
         {
-          label: `✅ 활성화 완료하고 닫기`,
-          cls: 'btn-emerald',
-          onClick: () => finishOperativeActivation(teamKey, op.id)
+          label: isCt ? `⚡ 반격 완료하고 닫기` : `✅ 활성화 완료하고 닫기`,
+          cls: isCt ? 'btn-orange' : 'btn-emerald',
+          onClick: () => isCt ? finishCounteractActivation(teamKey, op.id) : finishOperativeActivation(teamKey, op.id)
         },
         {
-          label: `↩️ 이번 행동 취소 (AP 복구)하고 닫기`,
+          label: isCt ? `↩️ 반격 취소 (1 AP 회수)하고 닫기` : `↩️ 이번 행동 취소 (AP 복구)하고 닫기`,
           cls: 'btn-ghost-red',
           onClick: () => cancelOpActivationAndClose(teamKey, op.id)
         },
         {
-          label: `⏸️ 잠깐 창만 닫기 (행동 상태 유지)`,
+          label: isCt ? `⏸️ 잠깐 창만 닫기 (반격 상태 유지)` : `⏸️ 잠깐 창만 닫기 (행동 상태 유지)`,
           cls: '',
           onClick: () => {
             state.inProgressOp = { teamKey, opId: op.id };
             saveState();
             closeOpControlModal();
             renderTracker();
-            toast(`⏸️ ${op.name} 행동 중 유지 (잔여 ${rem} AP)`);
+            toast(`⏸️ ${op.name} ${isCt ? '반격' : '행동'} 중 유지 (잔여 ${rem} AP)`);
           }
         }
       ]
@@ -2189,9 +2197,12 @@ function resetOpActivationAp() {
   if (!op) return;
   pushUndo(`${op.name} AP 초기화`);
   ensureOpStatusFields(op);
+  op.counteracting = false;
   op.remAp = getMaxAp(op);
   op.actionsUsed = [];
   op.heavyShotType = '';
+  op.lastShotWasBolt = false;
+  op.shotBoltLog = [];
   op.actSnapshot = null;
   if (op.currentWounds > 0) op.ready = true;
   state.roundReadyToAdvance = false;
@@ -2234,13 +2245,23 @@ function undoLastAction() {
   if (!opControlCtx) return;
   const op = getOp(opControlCtx.opId, opControlCtx.teamKey);
   if (!op) return;
+  ensureOpStatusFields(op);
   if (Array.isArray(op.actionsUsed) && op.actionsUsed.length) {
     pushUndo(`${op.name} 직전 행동 되돌림`);
     const last = op.actionsUsed.pop();
     const refund = last.includes('후퇴') ? 2 : 1;
-    op.remAp = Math.min(getMaxAp(op), getRemAp(op) + refund);
+    const apCap = op.counteracting ? 1 : getMaxAp(op);
+    op.remAp = Math.min(apCap, getRemAp(op) + refund);
     if (last === '경계(Guard)' && op.statusTags) op.statusTags.guard = false;
-    if (!op.actionsUsed.includes('사격')) op.heavyShotType = '';
+    if (last === '사격') {
+      if (op.shotBoltLog.length > 0) op.shotBoltLog.pop();
+      op.lastShotWasBolt = op.shotBoltLog.some(Boolean);
+    }
+    if (!op.actionsUsed.includes('사격')) {
+      op.heavyShotType = '';
+      op.shotBoltLog = [];
+      op.lastShotWasBolt = false;
+    }
     saveState();
     renderTracker();
     renderOpControlModal();
@@ -2352,6 +2373,7 @@ function finishOperativeActivation(teamKey, opId) {
   op.remAp = 0;
   op.heavyShotType = '';
   op.lastShotWasBolt = false;
+  op.shotBoltLog = [];
   op.actSnapshot = null;
   if (state.inProgressOp && state.inProgressOp.opId === op.id) state.inProgressOp = null;
   addBattleLog(`✅ [${teamKey==='my'?'내 팀':'상대'}] ${op.name} 활성화 완료`);
@@ -2450,6 +2472,7 @@ function finishCounteractActivation(teamKey, opId) {
   op.remAp = 0;
   op.heavyShotType = '';
   op.lastShotWasBolt = false;
+  op.shotBoltLog = [];
   op.actSnapshot = null;
   if (state.inProgressOp && state.inProgressOp.opId === op.id) state.inProgressOp = null;
   if (op.statusTags.guard) op.statusTags.guard = false;
@@ -2899,7 +2922,10 @@ function executeNextRound(openStrategy = true) {
       o.aplMod = 0;
       o.actionsUsed = [];
       o.heavyShotType = '';
+      o.lastShotWasBolt = false;
+      o.shotBoltLog = [];
       o.actSnapshot = null;
+      o.counteracting = false;
       o.counteracted = false;
       o.statusTags.guard = false;
       if (o.currentWounds > 0) {
@@ -3628,7 +3654,10 @@ function renderCombat() {
               </div>
             `).join('')}
           </div>
-          ${!isNpoDef ? `<div class="text-center mt-1"><button class="btn btn-xs btn-ghost-orange" onclick="cpRerollDefense()">↻ 방어자 지휘 리롤 (-1 CP)</button></div>` : ''}
+          <div class="flex justify-center gap-2 mt-1" style="flex-wrap:wrap;">
+            ${(combat.defFreeReroll || 0) > 0 ? `<button class="btn btn-xs btn-ghost-emerald tut-pulse" onclick="freeRerollDefense()">💣 폭발 방호 무료 리롤 (남음 ${combat.defFreeReroll} · 0 CP)</button>` : ''}
+            ${!isNpoDef ? `<button class="btn btn-xs btn-ghost-orange" onclick="cpRerollDefense()">↻ 방어자 지휘 리롤 (-1 CP)</button>` : ''}
+          </div>
           <div class="rule-alert-cyan mt-3 text-center">
             <div style="font-size:11px;color:var(--muted);">최종 관통 데미지 (모탈 운드 ${devDamage} 포함)</div>
             <div class="mono" style="font-size:24px;font-weight:900;color:var(--red);margin:4px 0;">${combat.finalDamage} DMG</div>
@@ -3881,7 +3910,9 @@ function rollCombatAttack() {
       attacker.actionsUsed.push(combat.mode === 'ranged' ? '사격' : '근접');
       if (combat.mode === 'ranged') {
         if (wr.heavyType) attacker.heavyShotType = wr.heavyType;
-        if (isBoltWeaponName(prof.name)) attacker.lastShotWasBolt = true;
+        if (!Array.isArray(attacker.shotBoltLog)) attacker.shotBoltLog = [];
+        attacker.shotBoltLog.push(isBoltWeaponName(prof.name));
+        attacker.lastShotWasBolt = attacker.shotBoltLog.some(Boolean);
       }
       state.inProgressOp = { teamKey: combat.atkTeam, opId: attacker.id };
     }
@@ -4002,14 +4033,26 @@ function rollCombatDefense(isNpo) {
   if (isNpo) toast('🤖 NPO 자동 방어 완료');
 }
 
-function rerollDefenseDie(idx) {
+function rerollDefenseDie(idx, fromFreeBtn = false) {
   const target = getOp(combat.targetId, combat.defTeam);
   const svNeed = Math.max(2, parseHitVal(target.sv) - (combat.defSvBonus || 0));
   const critNeed = combat.defCritNeed || 6;
   const v = rollD6();
   combat.defDice[idx] = { val:v, res:classifyDie(v, svNeed, critNeed), rerolled:true };
+  if (!fromFreeBtn && (combat.defFreeReroll || 0) > 0) {
+    combat.defFreeReroll -= 1;
+    toast(`💣 폭발 방호 무료 리롤 사용! (남음 ${combat.defFreeReroll}회)`);
+  }
   calcShootingDamage();
   renderCombat();
+}
+function freeRerollDefense() {
+  if (!combat || (combat.defFreeReroll || 0) <= 0) { toast('남은 무료 방어 리롤이 없습니다.'); return; }
+  const idx = combat.defDice.findIndex(d => d.res === 'miss');
+  if (idx < 0) { toast('리롤할 방어 실패 주사위가 없습니다.'); return; }
+  combat.defFreeReroll -= 1;
+  rerollDefenseDie(idx, true);
+  toast(`💣 폭발 방호 무료 리롤 (0 CP) 적용! (남음 ${combat.defFreeReroll}회)`);
 }
 function cpRerollDefense() {
   const team = state.teams[combat.defTeam];
@@ -4079,14 +4122,17 @@ function tryReturnToOpControl(info) {
   }
   pendingReturnToControl = null;
   const op = getOp(info.opId, info.teamKey);
-  if (op && op.currentWounds > 0 && op.ready && !isTeamTurnLocked(info.teamKey)) {
+  if (op && op.currentWounds > 0 && (op.ready || op.counteracting) && !isTeamTurnLocked(info.teamKey)) {
     openOpControlModal(op.id, info.teamKey, getRemAp(op) > 0 ? 'move' : 'attack', true);
   }
 }
 
-function showHotOverheatPopup(atkTeam, atkId, profName, hitNeed, onDone) {
+function showHotOverheatPopup(atkTeam, atkId, profName, hitNeed, returnInfo) {
   const atkOp = getOp(atkId, atkTeam);
-  if (!atkOp || atkOp.currentWounds <= 0) { if (onDone) onDone(); return; }
+  if (!atkOp || atkOp.currentWounds <= 0) {
+    if (returnInfo) tryReturnToOpControl(returnInfo);
+    return;
+  }
   document.getElementById('tr-title').textContent = `🔥 Hot (과열) 자해 판정 · ${atkOp.name}`;
   document.getElementById('tr-body').innerHTML = `
     <div style="font-size:13px;line-height:1.5;">
@@ -4098,8 +4144,23 @@ function showHotOverheatPopup(atkTeam, atkId, profName, hitNeed, onDone) {
       <button class="btn" onclick="closeTriggerModal()">패스</button>
       <button class="btn btn-red" onclick="rollHotOverheat('${atkTeam}','${atkId}',${hitNeed})">🎲 Hot 1D6 굴리기</button>
     </div>`;
-  if (onDone) pendingReturnToControl = onDone;
+  pendingReturnToControl = returnInfo || null;
   document.getElementById('modal-trigger').classList.remove('hidden');
+}
+
+function applyHotSelfDamage(atkTeam, atkId, selfDmg) {
+  const retInfo = pendingReturnToControl;
+  pendingReturnToControl = null;
+  closeTriggerModal(true);
+  applyDamageWithTriggers(atkTeam, atkId, selfDmg, 0, null, () => {
+    const curAtk = getOp(atkId, atkTeam);
+    if (curAtk && curAtk.currentWounds <= 0) {
+      if (curAtk.counteracting) finishCounteractActivation(atkTeam, atkId);
+      else finishOperativeActivation(atkTeam, atkId);
+      return;
+    }
+    if (retInfo) tryReturnToOpControl(retInfo);
+  });
 }
 
 function rollHotOverheat(atkTeam, atkId, hitNeed) {
@@ -4112,7 +4173,7 @@ function rollHotOverheat(atkTeam, atkId, hitNeed) {
       ${overheated ? `💥 과열 폭발! (${d} < ${hitNeed}) 공격자 본인에게 ${selfDmg} DMG!` : `✅ 냉각 정상! (${d} ≥ ${hitNeed}) 과열 피해 없음`}
     </div>`;
   document.getElementById('hot-btn-area').innerHTML = overheated
-    ? `<button class="btn btn-red w-full" style="grid-column:span 2;" onclick="closeTriggerModal();applyDamageWithTriggers('${atkTeam}','${atkId}',${selfDmg},0,null);">💥 자해 ${selfDmg} DMG 적용</button>`
+    ? `<button class="btn btn-red w-full" style="grid-column:span 2;" onclick="applyHotSelfDamage('${atkTeam}','${atkId}',${selfDmg})">💥 자해 ${selfDmg} DMG 적용</button>`
     : `<button class="btn btn-emerald w-full" style="grid-column:span 2;" onclick="closeTriggerModal()">확인</button>`;
 }
 
