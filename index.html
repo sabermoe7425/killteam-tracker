@@ -1634,6 +1634,121 @@
     background: rgba(16, 185, 129, 0.16);
     border-color: rgba(16, 185, 129, 0.7);
   }
+
+  /* v6.1 전투 체크리스트 · 고지대 공식 판정 · 무기 특성 분류 · AP 기록 */
+  .cb-checklist {
+    background: #0d121c;
+    border: 1px solid var(--border-light);
+    border-radius: 12px;
+    padding: 9px 11px;
+  }
+  .cb-checklist.has-blocker {
+    border-color: rgba(239, 68, 68, 0.72);
+    background: rgba(239, 68, 68, 0.08);
+  }
+  .cb-check-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    margin-top: 7px;
+  }
+  @media (max-width: 440px) {
+    .cb-check-grid { grid-template-columns: 1fr; }
+  }
+  .cb-check-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 5px 8px;
+    border-radius: 8px;
+    background: rgba(11, 14, 20, 0.75);
+    border: 1px solid var(--border);
+    font-size: 11px;
+    line-height: 1.3;
+  }
+  .cb-check-item.ok { border-color: rgba(16, 185, 129, 0.4); }
+  .cb-check-item.warn { border-color: rgba(245, 158, 11, 0.55); background: rgba(245, 158, 11, 0.08); }
+  .cb-check-item.block { border-color: rgba(239, 68, 68, 0.7); background: rgba(239, 68, 68, 0.14); }
+  .wr-audit-box {
+    background: rgba(11, 14, 20, 0.85);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 10px;
+    margin-top: 8px;
+    text-align: left;
+  }
+  .wr-audit-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 3px 0;
+    border-top: 1px dashed rgba(54, 67, 89, 0.45);
+    font-size: 11px;
+  }
+  .wr-audit-row:first-of-type { border-top: none; }
+  .wr-cat-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 5px;
+    border-radius: 5px;
+    font-size: 9.5px;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+  .wr-cat-auto { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.5); }
+  .wr-cat-cond { background: rgba(245, 158, 11, 0.2); color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.5); }
+  .wr-cat-manual { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.45); }
+  .vantage-seg {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    background: #070a0f;
+    padding: 3px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+  }
+  .vantage-seg button {
+    min-height: 30px;
+    border-radius: 7px;
+    font-size: 10.5px;
+    font-weight: 800;
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid transparent;
+    padding: 2px 4px;
+  }
+  .vantage-seg button.active {
+    background: var(--cyan-bg);
+    color: #a5f3fc;
+    border-color: rgba(6, 182, 212, 0.65);
+  }
+  .ap-log-strip {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+    margin-top: 6px;
+    padding: 5px 8px;
+    border-radius: 8px;
+    background: rgba(11, 14, 20, 0.72);
+    border: 1px solid rgba(38, 48, 66, 0.85);
+    font-size: 10.5px;
+    color: #cbd5e1;
+  }
+  .ap-log-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: rgba(6, 182, 212, 0.14);
+    border: 1px solid rgba(6, 182, 212, 0.4);
+    color: #a5f3fc;
+    font-size: 10px;
+    font-weight: 700;
+  }
 </style>
 </head>
 <body>
@@ -2576,9 +2691,9 @@
   </div>
 </div>
 
-<script src="./data.js?v=6.0"></script>
-<script src="./app.js?v=6.0"></script>
-<script src="./devlan.js?v=6.0"></script>
-<script src="./tutorial.js?v=6.0"></script>
+<script src="./data.js?v=6.1"></script>
+<script src="./app.js?v=6.1"></script>
+<script src="./devlan.js?v=6.1"></script>
+<script src="./tutorial.js?v=6.1"></script>
 </body>
 </html>

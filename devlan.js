@@ -551,6 +551,7 @@ function confirmStartDevlanMission() {
     label: `데블란 타이라니드 (M${m.code})`,
     cp: 0,
     vp: 0,
+    startingCount: countKillOpEligible(npoOps),
     scores: defaultTeamScores(),
     equip: defaultTeamEquip(),
     ruleOption: '',
