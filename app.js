@@ -1,5 +1,5 @@
 /* ============================================================================
-   KILL TEAM 3RD (KT24) v6.9 - 코어 애플리케이션 로직 모듈 (app.js)
+   KILL TEAM 3RD (KT24) v6.11 - 코어 애플리케이션 로직 모듈 (app.js)
    상태 관리 / 로스터 / 3탭 요원 조종 창 / 전투 해결기 / 트리거 / 토큰 허브 / 사진 / 저장 슬롯
    * 분리 모듈: devlan.js (테러 온 데블란 PvE) · tutorial.js (라이트 룰 튜토리얼) *
    ============================================================================ */
@@ -715,7 +715,9 @@ function getPortraitCount() {
 }
 
 function refreshActiveViewForPortraits() {
-  if (state.view === 'factions') renderFactions();
+  if (currentActiveView === 'home') renderHome();
+  else if (currentActiveView === 'guide') renderGuideView();
+  else if (state.view === 'factions') renderFactions();
   else if (state.view === 'roster') renderRoster();
   else if (state.view === 'tracker') renderTracker();
   if (opControlCtx) renderOpControlModal();
@@ -978,11 +980,80 @@ function renderOpModalPhotoPreview() {
 }
 
 let isForceRefreshing = false;
-function forceRefreshApp() {
+let swRegistration = null;
+
+function updateOfflinePillUi() {
+  const pill = document.getElementById('home-offline-pill');
+  if (!pill) return;
+  if (!navigator.onLine) {
+    pill.textContent = '✈️ 오프라인 모드 실행 중 (와이파이 없이 정상 작동)';
+    pill.className = 'home-offline-pill ready';
+  } else if (swRegistration || (navigator.serviceWorker && navigator.serviceWorker.controller)) {
+    pill.textContent = '📡 오프라인 모드 사용 가능 (인터넷 연결 없이 실행 가능)';
+    pill.className = 'home-offline-pill ready';
+  } else if (window.location.protocol === 'file:') {
+    pill.textContent = '📁 로컬 파일 모드 실행 중 (데이터 기기 내부 자동 저장)';
+    pill.className = 'home-offline-pill';
+  } else {
+    pill.textContent = '📡 오프라인 캐시 준비 중... (최초 1회 접속 시 자동 저장)';
+    pill.className = 'home-offline-pill';
+  }
+}
+
+function registerOfflineServiceWorker() {
+  if (!('serviceWorker' in navigator)) { updateOfflinePillUi(); return; }
+  if (window.location.protocol !== 'https:' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+    updateOfflinePillUi();
+    return;
+  }
+  navigator.serviceWorker.register('./sw.js?v=6.11')
+    .then((reg) => {
+      swRegistration = reg;
+      updateOfflinePillUi();
+    })
+    .catch(() => { updateOfflinePillUi(); });
+  window.addEventListener('online', updateOfflinePillUi);
+  window.addEventListener('offline', updateOfflinePillUi);
+}
+
+async function forceRefreshApp() {
   isForceRefreshing = true;
   saveState();
+  toast('🔄 오프라인 캐시를 비우고 최신 버전을 불러오는 중...');
+  try {
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map(k => caches.delete(k)));
+    }
+    if ('serviceWorker' in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map(r => r.unregister()));
+    }
+  } catch (e) {}
   const base = window.location.href.split('?')[0].split('#')[0];
   window.location.replace(`${base}?u=${Date.now()}`);
+}
+
+async function handleHeroBannerSelect(ev) {
+  const file = ev.target && ev.target.files && ev.target.files[0];
+  if (ev.target) ev.target.value = '';
+  if (!file) return;
+  try {
+    const dataUrl = await compressImageFile(file, 1280, 0.86);
+    await savePortraitEntries({ banner__hero: dataUrl });
+    renderHome();
+    toast('🖼️ 메인 배너가 변경되었습니다! (오프라인 자동 저장)');
+  } catch (e) {
+    toastWarn('⚠️ 이미지를 불러오지 못했습니다.');
+  }
+}
+
+function resetHeroBanner() {
+  openConfirm('기본 배너 복원', '직접 등록한 메인 배너를 지우고 기본 그림다크 배너로 되돌릴까요?', async () => {
+    await deletePortraitKeys('banner__hero');
+    renderHome();
+    toast('↺ 기본 메인 배너로 복원되었습니다.');
+  });
 }
 
 // ============================================================================
@@ -991,9 +1062,11 @@ function forceRefreshApp() {
 function defaultState() {
   return {
     appMode: 'killteam',
-    view: 'factions',
+    view: 'home',
+    matchFlow: '',
     pickerTarget: 'my',
     armyFilter: 'all',
+    guideFilter: 'all',
     tp: 1,
     activeTeam: 'my',
     npoMode: false,
@@ -1013,6 +1086,8 @@ function defaultState() {
     snapshots: [null, null, null],
     devlan: {
       missionId: 1,
+      altTerrainMode: false,
+      prologueOpen: false,
       deck: [],
       discard: [],
       removed: [],
@@ -1191,7 +1266,9 @@ let diceTray = { tab:'free', count:4, dice:[], history:[], initMy:null, initEnem
 function normalizeState(p) {
   if (!p || !p.teams || !p.teams.my || !p.teams.enemy) return defaultState();
   if (!p.appMode) p.appMode = 'killteam';
+  if (typeof p.matchFlow !== 'string') p.matchFlow = '';
   if (!p.armyFilter) p.armyFilter = 'all';
+  if (!p.guideFilter) p.guideFilter = 'all';
   if (typeof p.turnLockEnabled !== 'boolean') p.turnLockEnabled = true;
   if (typeof p.autoSwitchTeam !== 'boolean') p.autoSwitchTeam = true;
   if (typeof p.sortReadyFirst !== 'boolean') p.sortReadyFirst = true;
@@ -1205,6 +1282,8 @@ function normalizeState(p) {
   if (typeof p.enemyActsLeft !== 'number') p.enemyActsLeft = 0;
   if (typeof p.ga2Chain !== 'boolean') p.ga2Chain = false;
   if (!p.devlan) p.devlan = defaultState().devlan;
+  if (typeof p.devlan.altTerrainMode !== 'boolean') p.devlan.altTerrainMode = false;
+  if (typeof p.devlan.prologueOpen !== 'boolean') p.devlan.prologueOpen = false;
   if (typeof p.devlan.activeTargetType === 'undefined') p.devlan.activeTargetType = null;
   if (typeof p.devlan.activeCardBuff !== 'string') p.devlan.activeCardBuff = '';
   if (!Array.isArray(p.snapshots) || p.snapshots.length !== 3) p.snapshots = [null, null, null];
@@ -1294,10 +1373,17 @@ function getOpWeapons(op) {
 // ============================================================================
 function openLeftDrawer() {
   const dp = document.getElementById('drawer-portrait-cnt');
-  if (dp) dp.textContent = getPortraitCount() > 0 ? `${getPortraitCount()}장` : 'PHOTO';
+  const pCnt = Object.keys(portraitCache).filter(k => k !== 'banner__hero').length;
+  if (dp) dp.textContent = pCnt > 0 ? `${pCnt}장` : 'PHOTO';
+  const inHome = currentActiveView === 'home';
+  const inGuide = currentActiveView === 'guide';
   const inTut = currentActiveView === 'tutorial';
-  document.getElementById('drawer-btn-kt').className = 'drawer-item' + (!inTut && state.appMode === 'killteam' ? ' active-kt' : '');
-  document.getElementById('drawer-btn-devlan').className = 'drawer-item' + (!inTut && state.appMode === 'devlan' ? ' active-devlan' : '');
+  const homeBtn = document.getElementById('drawer-btn-home');
+  if (homeBtn) homeBtn.className = 'drawer-item' + (inHome ? ' active-home' : '');
+  const guideBtn = document.getElementById('drawer-btn-guide');
+  if (guideBtn) guideBtn.className = 'drawer-item' + (inGuide ? ' active-guide' : '');
+  document.getElementById('drawer-btn-kt').className = 'drawer-item' + (!inHome && !inGuide && !inTut && state.appMode === 'killteam' ? ' active-kt' : '');
+  document.getElementById('drawer-btn-devlan').className = 'drawer-item' + (!inHome && !inGuide && !inTut && state.appMode === 'devlan' ? ' active-devlan' : '');
   const tutBtn = document.getElementById('drawer-btn-tut');
   if (tutBtn) tutBtn.className = 'drawer-item' + (inTut ? ' active-tut' : '');
   document.getElementById('left-drawer-backdrop').classList.add('open');
@@ -1311,27 +1397,245 @@ function switchAppMode(mode) {
   state.appMode = mode;
   saveState();
   closeLeftDrawer();
-  if (mode === 'devlan') { goToView('devlan'); toast('🦂 테러 온 데블란 PvE 모드로 전환'); }
-  else { goToView('factions'); toast('⚔️ 일반 킬팀 모드로 전환'); }
+  if (mode === 'devlan') {
+    state.matchFlow = 'devlan';
+    goToView('devlan');
+    toast('🦂 테러 온 데블란 PvE 모드로 전환');
+  } else {
+    const hasAny = state.teams.my.operatives.length > 0 || state.teams.enemy.operatives.length > 0;
+    if (hasAny && currentActiveView !== 'factions') {
+      goToView('tracker');
+      toast('⚔️ 일반 킬팀 운드표로 이동');
+    } else {
+      startNewMatchFlow();
+    }
+  }
 }
-let currentActiveView = 'factions';
+
+let currentActiveView = 'home';
+let rosterBriefingOpen = false;
 
 function goToView(v) {
   currentActiveView = v;
-  if (v !== 'tutorial') {
+  if (v !== 'tutorial' && v !== 'guide') {
     state.view = v;
     saveState();
   }
-  ['factions','roster','tracker','devlan','tutorial'].forEach(id => {
+  ['home','guide','factions','roster','tracker','devlan','tutorial'].forEach(id => {
     const el = document.getElementById(`view-${id}`);
     if (el) el.classList.toggle('hidden', id !== v);
   });
   window.scrollTo({ top:0, behavior:'instant' });
-  if (v === 'factions') renderFactions();
+  if (v === 'home') renderHome();
+  else if (v === 'guide') renderGuideView();
+  else if (v === 'factions') renderFactions();
   else if (v === 'roster') renderRoster();
   else if (v === 'tracker') renderTracker();
   else if (v === 'devlan') renderDevlanHub();
   else if (v === 'tutorial') renderTutorialView();
+}
+
+// ============================================================================
+// 4-B. 메인 홈 화면 (view-home) & 13개 팩션 입문 가이드 (view-guide / 팝업)
+// ============================================================================
+function startNewMatchFlow() {
+  state.appMode = 'killteam';
+  state.matchFlow = 'new_match';
+  state.pickerTarget = 'my';
+  saveState();
+  goToView('factions');
+}
+
+function resumeFromHome() {
+  const hasAny = state.teams.my.operatives.length > 0 || state.teams.enemy.operatives.length > 0;
+  if (hasAny) {
+    goToView('tracker');
+  } else if (state.appMode === 'devlan') {
+    goToView('devlan');
+  } else {
+    startNewMatchFlow();
+  }
+}
+
+function openRecentOrSlots() {
+  const myTeam = state.teams.my;
+  if (myTeam && myTeam.factionId && FACTIONS[myTeam.factionId] && myTeam.operatives.length > 0) {
+    goToView('tracker');
+  } else {
+    openSaveSlotsModal();
+  }
+}
+
+function renderHome() {
+  const heroImg = document.getElementById('home-hero-img');
+  const resetBtn = document.getElementById('home-banner-reset');
+  if (heroImg) {
+    const customBanner = portraitCache['banner__hero'];
+    heroImg.src = customBanner || './hero.jpg';
+    heroImg.style.opacity = '1';
+    if (resetBtn) resetBtn.classList.toggle('hidden', !customBanner);
+  }
+
+  const myLen = state.teams.my.operatives.length;
+  const enLen = state.teams.enemy.operatives.length;
+  const hasBattle = myLen > 0 || enLen > 0;
+  const resBtn = document.getElementById('home-resume-btn');
+  if (resBtn) {
+    if (hasBattle) {
+      resBtn.classList.remove('hidden');
+      const modeTag = state.appMode === 'devlan' ? `데블란 M${String((state.devlan && state.devlan.missionId) || 1).padStart(2,'0')} · ` : '';
+      document.getElementById('home-resume-title').textContent = `⚡ 진행 중인 전투 이어하기 (${modeTag}TP ${state.tp}라운드)`;
+      document.getElementById('home-resume-desc').textContent =
+        `${state.teams.my.label}(${myLen}) vs ${state.teams.enemy.label}(${enLen})${state.npoMode ? ' [NPO AI]' : ''}`;
+    } else {
+      resBtn.classList.add('hidden');
+    }
+  }
+
+  const recentTxt = document.getElementById('home-recent-text');
+  if (recentTxt) {
+    if (myLen > 0) {
+      recentTxt.textContent = `📦 최근 플레이 로스터: ${state.teams.my.label} (${myLen}인)`;
+    } else {
+      const snapCnt = (state.snapshots || []).filter(Boolean).length;
+      recentTxt.textContent = snapCnt > 0 ? `💾 저장된 전투 슬롯 ${snapCnt}개 확인하기` : '💾 상황 저장 슬롯 / 백업 열기';
+    }
+  }
+
+  updateOfflinePillUi();
+}
+
+function openFactionGuideView() {
+  closeLeftDrawer();
+  goToView('guide');
+}
+
+function setGuideFilter(armyId) {
+  state.guideFilter = armyId || 'all';
+  saveState();
+  renderGuideView();
+}
+
+function previewRosterFromGuide(fid) {
+  state.matchFlow = 'guide_preview';
+  state.pickerTarget = 'my';
+  openRosterPicker(fid);
+}
+
+function renderGuideView() {
+  const playableFactions = Object.values(FACTIONS).filter(f => !f.isNpo);
+  const npoFactions = Object.values(FACTIONS).filter(f => f.isNpo);
+  const curFilter = state.guideFilter || 'all';
+
+  const filterCats = [
+    { id: 'all', name: '전체 13개', icon: '📖', cnt: playableFactions.length },
+    { id: 'imperium', name: '제국', icon: '🦅', cnt: playableFactions.filter(f => f.army === 'imperium').length },
+    { id: 'chaos', name: '카오스', icon: '✴️', cnt: playableFactions.filter(f => f.army === 'chaos').length },
+    { id: 'npo', name: 'NPO AI', icon: '🤖', cnt: npoFactions.length }
+  ];
+
+  const fBar = document.getElementById('guide-filter-bar');
+  if (fBar) {
+    fBar.innerHTML = filterCats.map(c =>
+      `<button type="button" class="army-pill ${curFilter === c.id ? 'active' : ''}" onclick="setGuideFilter('${c.id}')">${c.icon} ${c.name}<span class="army-cnt mono">${c.cnt}</span></button>`
+    ).join('');
+  }
+
+  const list = curFilter === 'npo'
+    ? npoFactions
+    : (curFilter === 'all' ? playableFactions : playableFactions.filter(f => f.army === curFilter));
+
+  const root = document.getElementById('guide-list');
+  if (!root) return;
+  root.innerHTML = list.map(f => {
+    const g = (typeof FACTION_GUIDES !== 'undefined' && FACTION_GUIDES[f.id]) || null;
+    const tags = (g && g.tags) ? g.tags : [f.tag];
+    const fImg = portraitCache[`faction__${f.id}`];
+    const iconHtml = fImg
+      ? `<img class="faction-portrait-img" src="${fImg}" alt="${esc(f.name)}">`
+      : getFactionIconHtml(f.id, false);
+
+    return `
+      <article class="guide-card" style="border-top:3px solid ${f.color};">
+        <div style="padding:13px;" class="space-y-2">
+          <div class="flex items-center gap-2">
+            ${iconHtml}
+            <div class="flex-1" style="min-width:0;">
+              <div class="flex items-center gap-1" style="flex-wrap:wrap;">
+                <span style="font-weight:900;font-size:15.5px;color:#fff;">${esc(f.name)}</span>
+                <span class="badge">${esc(f.tag)}</span>
+              </div>
+              <div class="mono truncate" style="font-size:10px;color:var(--dim);margin-top:1px;">${esc(f.eng)}</div>
+            </div>
+          </div>
+
+          <div class="flex gap-1" style="flex-wrap:wrap;">
+            ${tags.map(t => `<span class="guide-tag">${esc(t)}</span>`).join('')}
+          </div>
+
+          ${g ? `
+            <div class="guide-sec">
+              <div class="guide-sec-label" style="color:var(--orange);">✨ 한 줄 컨셉 &amp; 분위기</div>
+              <div>${esc(g.concept)}</div>
+            </div>
+            <div class="guide-sec">
+              <div class="guide-sec-label" style="color:var(--cyan);">⚔️ 핵심 전술 &amp; 실전 운영법</div>
+              <div>${esc(g.tactics)}</div>
+            </div>
+            <div class="guide-sec">
+              <div class="guide-sec-label" style="color:var(--emerald);">👍 이런 분께 추천</div>
+              <div>${esc(g.recommend)}</div>
+            </div>
+          ` : `
+            <div class="guide-sec">${esc(f.ruleSummary)}</div>
+          `}
+        </div>
+        <div style="padding:10px 13px;background:var(--deep);border-top:1px solid var(--border);">
+          <button class="btn btn-sm btn-ghost-orange w-full" onclick="previewRosterFromGuide('${f.id}')">이 킬팀 로스터 구경하기 →</button>
+        </div>
+      </article>`;
+  }).join('');
+}
+
+function openFactionGuideModal(fid, ev) {
+  if (ev) ev.stopPropagation();
+  const f = FACTIONS[fid];
+  if (!f) return;
+  const g = (typeof FACTION_GUIDES !== 'undefined' && FACTION_GUIDES[fid]) || null;
+  const tags = (g && g.tags) ? g.tags : [f.tag];
+
+  document.getElementById('fg-icon').innerHTML = getFactionIconHtml(f.id, false);
+  document.getElementById('fg-sub').textContent = `${f.eng} // ${f.tag}`;
+  document.getElementById('fg-title').textContent = f.name;
+  document.getElementById('fg-body').innerHTML = `
+    <div class="flex gap-1" style="flex-wrap:wrap;">
+      ${tags.map(t => `<span class="guide-tag">${esc(t)}</span>`).join('')}
+    </div>
+    ${g ? `
+      <div class="guide-sec">
+        <div class="guide-sec-label" style="color:var(--orange);">✨ 한 줄 컨셉 &amp; 분위기</div>
+        <div>${esc(g.concept)}</div>
+      </div>
+      <div class="guide-sec">
+        <div class="guide-sec-label" style="color:var(--cyan);">⚔️ 핵심 전술 &amp; 실전 운영법</div>
+        <div>${esc(g.tactics)}</div>
+      </div>
+      <div class="guide-sec">
+        <div class="guide-sec-label" style="color:var(--emerald);">👍 이런 분께 추천</div>
+        <div>${esc(g.recommend)}</div>
+      </div>
+    ` : `<div class="guide-sec">${esc(f.ruleSummary)}</div>`}
+  `;
+  document.getElementById('fg-foot').innerHTML = `
+    <div class="grid-2">
+      <button class="btn btn-sm" onclick="closeFactionGuideModal()">닫기</button>
+      <button class="btn btn-sm btn-orange" onclick="closeFactionGuideModal();openRosterPicker('${f.id}');">로스터 둘러보기 →</button>
+    </div>`;
+  document.getElementById('modal-faction-guide').classList.remove('hidden');
+}
+
+function closeFactionGuideModal() {
+  document.getElementById('modal-faction-guide').classList.add('hidden');
 }
 
 
@@ -1349,15 +1653,58 @@ function setArmyFilter(armyId) {
   renderFactions();
 }
 
+function skipEnemyAndStartTracker() {
+  state.matchFlow = '';
+  state.activeTeam = 'my';
+  saveState();
+  goToView('tracker');
+  toast('⚡ 상대 팀 생략 · 내 킬팀 운드표로 바로 시작합니다!');
+}
+
 function renderFactions() {
   const bMy = document.getElementById('f-target-my');
   const bEn = document.getElementById('f-target-enemy');
   bMy.className = 'seg-btn' + (state.pickerTarget === 'my' ? ' active-cyan' : '');
   bEn.className = 'seg-btn' + (state.pickerTarget === 'enemy' ? ' active-orange' : '');
 
+  const subEl = document.getElementById('f-step-sub');
+  const titleEl = document.getElementById('f-step-title');
+  const flowBanner = document.getElementById('f-flow-banner');
+  const isNewMatch = state.matchFlow === 'new_match';
+  if (subEl && titleEl) {
+    if (isNewMatch && state.pickerTarget === 'my') {
+      subEl.textContent = 'STEP 1/2 // MY FACTION';
+      titleEl.textContent = '나의 킬팀 선택';
+    } else if (isNewMatch && state.pickerTarget === 'enemy') {
+      subEl.textContent = 'STEP 2/2 // OPPONENT OR NPO';
+      titleEl.textContent = '상대 킬팀 / NPO 선택';
+    } else if (state.matchFlow === 'devlan') {
+      subEl.textContent = 'TERROR ON DEVLAN // MY TEAM';
+      titleEl.textContent = '데블란 투입 킬팀 선택';
+    } else {
+      subEl.textContent = 'STEP 1 // FACTION SELECT';
+      titleEl.textContent = state.pickerTarget === 'my' ? '내 킬팀 선택' : '상대 킬팀 / NPO 선택';
+    }
+  }
+  if (flowBanner) {
+    if (isNewMatch && state.pickerTarget === 'my') {
+      flowBanner.className = 'step-flow-banner';
+      flowBanner.innerHTML = `
+        <span>⚔️ 1/2단계: 나의 킬팀을 확정하면 자동으로 <b>상대 킬팀 선택</b>으로 이어집니다.</span>`;
+    } else if (isNewMatch && state.pickerTarget === 'enemy') {
+      flowBanner.className = 'step-flow-banner';
+      flowBanner.innerHTML = `
+        <span>✅ 내 팀(${esc(state.teams.my.label)}) 확정! 이제 상대 킬팀 또는 NPO를 고르세요.</span>
+        <button type="button" class="btn btn-xs btn-emerald shrink-0" onclick="skipEnemyAndStartTracker()">상대 생략하고 바로 시작 →</button>`;
+    } else {
+      flowBanner.className = 'hidden';
+      flowBanner.innerHTML = '';
+    }
+  }
+
   const pBtn = document.getElementById('btn-f-portraits');
   if (pBtn) {
-    const pCnt = getPortraitCount();
+    const pCnt = Object.keys(portraitCache).filter(k => k !== 'banner__hero').length;
     pBtn.textContent = pCnt > 0 ? `🖼️ 사진 (${pCnt})` : '🖼️ 사진';
     pBtn.className = 'btn btn-xs ' + (pCnt > 0 ? 'btn-ghost-cyan' : '');
   }
@@ -1390,8 +1737,12 @@ function renderFactions() {
     const iconHtml = fImg
       ? `<img class="faction-portrait-img" src="${fImg}" alt="${esc(f.name)}">`
       : getFactionIconHtml(f.id, false);
+    const g = (typeof FACTION_GUIDES !== 'undefined' && FACTION_GUIDES[f.id]) || null;
+    const tagsHtml = (g && g.tags)
+      ? `<div class="flex gap-1 mt-2" style="flex-wrap:wrap;">${g.tags.map(t => `<span class="guide-tag">${esc(t)}</span>`).join('')}</div>`
+      : '';
     return `
-    <button class="faction-card" onclick="openRosterPicker('${f.id}')">
+    <div class="faction-card" style="cursor:pointer;" onclick="openRosterPicker('${f.id}')">
       <div class="faction-stripe" style="background:${f.color};"></div>
       <div class="faction-body">
         <div class="flex items-center justify-between gap-2">
@@ -1405,12 +1756,16 @@ function renderFactions() {
               <div class="mono" style="font-size:10px;color:var(--dim);margin-top:2px;">${f.eng}</div>
             </div>
           </div>
-          <span style="color:var(--muted);font-weight:800;">→</span>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" class="btn btn-xs btn-ghost-cyan" style="min-height:30px;" onclick="openFactionGuideModal('${f.id}',event)">📖 소개</button>
+            <span style="color:var(--muted);font-weight:800;padding-left:2px;">→</span>
+          </div>
         </div>
-        <div style="font-size:11px;color:#cbd5e1;margin-top:8px;">⚡ ${f.ruleSummary}</div>
+        ${tagsHtml}
+        <div style="font-size:11px;color:#cbd5e1;margin-top:7px;">⚡ ${f.ruleSummary}</div>
         <div style="font-size:10px;color:var(--orange);margin-top:4px;font-weight:700;">${f.ruleText}</div>
       </div>
-    </button>`;
+    </div>`;
   }).join('');
 
   const curCatObj = (typeof ARMY_CATEGORIES !== 'undefined') ? ARMY_CATEGORIES.find(c => c.id === curArmy) : null;
@@ -1460,17 +1815,41 @@ function submitCustomTeam(e) {
   state.activeTeam = k;
   saveState();
   closeCustomTeamModal();
-  goToView('tracker');
-  toast(`'${name}' 자유 편성 완료`);
+  if (state.matchFlow === 'new_match' && k === 'my') {
+    state.pickerTarget = 'enemy';
+    saveState();
+    goToView('factions');
+    toast(`'${name}' 확정! 이제 상대 킬팀을 선택하세요.`);
+  } else {
+    state.matchFlow = '';
+    saveState();
+    goToView('tracker');
+    toast(`'${name}' 자유 편성 완료`);
+  }
 }
 
 // ============================================================================
 
 // 6. 2단계: 로스터 픽창
 // ============================================================================
+function goBackFromRoster() {
+  if (state.matchFlow === 'guide_preview') {
+    state.matchFlow = '';
+    goToView('guide');
+  } else {
+    goToView('factions');
+  }
+}
+
+function toggleRosterBriefing() {
+  rosterBriefingOpen = !rosterBriefingOpen;
+  renderRoster();
+}
+
 function openRosterPicker(fid) {
   const f = FACTIONS[fid];
   if (!f) return;
+  rosterBriefingOpen = false;
   draft = {
     factionId: fid,
     leaderKey: f.leaders.length > 0 ? f.leaders[0].key : null,
@@ -1566,6 +1945,38 @@ function renderRoster() {
 
   document.getElementById('r-faction-name').innerHTML = `${getFactionIconHtml(f.id, true)}${esc(f.name)}`;
   document.getElementById('r-rule-text').textContent = f.ruleText;
+
+  const briefEl = document.getElementById('r-guide-briefing');
+  if (briefEl) {
+    const g = (typeof FACTION_GUIDES !== 'undefined' && FACTION_GUIDES[f.id]) || null;
+    if (g) {
+      briefEl.innerHTML = `
+        <div class="roster-briefing-card space-y-2">
+          <button type="button" class="flex items-center justify-between gap-2 w-full text-left" style="background:transparent;padding:0;color:inherit;" onclick="toggleRosterBriefing()">
+            <div style="min-width:0;">
+              <div class="mono" style="font-size:9.5px;color:var(--cyan);font-weight:800;">TACTICAL BRIEFING // 팩션 전술 가이드</div>
+              <div style="font-size:12px;font-weight:800;color:#fff;margin-top:2px;" class="truncate">${esc(g.concept)}</div>
+            </div>
+            <span class="badge badge-cyan shrink-0">${rosterBriefingOpen ? '접기 ▲' : '전술 보기 ▼'}</span>
+          </button>
+          ${rosterBriefingOpen ? `
+            <div class="space-y-2" style="border-top:1px solid rgba(6,182,212,0.28);padding-top:8px;">
+              <div class="flex gap-1" style="flex-wrap:wrap;">${(g.tags||[]).map(t => `<span class="guide-tag">${esc(t)}</span>`).join('')}</div>
+              <div class="guide-sec">
+                <div class="guide-sec-label" style="color:var(--cyan);">⚔️ 핵심 전술 &amp; 실전 운영법</div>
+                <div>${esc(g.tactics)}</div>
+              </div>
+              <div class="guide-sec">
+                <div class="guide-sec-label" style="color:var(--emerald);">👍 이런 분께 추천</div>
+                <div>${esc(g.recommend)}</div>
+              </div>
+            </div>
+          ` : ''}
+        </div>`;
+    } else {
+      briefEl.innerHTML = '';
+    }
+  }
 
   const cb = document.getElementById('r-count-badge');
   const sizeStr = f.minSize === f.maxSize ? `${f.maxSize}명` : `${f.minSize}~${f.maxSize}명`;
@@ -1664,7 +2075,17 @@ function renderRoster() {
 
   const dep = document.getElementById('btn-deploy');
   dep.className = 'btn w-full ' + (valid ? 'btn-emerald' : 'btn-orange');
-  dep.textContent = `전장 투입 (${total}명 · 운드표 시작) →`;
+  if (state.matchFlow === 'new_match' && state.pickerTarget === 'my') {
+    dep.textContent = `내 킬팀 확정 (${total}명) · 다음: 상대 팀 선택 →`;
+  } else if (state.matchFlow === 'guide_preview') {
+    dep.textContent = `이 킬팀을 내 팀으로 선택 (${total}명) →`;
+  } else if (state.appMode === 'devlan' && state.pickerTarget === 'my') {
+    dep.textContent = `편성 완료 (${total}명) · 데블란 미션으로 →`;
+  } else if (state.matchFlow === 'single_edit') {
+    dep.textContent = `전장 투입 (${total}명 · 운드표 복귀) →`;
+  } else {
+    dep.textContent = `전장 투입 (${total}명 · 운드표 시작) →`;
+  }
 }
 
 function makeOperative(tpl, idx = '') {
@@ -1746,9 +2167,20 @@ function deployRoster() {
   state.ga2Chain = false;
   saveState();
   if (state.appMode === 'devlan' && k === 'my') {
+    state.matchFlow = '';
+    saveState();
     goToView('devlan');
     toast(`${f.name} (${ops.length}명) 편성 완료! 이제 미션을 선택하세요.`);
+  } else if ((state.matchFlow === 'new_match' || state.matchFlow === 'guide_preview') && k === 'my') {
+    state.appMode = 'killteam';
+    state.matchFlow = 'new_match';
+    state.pickerTarget = 'enemy';
+    saveState();
+    goToView('factions');
+    toast(`✅ 내 킬팀 [${f.name}] 확정! 바로 상대 킬팀(또는 NPO)을 선택하세요.`);
   } else {
+    state.matchFlow = '';
+    saveState();
     goToView('tracker');
     const bothReady = state.teams.my.operatives.length > 0 && state.teams.enemy.operatives.length > 0;
     if (maybeTriggerTp1StrategyPhase()) {
@@ -1903,7 +2335,7 @@ function renderDualPane(teamKey) {
       </div>
       <div class="flex items-center gap-1 shrink-0">
         ${isMy ? `<button class="btn btn-xs ${state.compactCards?'btn-ghost-orange':''}" onclick="toggleCompactCards()" title="간편 카드 모드 전환">▤ 간편</button>` : ''}
-        <button class="btn btn-xs" onclick="state.pickerTarget='${teamKey}';goToView('factions');">변경</button>
+        <button class="btn btn-xs" onclick="state.matchFlow='single_edit';state.pickerTarget='${teamKey}';goToView('factions');">변경</button>
         <button class="btn btn-xs btn-ghost-cyan" onclick="openOpModal('','${teamKey}')">+ 모델</button>
       </div>
     </div>
@@ -6630,12 +7062,12 @@ function importJson() {
 
 function confirmResetGame() {
   closeMenuModal();
-  openConfirm('게임 전체 초기화', 'TP, CP, VP와 양 팀의 모든 오퍼레이티브 데이터를 초기화하고 1단계로 돌아갈까요?', () => {
+  openConfirm('게임 전체 초기화', 'TP, CP, VP와 양 팀의 모든 오퍼레이티브 데이터를 초기화하고 메인 홈으로 돌아갈까요?', () => {
     const savedSnaps = Array.isArray(state.snapshots) ? state.snapshots : [null, null, null];
     state = defaultState();
     state.snapshots = savedSnaps;
     saveState();
-    goToView('factions');
+    goToView('home');
     toast('🔄 게임이 초기화되었습니다. (저장 슬롯 유지)');
   });
 }
@@ -8463,7 +8895,6 @@ function renderNpoGuideModal() {
 let backGuardSeq = 0;
 let backGuardUserArmed = false;
 let backGuardRearmTimer = null;
-let lastBackPressTime = 0;
 let allowAppExit = false;
 
 function getCleanBaseUrl() {
@@ -8486,107 +8917,37 @@ function pushUserBackGuard(fromUserGesture = false) {
 function scheduleBackGuardRearm() {
   if (allowAppExit) return;
   if (backGuardRearmTimer) clearTimeout(backGuardRearmTimer);
-  // Chrome/Android popstate 처리 완료 직후(0ms 지연) 가드를 재삽입해야 히스토리 꼬임을 방지함
+  // 핵심 버그 수정: popstate가 1회 작동한 뒤 사용자 제스처 플래그를 반드시 초기화해야
+  // 다음 터치 시 안드로이드 크롬/삼성 인터넷이 인정하는 새 방어 기록이 정상 재장전됨!
+  backGuardUserArmed = false;
   backGuardRearmTimer = setTimeout(() => {
     backGuardRearmTimer = null;
     if (!allowAppExit) pushUserBackGuard(false);
   }, 0);
 }
 
-function closeTopOpenOverlay() {
-  const isOpen = (id) => {
-    const el = document.getElementById(id);
-    return !!(el && !el.classList.contains('hidden'));
-  };
-
-  if (isOpen('modal-portrait-preview')) { closePortraitPreview(); return true; }
-  if (isOpen('modal-rule-info')) { closeRulePopup(); return true; }
-  if (isOpen('modal-choice')) { closeChoiceModal(); return true; }
-  if (isOpen('modal-confirm')) { closeConfirm(); return true; }
-  if (isOpen('modal-ability-confirm')) { skipAllAbilityConfirms(); return true; }
-
-  const drawer = document.getElementById('left-drawer');
-  if (drawer && drawer.classList.contains('open')) { closeLeftDrawer(); return true; }
-
-  if (isOpen('modal-npo-guide')) { closeNpoGuideModal(); return true; }
-  if (isOpen('modal-battle-log')) { closeBattleLogModal(); return true; }
-  if (isOpen('modal-strategy')) { closeStrategyPhaseModal(); return true; }
-  if (isOpen('modal-portraits')) { closePortraitModal(); return true; }
-  if (isOpen('modal-save-slots')) { closeSaveSlotsModal(); return true; }
-  if (isOpen('modal-trigger')) { closeTriggerModal(); return true; }
-  if (isOpen('modal-devlan-setup')) { if (typeof closeDevlanSetupModal === 'function') closeDevlanSetupModal(); return true; }
-  if (isOpen('modal-devlan-deck')) { if (typeof closeDevlanDeckModal === 'function') closeDevlanDeckModal(); return true; }
-  if (isOpen('modal-cw')) { closeCwModal(); return true; }
-  if (isOpen('modal-json')) { closeJsonModal(); return true; }
-  if (isOpen('modal-dice')) { closeDiceTray(); return true; }
-  if (isOpen('modal-custom-team')) { closeCustomTeamModal(); return true; }
-  if (isOpen('modal-melee-focus')) { closeMeleeFocusModal(); return true; }
-  if (isOpen('modal-op')) { closeOpModal(); return true; }
-  if (isOpen('modal-token-hub')) { closeTokenHub(); return true; }
-  if (isOpen('modal-loadout')) { closeLoadoutModal(); return true; }
-  if (isOpen('modal-menu')) { closeMenuModal(); return true; }
-  if (isOpen('modal-op-control')) { requestCloseOpControlModal(); return true; }
-  if (isOpen('modal-combat')) { requestCloseCombatModal(); return true; }
-  return false;
-}
-
 function setupExitAndSaveProtection() {
-  // 중요: 페이지 로드 직후에는 pushState를 호출하지 않고 루트 상태만 정리!
-  // (안드로이드 크롬/삼성 인터넷은 사용자 터치 없이 onload에서 pushState한 기록을 '무시 대상'으로 건너뜀)
+  // 페이지 로드 직후 루트 상태 정리
   try {
     history.replaceState({ ktRoot: true }, '', getCleanBaseUrl());
   } catch (e) {}
 
-  // 첫 사용자 터치·클릭·키 입력 시점(capture 단계)에 유효한 히스토리 가드(#kt-guard) 생성
+  // 모든 사용자 터치·클릭·키 입력 시점에 유효한 히스토리 가드(#kt-guard) 상시 재장전
   const armOnUserGesture = () => {
     if (allowAppExit) return;
     pushUserBackGuard(true);
   };
+  window.addEventListener('pointerdown', armOnUserGesture, { capture: true, passive: true });
   window.addEventListener('click', armOnUserGesture, { capture: true, passive: true });
   window.addEventListener('touchend', armOnUserGesture, { capture: true, passive: true });
   window.addEventListener('keydown', armOnUserGesture, { capture: true, passive: true });
 
+  // 방식 A: 전 페이지(메인 홈 · 킬팀 선택 · 로스터 픽창 · 운드표 · 데블란 · 가이드 · 튜토리얼 · 팝업) 뒤로가기 완전 차단
   window.addEventListener('popstate', () => {
     if (allowAppExit) return;
-
-    // 1) 열려 있는 모달·드로어가 있으면 그것부터 깔끔하게 닫기
-    if (closeTopOpenOverlay()) {
-      scheduleBackGuardRearm();
-      return;
-    }
-
-    // 2) 하위 화면(로스터/튜토리얼/데블란 허브)에서는 이전 화면으로 자연스럽게 이동
-    if (currentActiveView === 'roster') {
-      goToView('factions');
-      scheduleBackGuardRearm();
-      return;
-    }
-    if (currentActiveView === 'tutorial') {
-      if (typeof exitTutorialMode === 'function') exitTutorialMode();
-      else goToView('factions');
-      scheduleBackGuardRearm();
-      return;
-    }
-    if (currentActiveView === 'devlan') {
-      const hasAny = state.teams.my.operatives.length > 0 || state.teams.enemy.operatives.length > 0;
-      goToView(hasAny ? 'tracker' : 'factions');
-      scheduleBackGuardRearm();
-      return;
-    }
-
-    // 3) 전투 메인 화면 등에서는 2초 내 한 번 더 눌러야 종료 (오작동 종료 방지)
-    const now = Date.now();
-    if (now - lastBackPressTime < 2000) {
-      saveState();
-      allowAppExit = true;
-      if (backGuardRearmTimer) { clearTimeout(backGuardRearmTimer); backGuardRearmTimer = null; }
-      history.back();
-    } else {
-      lastBackPressTime = now;
-      saveState();
-      scheduleBackGuardRearm();
-      toastWarn('⚠️ 뒤로가기를 2초 안에 한 번 더 누르면 종료됩니다. (진행사항 자동 저장됨)');
-    }
+    saveState();
+    scheduleBackGuardRearm();
+    toastWarn('🔒 실수 방지를 위해 뒤로가기가 잠겨 있습니다. 화면 안의 버튼(← / ✕ / ☰)을 사용해 주세요.');
   });
 
   // 백그라운드 전환 / 페이지 숨김 시 즉시 자동 저장
@@ -8595,12 +8956,13 @@ function setupExitAndSaveProtection() {
     if (document.visibilityState === 'hidden') saveState();
   });
 
-  // PC/모바일 실수 탭 닫기·새로고침 경고 (전투 데이터가 있을 때)
+  // PC/모바일 실수 탭 닫기·새로고침 경고 (전투 또는 로스터 편성 중일 때)
   window.addEventListener('beforeunload', (e) => {
     saveState();
     if (isForceRefreshing || allowAppExit) return;
     const hasBattle = (state.teams.my.operatives.length > 0 || state.teams.enemy.operatives.length > 0);
-    if (hasBattle) {
+    const inRoster = (currentActiveView === 'roster');
+    if (hasBattle || inRoster) {
       e.preventDefault();
       e.returnValue = '';
     }
@@ -8610,15 +8972,14 @@ function setupExitAndSaveProtection() {
 // 14. 초기화 (window.onload)
 // ============================================================================
 window.onload = function () {
+  registerOfflineServiceWorker();
   initPortraitStore();
   setupExitAndSaveProtection();
+
   const hasAny = state.teams.my.operatives.length > 0 || state.teams.enemy.operatives.length > 0;
-  if (state.view === 'devlan') goToView('devlan');
-  else if (hasAny && state.view === 'tracker') {
-    goToView('tracker');
-    toast(`💾 진행 중이던 전투(TP ${state.tp})를 자동 복구했습니다.`);
-  } else {
-    goToView('factions');
+  goToView('home');
+  if (hasAny) {
+    toast(`💾 진행 중이던 전투(TP ${state.tp})가 상단 [이어하기]에 준비되어 있습니다.`);
   }
 
   let lastUnfolded = isUnfolded();
@@ -8626,7 +8987,7 @@ window.onload = function () {
     const now = isUnfolded();
     if (now !== lastUnfolded) {
       lastUnfolded = now;
-      if (state.view === 'tracker') renderTracker();
+      if (currentActiveView === 'tracker') renderTracker();
     }
   });
 };
