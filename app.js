@@ -1,5 +1,5 @@
 /* ============================================================================
-   KILL TEAM 3RD (KT24) v6.8 - 코어 애플리케이션 로직 모듈 (app.js)
+   KILL TEAM 3RD (KT24) v6.9 - 코어 애플리케이션 로직 모듈 (app.js)
    상태 관리 / 로스터 / 3탭 요원 조종 창 / 전투 해결기 / 트리거 / 토큰 허브 / 사진 / 저장 슬롯
    * 분리 모듈: devlan.js (테러 온 데블란 PvE) · tutorial.js (라이트 룰 튜토리얼) *
    ============================================================================ */
@@ -1902,7 +1902,7 @@ function renderDualPane(teamKey) {
         <span class="badge mono">${alive}/${team.operatives.length}</span>
       </div>
       <div class="flex items-center gap-1 shrink-0">
-        ${isMy ? `<button class="btn btn-xs ${state.compactCards?'btn-ghost-orange':''}" onclick="toggleCompactCards()" title="간편 카드 모드 전환">▤</button><button class="btn btn-xs ${state.sortReadyFirst!==false?'btn-ghost-emerald':''}" onclick="toggleSortReadyFirst()" title="대기 요원 상단 정렬">⇅</button><button class="btn btn-xs" onclick="copyBattleSummary()" title="전황 1탭 복사">📋</button>` : ''}
+        ${isMy ? `<button class="btn btn-xs ${state.compactCards?'btn-ghost-orange':''}" onclick="toggleCompactCards()" title="간편 카드 모드 전환">▤ 간편</button>` : ''}
         <button class="btn btn-xs" onclick="state.pickerTarget='${teamKey}';goToView('factions');">변경</button>
         <button class="btn btn-xs btn-ghost-cyan" onclick="openOpModal('','${teamKey}')">+ 모델</button>
       </div>
@@ -2201,8 +2201,7 @@ function buildOperativeCardHtml(op, team, teamKey) {
       <div class="flex items-center gap-1 shrink-0 mono" onclick="event.stopPropagation()">
         <span class="badge">M ${esc(op.m||'6"')}</span>
         <span class="badge">SV ${esc(op.sv||'3+')}</span>
-        <button class="btn btn-xs" style="min-width:26px;min-height:26px;padding:0 5px;" onclick="openOpModal('${op.id}','${teamKey}')" title="편집">✎</button>
-        <button class="btn btn-xs btn-ghost-red" style="min-width:26px;min-height:26px;padding:0 5px;" onclick="deleteOperative('${op.id}','${teamKey}')" title="삭제">✕</button>
+        <button class="btn btn-xs" style="min-width:26px;min-height:26px;padding:0 5px;" onclick="openOpModal('${op.id}','${teamKey}')" title="모델 편집 · 삭제">✎</button>
       </div>
     </div>
 
@@ -2950,9 +2949,8 @@ function renderOpControlModal() {
         <span class="ap-pip-row">${pips}</span>
       </div>
       <div class="flex items-center gap-1">
-        <button class="btn btn-xs" onclick="adjustOpRemAp(-1)" ${readOnlyTurn||remAp<=0?'disabled':''}>-1 AP</button>
-        <button class="btn btn-xs btn-ghost-cyan" onclick="undoLastAction()" ${readOnlyTurn||!used.length?'disabled':''} title="마지막 행동 1개만 되돌리기">↩️ 직전 행동</button>
-        <button class="btn btn-xs btn-ghost-orange" onclick="openUndoScopeModal()" title="행동 취소 · 활성화 취소 · 게임 상태 복구 선택">⚙️ 취소 메뉴</button>
+        <button class="btn btn-xs btn-ghost-cyan" onclick="undoLastAction()" ${readOnlyTurn||!used.length?'disabled':''} title="마지막 행동 1개만 되돌리기">↩️ 직전</button>
+        <button class="btn btn-xs btn-ghost-orange" onclick="openUndoScopeModal()" title="행동 취소 · AP 수동 보정 · 상태 복구">⚙️ 취소·AP</button>
         <button class="btn btn-xs mono" onclick="cycleApl('${op.id}','${teamKey}');renderOpControlModal();">APL${op.aplMod?(op.aplMod>0?'+1':'-1'):'±'}</button>
       </div>
     </div>
@@ -4069,7 +4067,7 @@ function openCombat(attackerId, mode, prefProfileName = '', teamKey = state.acti
     combatSupport: false, fearAura: !!(atkTags.aura || defTags.aura),
     shockBrutal: !!(firstWr.shock || firstWr.brutal), shockApplied: false,
     balancedUsed: false, ceaselessUsed: false, relentlessUsed: false,
-    showChecklist: true,
+    showChecklist: null,
     step: 1, atkDice: [], defDice: [], defRolled: false,
     finalDamage: 0, finalDmgInfo: null,
     defProfiles: [], defProfIdx: 0, defMeleeDice: [],
@@ -4257,15 +4255,16 @@ function buildCombatChecklistHtml(attacker, target, prof, wr, vFx, audits, atkIn
   const manCnt = audits.filter(a => a.cat === 'manual').length;
   const wrSummary = audits.length ? `자동 ${autoCnt} · 조건 ${condCnt} · 수동 ${manCnt}` : '특수 규칙 없음';
 
+  const isChkOpen = (combat.showChecklist === null) ? hasBlocker : !!combat.showChecklist;
   return `
   <div class="cb-checklist ${hasBlocker ? 'has-blocker' : ''}">
     <div class="flex items-center justify-between gap-2">
       <div class="flex items-center gap-1" style="min-width:0;">
-        <span style="font-size:11.5px;font-weight:900;color:${hasBlocker?'#fca5a5':'var(--cyan)'};">${hasBlocker ? '🚫 공격 전 체크리스트 (불가 조건 감지!)' : '📋 공격 전 7항목 체크리스트'}</span>
+        <span style="font-size:11.5px;font-weight:900;color:${hasBlocker?'#fca5a5':'var(--cyan)'};">${hasBlocker ? '🚫 공격 불가 조건 감지! (체크 확인)' : '📋 공격 전 체크 · 이상 없음'}</span>
       </div>
-      <button type="button" class="btn btn-xs shrink-0" style="min-height:26px;padding:2px 8px;" onclick="combat.showChecklist=!combat.showChecklist;renderCombat();">${combat.showChecklist ? '▲ 접기' : '▼ 펼치기'}</button>
+      <button type="button" class="btn btn-xs shrink-0" style="min-height:26px;padding:2px 8px;" onclick="combat.showChecklist=${!isChkOpen};renderCombat();">${isChkOpen ? '▲ 접기' : '▼ 상세 7항목'}</button>
     </div>
-    ${combat.showChecklist ? `
+    ${isChkOpen ? `
       <div class="cb-check-grid">
         <div class="cb-check-item ${rangeState.cls}"><span style="color:var(--muted);">1. 사거리</span><b style="color:#fff;">${rangeState.txt}</b></div>
         <div class="cb-check-item ${validTargetState.cls}"><span style="color:var(--muted);">2. 유효 타겟</span><b style="color:#fff;">${validTargetState.txt}</b></div>
@@ -4461,7 +4460,7 @@ function renderCombat() {
       <span style="font-weight:800;font-size:13px;">1. 공격 굴림 (${rollAtkCount}D6${accTagTxt} · ${effHit}+)</span>
       <div class="flex gap-1">
         <button class="btn btn-xs btn-ghost-orange" onclick="manualCheckCombatAbilities('attack')">⚡ 공격 특성</button>
-        <button class="btn btn-xs btn-orange ${!combat.atkDice.length?'tut-pulse':''}" onclick="rollCombatAttack()">🎲 공격 굴리기</button>
+        ${combat.atkDice.length ? `<button class="btn btn-xs" onclick="rollCombatAttack()" title="공격 주사위 새로 굴리기">↻ 재굴림</button>` : ''}
       </div>
     </div>
     ${combat.atkDice.length ? `
@@ -4480,7 +4479,7 @@ function renderCombat() {
         ${wr.relentless ? `<button class="btn btn-xs btn-ghost-emerald" ${combat.relentlessUsed?'disabled':''} onclick="rerollRelentless()">↻ Relentless ${combat.relentlessUsed?'(사용됨)':'(실패 전부)'}</button>` : ''}
         <button class="btn btn-xs btn-ghost-orange" onclick="cpRerollAttack()">↻ 지휘 리롤 (-1 CP)</button>
       </div>
-    ` : `<div class="text-center" style="font-size:12px;color:var(--dim);padding:10px;">체크리스트 확인 후 [공격 굴리기]를 누르세요.</div>`}
+    ` : `<div class="text-center" style="font-size:12px;color:var(--dim);padding:10px;">무기·타겟 확인 후 아래 주황 버튼을 눌러 공격 주사위를 굴리세요.</div>`}
   </div>`;
 
   if (combat.atkDice.length > 0 && target) {
@@ -4501,10 +4500,7 @@ function renderCombat() {
           <span style="font-weight:800;font-size:13px;">2. 방어 굴림 (${defCount}D6${covLabel?` + ${covLabel}`:''} · SV ${effSv}+)</span>
           <div class="flex gap-1">
             <button class="btn btn-xs btn-ghost-cyan" onclick="manualCheckCombatAbilities('defense')">⚡ 방어 특성</button>
-            ${isNpoDef
-              ? `<button class="btn btn-xs btn-cyan ${!combat.defRolled?'tut-pulse':''}" onclick="triggerCombatDefense(true)">🤖 NPO 방어</button>`
-              : `<button class="btn btn-xs btn-emerald ${!combat.defRolled?'tut-pulse':''}" onclick="triggerCombatDefense(false)">🛡️ 방어 굴리기</button>`
-            }
+            ${combat.defRolled ? `<button class="btn btn-xs" onclick="triggerCombatDefense(${isNpoDef?'true':'false'})" title="방어 주사위 새로 굴리기">↻ 재굴림</button>` : ''}
           </div>
         </div>
         ${combat.defRolled ? `
@@ -4679,7 +4675,7 @@ function renderMeleeClashSection(target, prof, wr, isNpoDef, audits = []) {
       <span style="font-weight:800;font-size:13px;">2. 방어자 근접 반격 (${dProf.atk}D6 · ${defHitNeed}+)</span>
       <div class="flex gap-1">
         <button class="btn btn-xs btn-ghost-cyan" onclick="manualCheckCombatAbilities('defense')">⚡ 방어 특성</button>
-        <button class="btn btn-xs btn-emerald ${!combat.defMeleeDice.length?'tut-pulse':''}" onclick="triggerMeleeDefense()">⚔️ 반격 굴림</button>
+        ${combat.defMeleeDice.length ? `<button class="btn btn-xs" onclick="triggerMeleeDefense()" title="방어 반격 주사위 새로 굴리기">↻ 재굴림</button>` : ''}
       </div>
     </div>
     <select onchange="combat.defProfIdx=parseInt(this.value,10);combat.defMeleeDice=[];renderCombat();" style="min-height:34px;font-size:11px;">
@@ -4731,7 +4727,7 @@ function renderMeleeClashSection(target, prof, wr, isNpoDef, audits = []) {
         ${buildWeaponAuditHtml(audits)}
         <button class="btn btn-red w-full mt-2 ${finished?'tut-pulse':''}" onclick="applyMeleeDamage()">💥 누적 피해 일괄 적용 (타겟 -${combat.meleeAtkDmg} / 공격자 -${combat.meleeDefDmg})</button>
       </div>
-    ` : `<div class="text-center" style="font-size:12px;color:var(--dim);padding:8px;">[반격 굴림]을 눌러 근접 격돌을 시작하세요.</div>${buildWeaponAuditHtml(audits)}`}
+    ` : `<div class="text-center" style="font-size:12px;color:var(--dim);padding:8px;">아래 초록 버튼을 눌러 방어자 근접 반격을 시작하세요.</div>${buildWeaponAuditHtml(audits)}`}
   </div>`;
 }
 
@@ -6463,8 +6459,18 @@ function openOpModal(opId = '', teamKey = state.activeTeam) {
   pendingOpPhoto = undefined;
   renderOpModalColorPalette();
   renderOpModalPhotoPreview();
+  const delOpBtn = document.getElementById('op-delete-btn');
+  if (delOpBtn) delOpBtn.classList.toggle('hidden', !op);
 
   document.getElementById('modal-op').classList.remove('hidden');
+}
+
+function deleteOpFromModal() {
+  const id = document.getElementById('op-id').value;
+  const teamKey = document.getElementById('op-team').value || state.activeTeam;
+  if (!id) return;
+  closeOpModal();
+  deleteOperative(id, teamKey);
 }
 function closeOpModal() { document.getElementById('modal-op').classList.add('hidden'); }
 
@@ -7931,6 +7937,20 @@ function openUndoScopeModal() {
         else resetOpActivationAp();
       }
     });
+    if (op.currentWounds > 0 && getRemAp(op) > 0) {
+      btns.push({
+        label: `➖ 수동 AP 보정: -1 AP 차감 (현재 ${getRemAp(op)} → ${getRemAp(op) - 1} AP)`,
+        cls: '',
+        onClick: () => adjustOpRemAp(-1)
+      });
+    }
+    if (op.currentWounds > 0 && getRemAp(op) < getMaxAp(op)) {
+      btns.push({
+        label: `➕ 수동 AP 보정: +1 AP 복구 (현재 ${getRemAp(op)} → ${getRemAp(op) + 1} AP)`,
+        cls: '',
+        onClick: () => adjustOpRemAp(1)
+      });
+    }
   }
   btns.push({
     label: globalLast ? `⏮️ 이전 게임 상태 복구 ('${globalLast}' · ${undoStack.length}건)` : '⏮️ 이전 게임 상태 복구 (기록 없음)',

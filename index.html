@@ -2266,6 +2266,37 @@
     gap: 8px;
     flex-wrap: wrap;
   }
+
+  /* v6.9 UI 다이어트: TP 선공 통합 버튼 · 설정 섹션 구분 헤더 */
+  .tp-trigger-btn {
+    background: transparent;
+    padding: 2px 5px;
+    margin: -2px -5px;
+    border-radius: 8px;
+    text-align: left;
+    border: 1px solid transparent;
+    color: inherit;
+    display: inline-flex;
+    flex-direction: column;
+  }
+  .tp-trigger-btn:hover {
+    background: rgba(6, 182, 212, 0.12);
+    border-color: rgba(6, 182, 212, 0.45);
+  }
+  .menu-sec-label {
+    font-size: 10px;
+    font-weight: 800;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+    padding: 8px 2px 2px;
+    border-top: 1px solid var(--border);
+    margin-top: 4px;
+  }
+  .menu-sec-label:first-child {
+    border-top: none;
+    padding-top: 0;
+    margin-top: 0;
+  }
 </style>
 </head>
 <body>
@@ -2382,20 +2413,20 @@
         <div class="flex items-center gap-2">
           <button class="menu-trigger-btn" onclick="openLeftDrawer()" aria-label="모드 메뉴">☰</button>
           <div class="brand-bar"></div>
-          <div>
+          <button type="button" class="tp-trigger-btn" onclick="openStrategyPhaseModal(false)" title="터치하여 전략 페이즈 · 선공 굴림 열기">
             <div id="hud-mode-sub" class="mono" style="font-size:9px;color:var(--cyan);font-weight:800;letter-spacing:0.08em;">KILL TEAM // KT24</div>
             <div class="flex items-center gap-1 mt-1">
               <span class="mono" style="font-size:10px;color:var(--muted);font-weight:700;">TP</span>
               <div id="hud-tp" class="flex gap-1 mono"></div>
+              <span style="font-size:10px;opacity:0.85;margin-left:2px;">🎲</span>
             </div>
-          </div>
+          </button>
         </div>
 
         <div class="flex items-center gap-1 hud-top-actions">
           <button id="btn-global-undo" class="btn btn-sm" style="min-width:36px;padding:0 8px;" onclick="performGlobalUndo()" title="직전 행동 1단계 되돌리기" disabled>↩️</button>
           <button id="btn-fold-layout" class="btn btn-sm btn-ghost-orange unfolded-only" onclick="toggleFoldView()" title="대화면 레이아웃 전환">◫ 양팀 분할</button>
           <button id="btn-token-hub" class="btn btn-sm btn-ghost-emerald" onclick="openTokenHub('mission')" title="미션(Crit/Tac/Primary) · 점수판 · 장비 · 마커">🎯<span class="hide-mobile-sm"> 미션·점수</span></button>
-          <button class="btn btn-sm btn-ghost-cyan" onclick="openStrategyPhaseModal(false)" title="전략 페이즈 · 선공 굴림">🎲<span class="hide-mobile-sm"> 선공</span></button>
           <button class="btn btn-sm btn-orange" onclick="handleNextRound()" title="다음 터닝 포인트">다음<span class="hide-mobile-sm"> 라운드</span> »</button>
           <button class="btn btn-sm" style="min-width:36px;padding:0;" onclick="openMenuModal()" aria-label="매치 설정">⚙️</button>
         </div>
@@ -2447,15 +2478,10 @@
         <div id="hud-faction-banner"></div>
       </div>
 
-      <div class="flex items-center justify-between gap-2" style="flex-wrap:wrap;">
-        <div class="flex-1" style="min-width:140px;">
-          <div id="hud-team-name" style="font-weight:800;font-size:13px;color:#fff;" class="truncate"></div>
-          <div style="font-size:10px;color:var(--muted);">요원 터치: 조종 창 · 배지 터치: 규칙 설명</div>
-        </div>
+      <div class="flex items-center justify-between gap-2">
+        <div id="hud-team-name" class="flex-1 truncate" style="font-weight:800;font-size:13.5px;color:#fff;"></div>
         <div class="flex items-center gap-1 shrink-0">
           <button id="btn-compact-cards" class="btn btn-xs" onclick="toggleCompactCards()" title="다수 팩션용 간편 카드 보기">▤ 간편</button>
-          <button id="btn-sort-ready" class="btn btn-xs btn-ghost-emerald" onclick="toggleSortReadyFirst()" title="대기 요원 상단 자동 정렬">⇅ 대기순</button>
-          <button class="btn btn-xs" onclick="copyBattleSummary()" title="현재 전황 텍스트 복사">📋 전황</button>
           <button class="btn btn-xs btn-ghost-cyan" onclick="openOpModal()">+ 모델</button>
         </div>
       </div>
@@ -2856,6 +2882,7 @@
         <button type="button" class="btn" onclick="closeOpModal()">취소</button>
         <button type="submit" class="btn btn-cyan">저장하기</button>
       </div>
+      <button type="button" id="op-delete-btn" class="btn btn-sm btn-ghost-red w-full hidden" onclick="deleteOpFromModal()">🗑️ 이 오퍼레이티브 삭제</button>
     </form>
   </div>
 </div>
@@ -2873,6 +2900,7 @@
       <button class="btn btn-xs" onclick="closeMenuModal()">✕</button>
     </div>
     <div class="modal-body space-y-2">
+      <div class="menu-sec-label mono">ROSTER // 로스터 관리</div>
       <button class="btn w-full btn-ghost-orange" style="justify-content:space-between;" onclick="closeMenuModal();state.pickerTarget=state.activeTeam;goToView('factions');">
         <span>🎯 킬팀 변경 / 새 로스터 짜기 (1단계)</span><span>→</span>
       </button>
@@ -2882,40 +2910,36 @@
       <button class="btn w-full btn-ghost-cyan" style="justify-content:space-between;" onclick="toggleNpoMode()">
         <span id="menu-npo-label">🤖 상대 팀 NPO AI 모드 전환</span><span id="menu-npo-state" class="badge">OFF</span>
       </button>
+
+      <div class="menu-sec-label mono">PLAY OPTIONS // 플레이 옵션</div>
       <button class="btn w-full btn-ghost-emerald" style="justify-content:space-between;" onclick="toggleTurnLock()">
         <span>🔒 교대 턴 잠금 (내 턴↔상대 턴)</span><span id="menu-turnlock-state" class="badge badge-emerald">ON</span>
       </button>
       <button class="btn w-full" style="justify-content:space-between;" onclick="toggleAutoSwitchTeam()">
-        <span>⇄ 단일 뷰 턴 종료 시 상대 팀 자동 전환</span><span id="menu-autoswitch-state" class="badge badge-emerald">ON</span>
+        <span>⇄ 턴 종료 시 상대 팀 자동 전환</span><span id="menu-autoswitch-state" class="badge badge-emerald">ON</span>
       </button>
       <button class="btn w-full" style="justify-content:space-between;" onclick="toggleSortReadyFirst()">
         <span>⇅ 대기 요원 상단 자동 정렬</span><span id="menu-sort-state" class="badge badge-emerald">ON</span>
       </button>
       <button class="btn w-full" style="justify-content:space-between;" onclick="toggleCompactCards()">
-        <span>▤ 간편 카드 모드 (다수 팩션 2줄 압축)</span><span id="menu-compact-state" class="badge">OFF</span>
+        <span>▤ 간편 카드 모드 (2줄 압축)</span><span id="menu-compact-state" class="badge">OFF</span>
       </button>
       <button class="btn w-full btn-ghost-orange" style="justify-content:space-between;" onclick="toggleWakeLock()">
         <span>☀️ 화면 꺼짐 방지 (테이블 플레이용)</span><span id="menu-wakelock-state" class="badge">OFF</span>
       </button>
-      <button class="btn w-full btn-ghost-cyan" style="justify-content:space-between;" onclick="closeMenuModal();copyBattleSummary();">
-        <span>📋 현재 전황 1탭 복사 (채팅 공유용)</span><span class="mono" style="font-size:11px;">COPY</span>
-      </button>
+
+      <div class="menu-sec-label mono">LOG &amp; DATA // 기록 · 백업 · 초기화</div>
       <button class="btn w-full" style="justify-content:space-between;" onclick="closeMenuModal();openBattleLogModal();">
         <span>📜 미니 전투 로그 보기</span><span id="menu-log-cnt" class="badge mono">0건</span>
       </button>
-      <button class="btn w-full btn-ghost-cyan" style="justify-content:space-between;" onclick="closeMenuModal();openPortraitModal();">
-        <span>🖼️ 요원 사진 (불러오기 · 백업)</span><span id="menu-portrait-cnt" class="badge mono">0장</span>
-      </button>
-      <button class="btn w-full btn-ghost-orange" style="justify-content:space-between;" onclick="closeMenuModal();openSaveSlotsModal();">
-        <span>💾 현재 상황 저장 / 불러오기 (슬롯)</span><span class="mono" style="font-size:11px;">SAVE</span>
-      </button>
-      <button class="btn w-full" style="justify-content:space-between;" onclick="forceRefreshApp()">
-        <span>🔄 최신 버전 갱신 (로스터 유지)</span><span class="mono" style="font-size:11px;">UPDATE</span>
+      <button class="btn w-full btn-ghost-cyan" style="justify-content:space-between;" onclick="closeMenuModal();copyBattleSummary();">
+        <span>📋 현재 전황 1탭 복사 (채팅 공유용)</span><span class="mono" style="font-size:11px;">COPY</span>
       </button>
       <button class="btn w-full" style="justify-content:space-between;" onclick="openJsonModal()">
         <span>💾 JSON 백업 / 불러오기</span><span class="mono" style="font-size:11px;">JSON</span>
       </button>
       <button class="btn w-full btn-ghost-red" onclick="confirmResetGame()">🔄 라운드 / 게임 전체 초기화</button>
+      <div class="text-center" style="font-size:10.5px;color:var(--dim);padding-top:4px;">🖼️ 사진 · 💾 저장 슬롯 · 🔄 버전 갱신은 좌측 <b>☰ 메뉴</b>에서 이용하세요.</div>
     </div>
   </div>
 </div>
@@ -3031,6 +3055,9 @@
     </button>
 
     <div style="border-top:1px solid var(--border);padding-top:10px;" class="space-y-2">
+      <button class="btn btn-sm btn-ghost-red w-full" style="justify-content:space-between;" onclick="closeLeftDrawer();openNpoGuideModal();">
+        <span>🤖 NPO 자동/수동 · 행동 이유 가이드</span><span class="mono" style="font-size:10px;">NPO AI</span>
+      </button>
       <button class="btn btn-sm btn-ghost-cyan w-full" style="justify-content:space-between;" onclick="closeLeftDrawer();openPortraitModal();">
         <span>🖼️ 요원 사진</span><span id="drawer-portrait-cnt" class="mono" style="font-size:10px;">PHOTO</span>
       </button>
@@ -3039,15 +3066,6 @@
       </button>
       <button class="btn btn-sm w-full" style="justify-content:space-between;" onclick="closeLeftDrawer();forceRefreshApp();">
         <span>🔄 최신 버전 갱신</span><span class="mono" style="font-size:10px;">UPDATE</span>
-      </button>
-      <button class="btn btn-sm btn-ghost-emerald w-full" style="justify-content:space-between;" onclick="closeLeftDrawer();openTokenHub('mission');">
-        <span>🎯 미션(24/25/26)·점수판·장비</span><span class="mono" style="font-size:10px;">OPS</span>
-      </button>
-      <button class="btn btn-sm btn-ghost-red w-full" style="justify-content:space-between;" onclick="closeLeftDrawer();openNpoGuideModal();">
-        <span>🤖 NPO 자동/수동 · 행동 이유 가이드</span><span class="mono" style="font-size:10px;">NPO AI</span>
-      </button>
-      <button class="btn btn-sm w-full" style="justify-content:space-between;" onclick="closeLeftDrawer();openDiceTray('free');">
-        <span>🎲 만능 주사위 트레이</span><span class="mono" style="font-size:10px;">DICE</span>
       </button>
     </div>
   </div>
@@ -3252,9 +3270,9 @@
   </div>
 </div>
 
-<script src="./data.js?v=6.8"></script>
-<script src="./app.js?v=6.8"></script>
-<script src="./devlan.js?v=6.8"></script>
-<script src="./tutorial.js?v=6.8"></script>
+<script src="./data.js?v=6.9"></script>
+<script src="./app.js?v=6.9"></script>
+<script src="./devlan.js?v=6.9"></script>
+<script src="./tutorial.js?v=6.9"></script>
 </body>
 </html>
