@@ -1,5 +1,5 @@
 /* ============================================================================
-   KILL TEAM 3RD (KT24) v6.5 - 코어 애플리케이션 로직 모듈 (app.js)
+   KILL TEAM 3RD (KT24) v6.6 - 코어 애플리케이션 로직 모듈 (app.js)
    상태 관리 / 로스터 / 3탭 요원 조종 창 / 전투 해결기 / 트리거 / 토큰 허브 / 사진 / 저장 슬롯
    * 분리 모듈: devlan.js (테러 온 데블란 PvE) · tutorial.js (라이트 룰 튜토리얼) *
    ============================================================================ */
@@ -8258,23 +8258,39 @@ function renderNpoGuideModal() {
 }
 
 // ============================================================================
-// 13-E. 뒤로가기 종료 방지 (History API) · 자동 저장 & 이탈 보호 (v6.5)
+// 13-E. 뒤로가기 종료 방지 (History API · 크롬/삼성인터넷 호환) · 자동 저장 (v6.6)
 // ============================================================================
-let backGuardArmed = false;
+let backGuardSeq = 0;
+let backGuardUserArmed = false;
+let backGuardRearmTimer = null;
 let lastBackPressTime = 0;
 let allowAppExit = false;
 
-function armBackGuard() {
+function getCleanBaseUrl() {
+  return window.location.href.split('#')[0];
+}
+
+function pushUserBackGuard(fromUserGesture = false) {
   if (allowAppExit) return;
   try {
-    if (!backGuardArmed) {
-      history.replaceState({ ktRoot: true }, '', location.href);
-      history.pushState({ ktGuard: true }, '', location.href);
-      backGuardArmed = true;
-    } else if (!history.state || !history.state.ktGuard) {
-      history.pushState({ ktGuard: true }, '', location.href);
-    }
+    const base = getCleanBaseUrl();
+    const curState = history.state;
+    const alreadyGuarded = !!(curState && curState.ktGuard && window.location.hash === '#kt-guard');
+    if (alreadyGuarded && (!fromUserGesture || backGuardUserArmed)) return;
+    backGuardSeq += 1;
+    history.pushState({ ktGuard: true, seq: backGuardSeq }, '', base + '#kt-guard');
+    if (fromUserGesture) backGuardUserArmed = true;
   } catch (e) {}
+}
+
+function scheduleBackGuardRearm() {
+  if (allowAppExit) return;
+  if (backGuardRearmTimer) clearTimeout(backGuardRearmTimer);
+  // Chrome/Android popstate 처리 완료 직후(0ms 지연) 가드를 재삽입해야 히스토리 꼬임을 방지함
+  backGuardRearmTimer = setTimeout(() => {
+    backGuardRearmTimer = null;
+    if (!allowAppExit) pushUserBackGuard(false);
+  }, 0);
 }
 
 function closeTopOpenOverlay() {
@@ -8315,41 +8331,46 @@ function closeTopOpenOverlay() {
 }
 
 function setupExitAndSaveProtection() {
-  armBackGuard();
+  // 중요: 페이지 로드 직후에는 pushState를 호출하지 않고 루트 상태만 정리!
+  // (안드로이드 크롬/삼성 인터넷은 사용자 터치 없이 onload에서 pushState한 기록을 '무시 대상'으로 건너뜀)
+  try {
+    history.replaceState({ ktRoot: true }, '', getCleanBaseUrl());
+  } catch (e) {}
 
-  const ensureGuardOnTouch = () => {
-    if (!allowAppExit && (!history.state || !history.state.ktGuard)) {
-      armBackGuard();
-    }
+  // 첫 사용자 터치·클릭·키 입력 시점(capture 단계)에 유효한 히스토리 가드(#kt-guard) 생성
+  const armOnUserGesture = () => {
+    if (allowAppExit) return;
+    pushUserBackGuard(true);
   };
-  window.addEventListener('pointerdown', ensureGuardOnTouch, { passive: true });
-  window.addEventListener('keydown', ensureGuardOnTouch, { passive: true });
+  window.addEventListener('click', armOnUserGesture, { capture: true, passive: true });
+  window.addEventListener('touchend', armOnUserGesture, { capture: true, passive: true });
+  window.addEventListener('keydown', armOnUserGesture, { capture: true, passive: true });
 
   window.addEventListener('popstate', () => {
     if (allowAppExit) return;
 
     // 1) 열려 있는 모달·드로어가 있으면 그것부터 깔끔하게 닫기
     if (closeTopOpenOverlay()) {
-      armBackGuard();
+      scheduleBackGuardRearm();
       return;
     }
 
     // 2) 하위 화면(로스터/튜토리얼/데블란 허브)에서는 이전 화면으로 자연스럽게 이동
     if (currentActiveView === 'roster') {
       goToView('factions');
-      armBackGuard();
+      scheduleBackGuardRearm();
       return;
     }
     if (currentActiveView === 'tutorial') {
       if (typeof exitTutorialMode === 'function') exitTutorialMode();
       else goToView('factions');
-      armBackGuard();
+      scheduleBackGuardRearm();
       return;
     }
     if (currentActiveView === 'devlan') {
       const hasAny = state.teams.my.operatives.length > 0 || state.teams.enemy.operatives.length > 0;
       goToView(hasAny ? 'tracker' : 'factions');
-      armBackGuard();
+      scheduleBackGuardRearm();
       return;
     }
 
@@ -8358,11 +8379,12 @@ function setupExitAndSaveProtection() {
     if (now - lastBackPressTime < 2000) {
       saveState();
       allowAppExit = true;
+      if (backGuardRearmTimer) { clearTimeout(backGuardRearmTimer); backGuardRearmTimer = null; }
       history.back();
     } else {
       lastBackPressTime = now;
       saveState();
-      armBackGuard();
+      scheduleBackGuardRearm();
       toastWarn('⚠️ 뒤로가기를 2초 안에 한 번 더 누르면 종료됩니다. (진행사항 자동 저장됨)');
     }
   });
