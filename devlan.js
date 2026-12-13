@@ -1,5 +1,5 @@
 /* ============================================================================
-   KILL TEAM 3RD (KT24) v6.6 - 테러 온 데블란 PvE 전용 모듈 (devlan.js)
+   KILL TEAM 3RD (KT24) v6.8 - 테러 온 데블란 PvE 전용 모듈 (devlan.js)
    미션 01~09 허브 / SVG 전술 맵 / 초기 배치 주사위 / 1~13 덱 / 레드 테러 전용 팝업
    * 선행 로드 필수: data.js, app.js *
    ============================================================================ */
@@ -1352,7 +1352,7 @@ function renderDevlanDeckModal() {
     ? (rtOp && rtOp.rtMode === 'lurk'
         ? '레드 테러 현재 LURK(잠복) 모드 → 선공 교전 금지, 시야 이탈 후 지하 잠복 & 재생 토큰 확보 최우선'
         : '레드 테러 HUNT(사냥) 모드 → 최단 돌격 후 근접(Swallow Whole 치명 즉사) 우선 · 3" 내 집게 꼬리(Seek)')
-    : (targetType === 'termagant_or_ripper'
+    : (targetType === 'term_or_ripper'
         ? '터마건트(사격형: 사선+엄폐 사격 우선) 또는 리퍼 스웜(돌격형: 1" 돌격·Hidden Horrors 은신 활용) 선택 활성화'
         : (targetType === 'termagant'
             ? '터마건트(사격형 Marksman) → 유효 타겟 사격(Fleshborer) 최우선, 사격 후 엄폐 지형으로 이동'

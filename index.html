@@ -2178,6 +2178,94 @@
     color: #cbd5e1;
     line-height: 1.5;
   }
+
+  /* v6.7 전투 타겟 선택 칩 버튼 */
+  .cb-target-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    max-height: 152px;
+    overflow-y: auto;
+    padding: 2px 1px;
+  }
+  .cb-target-chip {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 6px 9px;
+    border-radius: 10px;
+    background: var(--deep);
+    border: 1.5px solid var(--border);
+    color: var(--text);
+    text-align: left;
+    min-width: 112px;
+    max-width: 100%;
+    flex: 1 1 calc(50% - 6px);
+  }
+  .cb-target-chip:hover {
+    border-color: var(--border-light);
+  }
+  .cb-target-chip.selected {
+    background: rgba(245, 158, 11, 0.16);
+    border-color: var(--orange);
+    box-shadow: 0 0 12px rgba(245, 158, 11, 0.25);
+  }
+  .cb-target-chip.aoe-hit {
+    opacity: 0.72;
+    border-style: dashed;
+  }
+  .cb-target-chip-top {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+    min-width: 0;
+  }
+  .cb-target-chip-name {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #fff;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+    min-width: 0;
+  }
+  .cb-target-chip-meta {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10px;
+    color: var(--muted);
+    flex-wrap: wrap;
+  }
+
+  /* v6.8 근접 주사위 선택 표시 & 독성 활성화 체크 배너 */
+  .die-melee-selectable {
+    cursor: pointer !important;
+  }
+  .die-melee-selectable:hover {
+    transform: translateY(-2px);
+  }
+  .die-melee-picked {
+    box-shadow: 0 0 0 2.5px #fff, 0 0 18px rgba(245, 158, 11, 0.85) !important;
+    transform: scale(1.09);
+    z-index: 2;
+  }
+  .poison-alert-banner {
+    background: rgba(168, 85, 247, 0.16);
+    border: 1.5px solid rgba(168, 85, 247, 0.7);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 11.5px;
+    color: #f3e8ff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
 </style>
 </head>
 <body>
@@ -2489,7 +2577,7 @@
 <!-- ========================================================================= -->
 <!-- 모달: 테러 온 데블란 카드 덱 & 미션 진행 도우미                           -->
 <!-- ========================================================================= -->
-<div id="modal-devlan-deck" class="modal-backdrop hidden" style="z-index:72;">
+<div id="modal-devlan-deck" class="modal-backdrop hidden" style="z-index:72;" onclick="if(event.target===this)closeDevlanDeckModal()">
   <div class="modal-sheet">
     <div class="modal-head">
       <div class="flex-1">
@@ -2505,7 +2593,7 @@
 <!-- ========================================================================= -->
 <!-- 모달: 테러 온 데블란 미션 시작 전 초기 배치 주사위 & 전술 맵              -->
 <!-- ========================================================================= -->
-<div id="modal-devlan-setup" class="modal-backdrop hidden" style="z-index:73;">
+<div id="modal-devlan-setup" class="modal-backdrop hidden" style="z-index:73;" onclick="if(event.target===this)closeDevlanSetupModal()">
   <div class="modal-sheet">
     <div class="modal-head">
       <div class="flex-1">
@@ -2524,7 +2612,7 @@
 <!-- ========================================================================= -->
 <!-- 모달: 전투 해결기 (사격 & 근접)                                           -->
 <!-- ========================================================================= -->
-<div id="modal-combat" class="modal-backdrop hidden">
+<div id="modal-combat" class="modal-backdrop hidden" onclick="if(event.target===this)requestCloseCombatModal()">
   <div class="modal-sheet">
     <div class="modal-head">
       <div class="flex-1">
@@ -2541,7 +2629,7 @@
 <!-- ========================================================================= -->
 <!-- 모달: 근접전 타격·패리 대형 포커스 팝업 (v6.5 오클릭 방지)                -->
 <!-- ========================================================================= -->
-<div id="modal-melee-focus" class="modal-backdrop center hidden" style="z-index:68;">
+<div id="modal-melee-focus" class="modal-backdrop center hidden" style="z-index:68;" onclick="if(event.target===this)closeMeleeFocusModal()">
   <div class="modal-sheet">
     <div class="modal-head">
       <div class="flex-1" style="min-width:0;">
@@ -2560,7 +2648,7 @@
 <!-- ========================================================================= -->
 <!-- 모달: 반응형 트리거 / 피격 처리 (FNP, 메딕 구출, 사망 체크)               -->
 <!-- ========================================================================= -->
-<div id="modal-trigger" class="modal-backdrop center hidden" style="z-index:75;">
+<div id="modal-trigger" class="modal-backdrop center hidden" style="z-index:75;" onclick="if(event.target===this)closeTriggerModal()">
   <div class="modal-sheet">
     <div class="modal-head">
       <div id="tr-title" style="font-weight:900;font-size:15px;color:var(--orange);">⚡ 특수효과 발동</div>
@@ -2573,7 +2661,7 @@
 <!-- ========================================================================= -->
 <!-- 모달: 만능 주사위 트레이 (자유 굴림 / 선공 / 빠른 판정)                   -->
 <!-- ========================================================================= -->
-<div id="modal-dice" class="modal-backdrop hidden" style="z-index:70;">
+<div id="modal-dice" class="modal-backdrop hidden" style="z-index:70;" onclick="if(event.target===this)closeDiceTray()">
   <div class="modal-sheet">
     <div class="modal-head">
       <div style="font-weight:900;font-size:15px;color:#fff;">🎲 만능 주사위 트레이</div>
@@ -2593,7 +2681,7 @@
 <!-- ========================================================================= -->
 <!-- 모달: 무장 변경 바텀 시트                                                 -->
 <!-- ========================================================================= -->
-<div id="modal-loadout" class="modal-backdrop hidden" style="z-index:65;">
+<div id="modal-loadout" class="modal-backdrop hidden" style="z-index:65;" onclick="if(event.target===this)closeLoadoutModal()">
   <div class="modal-sheet">
     <div class="modal-head">
       <div class="flex-1">
@@ -2612,7 +2700,7 @@
 <!-- ========================================================================= -->
 <!-- 모달: 커스텀 무기 추가                                                    -->
 <!-- ========================================================================= -->
-<div id="modal-cw" class="modal-backdrop center hidden" style="z-index:72;">
+<div id="modal-cw" class="modal-backdrop center hidden" style="z-index:72;" onclick="if(event.target===this)closeCwModal()">
   <div class="modal-sheet" style="max-width:380px;">
     <div class="modal-head">
       <div style="font-weight:800;font-size:14px;">커스텀 무기 추가</div>
@@ -2659,7 +2747,7 @@
 <!-- ========================================================================= -->
 <!-- 모달: 오퍼레이티브 추가 / 수정 + 커스텀 트리거 설정                       -->
 <!-- ========================================================================= -->
-<div id="modal-op" class="modal-backdrop center hidden" style="z-index:68;">
+<div id="modal-op" class="modal-backdrop center hidden" style="z-index:68;" onclick="if(event.target===this)closeOpModal()">
   <div class="modal-sheet" style="max-width:400px;">
     <div class="modal-head">
       <div id="op-modal-title" style="font-weight:800;font-size:14px;">오퍼레이티브 설정</div>
@@ -2775,7 +2863,7 @@
 <!-- ========================================================================= -->
 <!-- 모달: 사이드 메뉴 (☰)                                                    -->
 <!-- ========================================================================= -->
-<div id="modal-menu" class="modal-backdrop hidden" style="z-index:65;">
+<div id="modal-menu" class="modal-backdrop hidden" style="z-index:65;" onclick="if(event.target===this)closeMenuModal()">
   <div class="modal-sheet">
     <div class="modal-head">
       <div>
@@ -2835,7 +2923,7 @@
 <!-- ========================================================================= -->
 <!-- 모달: JSON 백업 / 복원                                                    -->
 <!-- ========================================================================= -->
-<div id="modal-json" class="modal-backdrop center hidden" style="z-index:72;">
+<div id="modal-json" class="modal-backdrop center hidden" style="z-index:72;" onclick="if(event.target===this)closeJsonModal()">
   <div class="modal-sheet" style="max-width:420px;">
     <div class="modal-head">
       <div style="font-weight:800;font-size:14px;">💾 JSON 데이터 백업 / 복원</div>
@@ -2854,7 +2942,7 @@
 <!-- ========================================================================= -->
 <!-- 모달: 자유 편성 팀 이름 입력                                              -->
 <!-- ========================================================================= -->
-<div id="modal-custom-team" class="modal-backdrop center hidden" style="z-index:70;">
+<div id="modal-custom-team" class="modal-backdrop center hidden" style="z-index:70;" onclick="if(event.target===this)closeCustomTeamModal()">
   <div class="modal-sheet" style="max-width:360px;">
     <div class="modal-head">
       <div style="font-weight:800;font-size:14px;">자유 편성 (Custom Team)</div>
@@ -2873,7 +2961,7 @@
 <!-- ========================================================================= -->
 <!-- 모달: 커스텀 확인창 (alert/confirm 절대 미사용)                            -->
 <!-- ========================================================================= -->
-<div id="modal-confirm" class="modal-backdrop center hidden" style="z-index:85;">
+<div id="modal-confirm" class="modal-backdrop center hidden" style="z-index:85;" onclick="if(event.target===this)closeConfirm()">
   <div class="modal-sheet" style="max-width:340px;">
     <div class="modal-body text-center space-y-3" style="padding:20px 16px;">
       <div id="cf-title" style="font-weight:900;font-size:16px;color:#fff;">확인</div>
@@ -2889,7 +2977,7 @@
 <!-- ========================================================================= -->
 <!-- 모달: 현재 상황 저장 / 불러오기 슬롯 (킬팀 & 데블란 공용)                 -->
 <!-- ========================================================================= -->
-<div id="modal-save-slots" class="modal-backdrop center hidden" style="z-index:76;">
+<div id="modal-save-slots" class="modal-backdrop center hidden" style="z-index:76;" onclick="if(event.target===this)closeSaveSlotsModal()">
   <div class="modal-sheet" style="max-width:420px;">
     <div class="modal-head">
       <div>
@@ -2972,7 +3060,7 @@
 <!-- ========================================================================= -->
 <!-- 모달: 요원 전용 조종 창 (3탭: 이동&AP / 공격·무장 / 엄폐·은신·특성)        -->
 <!-- ========================================================================= -->
-<div id="modal-op-control" class="modal-backdrop hidden" style="z-index:62;">
+<div id="modal-op-control" class="modal-backdrop hidden" style="z-index:62;" onclick="if(event.target===this)requestCloseOpControlModal()">
   <div class="modal-sheet">
     <div class="modal-head">
       <div class="flex items-center gap-2 flex-1" style="min-width:0;">
@@ -3003,7 +3091,7 @@
 <!-- ========================================================================= -->
 <!-- 모달: 전 9개 킬팀 공격·방어 특성 발동 확인 팝업                           -->
 <!-- ========================================================================= -->
-<div id="modal-ability-confirm" class="modal-backdrop center hidden" style="z-index:84;">
+<div id="modal-ability-confirm" class="modal-backdrop center hidden" style="z-index:84;" onclick="if(event.target===this)skipAllAbilityConfirms()">
   <div class="modal-sheet" style="max-width:430px;">
     <div class="modal-head">
       <div class="flex-1" style="min-width:0;">
@@ -3038,7 +3126,7 @@
 <!-- ========================================================================= -->
 <!-- 모달: 토큰 대체 허브 (점수판·Kill Op / 팀 공용 장비 / 맵 마커)            -->
 <!-- ========================================================================= -->
-<div id="modal-token-hub" class="modal-backdrop hidden" style="z-index:66;">
+<div id="modal-token-hub" class="modal-backdrop hidden" style="z-index:66;" onclick="if(event.target===this)closeTokenHub()">
   <div class="modal-sheet">
     <div class="modal-head">
       <div class="flex-1" style="min-width:0;">
@@ -3062,7 +3150,7 @@
 <!-- ========================================================================= -->
 <!-- 모달: 요원 사진 (불러오기 · 백업 · 비우기)                                -->
 <!-- ========================================================================= -->
-<div id="modal-portraits" class="modal-backdrop center hidden" style="z-index:77;">
+<div id="modal-portraits" class="modal-backdrop center hidden" style="z-index:77;" onclick="if(event.target===this)closePortraitModal()">
   <div class="modal-sheet" style="max-width:420px;">
     <div class="modal-head">
       <div>
@@ -3095,7 +3183,7 @@
 <!-- ========================================================================= -->
 <!-- 모달: 다중 선택 확인창 (X 3지선다 · 행동 중 잠금 · 턴 종료 YES/NO)       -->
 <!-- ========================================================================= -->
-<div id="modal-choice" class="modal-backdrop center hidden" style="z-index:86;">
+<div id="modal-choice" class="modal-backdrop center hidden" style="z-index:86;" onclick="if(event.target===this)closeChoiceModal()">
   <div class="modal-sheet" style="max-width:380px;">
     <div class="modal-body space-y-3" style="padding:18px 16px;">
       <div id="ch-title" style="font-weight:900;font-size:16px;color:#fff;text-align:center;">선택</div>
@@ -3108,7 +3196,7 @@
 <!-- ========================================================================= -->
 <!-- 모달: 전략 페이즈 3단계 체크 (선공 · CP/갬빗 · 전략 플로이)               -->
 <!-- ========================================================================= -->
-<div id="modal-strategy" class="modal-backdrop center hidden" style="z-index:78;">
+<div id="modal-strategy" class="modal-backdrop center hidden" style="z-index:78;" onclick="if(event.target===this)closeStrategyPhaseModal()">
   <div class="modal-sheet" style="max-width:460px;">
     <div class="modal-head">
       <div class="flex-1" style="min-width:0;">
@@ -3164,9 +3252,9 @@
   </div>
 </div>
 
-<script src="./data.js?v=6.6"></script>
-<script src="./app.js?v=6.6"></script>
-<script src="./devlan.js?v=6.6"></script>
-<script src="./tutorial.js?v=6.6"></script>
+<script src="./data.js?v=6.8"></script>
+<script src="./app.js?v=6.8"></script>
+<script src="./devlan.js?v=6.8"></script>
+<script src="./tutorial.js?v=6.8"></script>
 </body>
 </html>
