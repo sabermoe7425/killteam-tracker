@@ -1,5 +1,5 @@
 /* ============================================================================
-   KILL TEAM 3RD (KT24) v6.9 - 라이트 룰 입문 튜토리얼 전용 모듈 (tutorial.js)
+   KILL TEAM 3RD (KT24) v6.11 - 라이트 룰 입문 튜토리얼 전용 모듈 (tutorial.js)
    3챕터 · 10단계 정밀 체험 코스 + 자유 사거리·시야선 실험실 (순수 KT24 라이트 룰)
    * 선행 로드 필수: data.js, app.js *
    ============================================================================ */
@@ -27,7 +27,7 @@ const TUT_CHAPTERS = [
   { id: 3, title: 'Ch.3 승리와 실전', steps: [7, 8, 9] }
 ];
 
-let tutReturnView = 'factions';
+let tutReturnView = 'home';
 let tut = null;
 
 function createTutorialBaseModels() {
@@ -237,13 +237,16 @@ function openTutorialMode(mode = 'course') {
     if (mode === 'course') setupTutorialStep(typeof tut.step === 'number' ? tut.step : -1);
     else if (mode === 'full4tp' && !tut.full4) initTutorialFull4Tp();
   }
+  const backBtn = document.getElementById('tut-exit-btn');
+  if (backBtn) {
+    backBtn.textContent = tutReturnView === 'tracker' ? '← 운드표로' : (tutReturnView === 'home' ? '← 홈으로' : '← 돌아가기');
+  }
   goToView('tutorial');
   toast('🎓 킬팀 입문 튜토리얼 · 준비 5단계 · 이동 동적 계산 · 4 TP 완주 (본 게임 데이터 유지)');
 }
 
 function exitTutorialMode() {
-  const hasAny = state.teams.my.operatives.length > 0 || state.teams.enemy.operatives.length > 0;
-  const dest = (tutReturnView && tutReturnView !== 'tutorial') ? tutReturnView : (hasAny ? 'tracker' : 'factions');
+  const dest = (tutReturnView && tutReturnView !== 'tutorial') ? tutReturnView : 'home';
   goToView(dest);
 }
 

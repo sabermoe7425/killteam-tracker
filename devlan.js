@@ -1,5 +1,5 @@
 /* ============================================================================
-   KILL TEAM 3RD (KT24) v6.9 - 테러 온 데블란 PvE 전용 모듈 (devlan.js)
+   KILL TEAM 3RD (KT24) v6.11 - 테러 온 데블란 PvE 전용 모듈 (devlan.js)
    미션 01~09 허브 / SVG 전술 맵 / 초기 배치 주사위 / 1~13 덱 / 레드 테러 전용 팝업
    * 선행 로드 필수: data.js, app.js *
    ============================================================================ */
@@ -71,8 +71,92 @@ function getDevlanMission(id = state.devlan.missionId) {
 }
 
 
-// 미션 01~09 전술 미니맵 SVG 생성기 (Killzone: Volkus 30" x 22" 기준)
+// 미션 01~09 전술 미니맵 SVG 생성기 (공식 Volkus 기호 ↔ 대체 배치 모드 지원 · v6.11)
+function setDevlanTerrainMode(useAlt) {
+  if (!state.devlan) state.devlan = defaultState().devlan;
+  state.devlan.altTerrainMode = !!useAlt;
+  saveState();
+  if (currentActiveView === 'devlan') renderDevlanHub();
+  if (devlanSetup && !document.getElementById('modal-devlan-setup').classList.contains('hidden')) renderDevlanSetupModal();
+  if (!document.getElementById('modal-devlan-deck').classList.contains('hidden')) renderDevlanDeckModal();
+}
+
+function openDevlanTerrainTip(missionId, pieceId, ev) {
+  if (ev) ev.stopPropagation();
+  const layout = (typeof DEVLAN_ALT_LAYOUTS !== 'undefined' && DEVLAN_ALT_LAYOUTS[missionId]) || null;
+  const piece = layout && layout.pieces ? layout.pieces.find(p => p.id === pieceId) : null;
+  if (!piece) return;
+  const roleInfo = (typeof DEVLAN_ALT_ROLES !== 'undefined' && DEVLAN_ALT_ROLES[piece.role]) || DEVLAN_ALT_ROLES.scatter;
+  document.getElementById('ri-cat').textContent = `대체 배치 가이드 // 공식 기호 [${piece.official}]`;
+  document.getElementById('ri-title').textContent = `🏗️ ${roleInfo.code} (${piece.official})`;
+  document.getElementById('ri-body').innerHTML = `
+    <div class="space-y-2" style="font-size:12.5px;line-height:1.5;color:#e2e8f0;">
+      <div class="op-section-box space-y-1">
+        <div style="font-weight:900;color:${roleInfo.color};">📐 권장 크기 &amp; 룰 역할</div>
+        <div>• <b>권장 규격:</b> ${esc(roleInfo.sizeGuide)}</div>
+        <div>• <b>게임 룰 역할:</b> ${esc(roleInfo.ruleRole)}</div>
+      </div>
+      <div class="op-section-box space-y-1">
+        <div style="font-weight:900;color:var(--orange);">🧱 MDF / 보유 지형 대체 방법</div>
+        <div>${esc(roleInfo.substitute)}</div>
+      </div>
+      <div class="op-section-box space-y-1" style="border-color:rgba(16,185,129,0.5);">
+        <div style="font-weight:900;color:var(--emerald);">🎯 이 미션(M${String(missionId).padStart(2,'0')}) 배치 포인트</div>
+        <div>${esc(piece.note)}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:4px;">💡 ${esc(roleInfo.tip)}</div>
+      </div>
+    </div>`;
+  document.getElementById('modal-rule-info').classList.remove('hidden');
+}
+
+function renderAltTerrainPieceSvg(missionId, p) {
+  const role = (typeof DEVLAN_ALT_ROLES !== 'undefined' && DEVLAN_ALT_ROLES[p.role]) || { short:'지형', fill:'#2c3a35', stroke:'#94a3b8', color:'#cbd5e1' };
+  const x = p.x, y = p.y, w = p.w, h = p.h;
+  const clickAttr = `onclick="openDevlanTerrainTip(${missionId},'${p.id}',event)" style="cursor:pointer;"`;
+
+  if (p.shape === 'vantage') {
+    // 고지대 2층 건물 탑뷰 (외벽 + 2층 옥상 발판 + 사다리 표시)
+    const pad = 6;
+    return `
+      <g ${clickAttr}>
+        <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="${role.fill}" stroke="${role.stroke}" stroke-width="1.8"/>
+        <rect x="${x+pad}" y="${y+pad}" width="${Math.max(10, w-pad*2)}" height="${Math.max(10, h-pad*2)}" rx="2" fill="#06b6d4" fill-opacity="0.18" stroke="#67e8f9" stroke-width="1" stroke-dasharray="3 2"/>
+        <line x1="${x+w/2-6}" y1="${y+h-3}" x2="${x+w/2+6}" y2="${y+h-3}" stroke="#fde68a" stroke-width="2"/>
+        <text x="${x+w/2}" y="${y+h/2-1}" fill="#a5f3fc" font-size="8.5" font-weight="900" text-anchor="middle">⬆️ 고지대</text>
+        <text x="${x+w/2}" y="${y+h/2+9}" fill="#e2e8f0" font-size="7.5" font-weight="700" text-anchor="middle">2층(${p.official})</text>
+      </g>`;
+  } else if (p.shape && p.shape.startsWith('l_')) {
+    // L자 중엄폐 벽 탑뷰 (방향별 두꺼운 L자 폴리곤)
+    const t = Math.max(9, Math.min(13, Math.round(Math.min(w, h) * 0.34)));
+    let pts = '';
+    if (p.shape === 'l_tl') {
+      pts = `${x},${y} ${x+w},${y} ${x+w},${y+t} ${x+t},${y+t} ${x+t},${y+h} ${x},${y+h}`;
+    } else if (p.shape === 'l_tr') {
+      pts = `${x},${y} ${x+w},${y} ${x+w},${y+h} ${x+w-t},${y+h} ${x+w-t},${y+t} ${x},${y+t}`;
+    } else if (p.shape === 'l_bl') {
+      pts = `${x},${y} ${x+t},${y} ${x+t},${y+h-t} ${x+w},${y+h-t} ${x+w},${y+h} ${x},${y+h}`;
+    } else {
+      pts = `${x+w-t},${y} ${x+w},${y} ${x+w},${y+h} ${x},${y+h} ${x},${y+h-t} ${x+w-t},${y+h-t}`;
+    }
+    const lx = x + w / 2, ly = y + h / 2 + 2;
+    return `
+      <g ${clickAttr}>
+        <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="#f59e0b" fill-opacity="0.06" stroke="#f59e0b" stroke-opacity="0.28" stroke-width="0.8" stroke-dasharray="2 2"/>
+        <polygon points="${pts}" fill="${role.fill}" stroke="${role.stroke}" stroke-width="1.7" stroke-linejoin="round"/>
+        <text x="${lx}" y="${ly}" fill="#fde68a" font-size="7.5" font-weight="900" text-anchor="middle">L자벽(${p.official})</text>
+      </g>`;
+  } else {
+    // 경엄폐 바리케이드/낮은 장애물 탑뷰
+    return `
+      <g ${clickAttr}>
+        <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${role.fill}" stroke="${role.stroke}" stroke-width="1.4" stroke-dasharray="4 2"/>
+        <text x="${x+w/2}" y="${y+h/2+3}" fill="#6ee7b7" font-size="7" font-weight="900" text-anchor="middle">경엄폐</text>
+      </g>`;
+  }
+}
+
 function renderDevlanMapSvg(missionId) {
+  const isAlt = !!(state.devlan && state.devlan.altTerrainMode);
   const bRect = (x, y, w, h, label) => `
     <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="#2c3a35" stroke="#64748b" stroke-width="1.4"/>
     ${label ? `<text x="${x+w/2}" y="${y+h/2+4}" fill="#cbd5e1" font-size="10" font-weight="800" text-anchor="middle">${label}</text>` : ''}`;
@@ -177,8 +261,17 @@ function renderDevlanMapSvg(missionId) {
     extras = dzNum(78,24,1) + dzNum(220,24,2) + dzNum(272,110,3) + dzNum(220,194,4) + dzNum(78,194,5) + dzNum(28,110,6);
   }
 
+  const altLayout = (typeof DEVLAN_ALT_LAYOUTS !== 'undefined' && DEVLAN_ALT_LAYOUTS[missionId]) || null;
+  if (isAlt && altLayout && Array.isArray(altLayout.pieces)) {
+    terrain = altLayout.pieces.map(p => renderAltTerrainPieceSvg(missionId, p)).join('');
+  }
+
   return `
-    <div class="devlan-map-wrap">
+    <div class="devlan-map-wrap space-y-2">
+      <div class="pack-seg">
+        <button type="button" class="${!isAlt ? 'active-2024' : ''}" onclick="setDevlanTerrainMode(false)">🗺️ 공식 기호 (A~D)</button>
+        <button type="button" class="${isAlt ? 'active-2025' : ''}" onclick="setDevlanTerrainMode(true)">🧱 대체 배치 모드 (MDF)</button>
+      </div>
       <svg viewBox="0 0 300 220" xmlns="http://www.w3.org/2000/svg">
         <rect x="0" y="0" width="300" height="220" fill="#0d131f"/>
         <path d="M150 6 V214 M6 110 H294" stroke="#263042" stroke-width="1" stroke-dasharray="4 4"/>
@@ -190,15 +283,26 @@ function renderDevlanMapSvg(missionId) {
       <div class="map-legend">
         <span><i class="map-dot" style="background:#f59e0b;"></i>플레이어 배치</span>
         <span><i class="map-dot" style="background:#64748b;"></i>NPO 드롭존(번호)</span>
-        <span><i class="map-dot" style="background:#2c3a35;border:1px solid #64748b;"></i>Volkus 지형</span>
+        ${isAlt ? `
+          <span><i class="map-dot" style="background:#06b6d4;"></i>고지대 2층</span>
+          <span><i class="map-dot" style="background:#f59e0b;"></i>L자 중엄폐</span>
+          <span><i class="map-dot" style="background:#10b981;"></i>경엄폐</span>
+        ` : `<span><i class="map-dot" style="background:#2c3a35;border:1px solid #64748b;"></i>Volkus 지형</span>`}
         ${(missionId===2||missionId===4)?`<span><i class="map-dot" style="background:#f97316;border-radius:999px;"></i>목표물</span>`:''}
         ${(missionId===1||missionId===3)?`<span><i class="map-dot" style="background:#10b981;"></i>탈출선</span>`:''}
       </div>
+      ${isAlt && altLayout ? `
+        <div class="devlan-alt-summary">
+          <div style="font-weight:900;color:#fde68a;font-size:11px;">🧱 필요 지형 요약: ${esc(altLayout.needSummary)}</div>
+          <div style="font-size:10px;color:#cbd5e1;margin-top:2px;">💡 맵 위의 각 지형 도형을 터치하면 MDF 대체 규격과 배치 팁이 바로 열립니다.</div>
+        </div>
+      ` : ''}
     </div>`;
 }
 
 function pickMyTeamForDevlan() {
   state.appMode = 'devlan';
+  state.matchFlow = 'devlan';
   state.pickerTarget = 'my';
   saveState();
   goToView('factions');
@@ -235,15 +339,40 @@ function renderDevlanHub() {
     </button>
   `).join('');
 
+  const story = (typeof DEVLAN_STORIES !== 'undefined' && DEVLAN_STORIES[selM.id]) || null;
+  const prologue = (typeof DEVLAN_CAMPAIGN_PROLOGUE !== 'undefined') ? DEVLAN_CAMPAIGN_PROLOGUE : null;
+  const prologueEl = document.getElementById('dv-prologue-slot');
+  if (prologueEl && prologue) {
+    const pOpen = !!(state.devlan && state.devlan.prologueOpen);
+    prologueEl.innerHTML = `
+      <div class="devlan-prologue-card space-y-2">
+        <button type="button" class="flex items-center justify-between gap-2 w-full text-left" style="background:transparent;padding:0;color:inherit;" onclick="state.devlan.prologueOpen=!state.devlan.prologueOpen;saveState();renderDevlanHub();">
+          <div style="min-width:0;">
+            <div class="mono" style="font-size:9.5px;color:#fca5a5;font-weight:800;">CAMPAIGN PROLOGUE // 배경 스토리</div>
+            <div style="font-weight:900;font-size:13.5px;color:#fff;margin-top:1px;" class="truncate">📖 ${esc(prologue.title)}</div>
+          </div>
+          <span class="badge badge-soft-red shrink-0">${pOpen ? '접기 ▲' : '읽기 ▼'}</span>
+        </button>
+        ${pOpen ? `<div style="font-size:12px;color:#e2e8f0;line-height:1.55;border-top:1px solid rgba(239,68,68,0.28);padding-top:8px;">${esc(prologue.body)}</div>` : ''}
+      </div>`;
+  }
+
   document.getElementById('dv-briefing').innerHTML = `
     <div class="card space-y-2" style="border-color:rgba(239,68,68,0.5);">
       <div class="flex items-center justify-between">
         <span style="font-weight:900;font-size:15px;color:#fca5a5;">MISSION ${selM.code}: ${esc(selM.name)}</span>
         <span class="badge badge-orange">드롭존 ${selM.dropZones}곳</span>
       </div>
+      ${story ? `
+        <div class="devlan-story-box space-y-2">
+          <div class="mono" style="font-size:9.5px;color:#fca5a5;font-weight:800;">📜 작전 상황 브리핑</div>
+          <div style="font-size:12px;color:#f1f5f9;line-height:1.55;">${esc(story.brief)}</div>
+          <div class="devlan-why-box"><b>🎯 작전 핵심 이유:</b> ${esc(story.why)}</div>
+        </div>
+      ` : ''}
       ${renderDevlanMapSvg(selM.id)}
       <div class="rule-alert">
-        <div style="font-weight:800;color:var(--orange);margin-bottom:3px;">📦 초기 배치 & 덱 규칙</div>
+        <div style="font-weight:800;color:var(--orange);margin-bottom:3px;">📦 초기 배치 &amp; 덱 규칙</div>
         <div style="font-size:11px;line-height:1.45;">${esc(selM.setupSummary)}</div>
       </div>
       <div style="font-size:11px;color:#cbd5e1;line-height:1.45;">
@@ -560,8 +689,12 @@ function confirmStartDevlanMission() {
     operatives: npoOps
   };
 
+  const prevAltMode = !!(state.devlan && state.devlan.altTerrainMode);
+  const prevPrologueOpen = !!(state.devlan && state.devlan.prologueOpen);
   state.devlan = {
     missionId: m.id,
+    altTerrainMode: prevAltMode,
+    prologueOpen: prevPrologueOpen,
     deck: shuffleArr(mainCards),
     discard: [],
     removed: [],
@@ -1083,6 +1216,9 @@ function buildDevlanBranchSectionHtml() {
   const nextId = state.devlan.nextMissionId;
   const nextM = nextId ? getDevlanMission(nextId) : null;
 
+  const storyObj = (typeof DEVLAN_STORIES !== 'undefined' && DEVLAN_STORIES[m.id]) || null;
+  const epiTxt = storyObj ? (outcome === 'win' ? storyObj.winEpi : storyObj.loseEpi) : '';
+  const epiHtml = epiTxt ? `<div class="devlan-epilogue-box ${outcome==='lose'?'lose':''}"><b>📖 작전 에필로그:</b> ${esc(epiTxt)}</div>` : '';
   let nextGuideHtml = '';
   if (outcome) {
     if (nextM) {
@@ -1091,6 +1227,7 @@ function buildDevlanBranchSectionHtml() {
           <div style="font-size:12px;font-weight:800;color:#fff;">
             ${outcome === 'win' ? '🟢 승리 분기 →' : '🔴 패배 분기 →'} <b>MISSION ${nextM.code}: ${esc(nextM.name)}</b>
           </div>
+          ${epiHtml}
           <div style="font-size:11px;color:#cbd5e1;">생존 아군 로스터를 유지한 채 다음 미션의 초기 배치(주사위/맵)와 덱을 세팅합니다.</div>
           <div class="grid-2">
             <button class="btn btn-xs btn-cyan" onclick="advanceToNextDevlanMission(false)">➡️ 다음 미션 (현 체력 인계)</button>
@@ -1104,7 +1241,8 @@ function buildDevlanBranchSectionHtml() {
       nextGuideHtml = `
         <div class="rule-alert mt-2 space-y-2" style="border-color:var(--emerald);background:var(--emerald-bg);">
           <div style="font-size:13px;font-weight:900;color:#fff;">${endLabel}</div>
-          <button class="btn btn-sm btn-emerald w-full" onclick="advanceToNextDevlanMission(false)">🏁 캠페인 결과 확인 & 허브로</button>
+          ${epiHtml}
+          <button class="btn btn-sm btn-emerald w-full" onclick="advanceToNextDevlanMission(false)">🏁 캠페인 결과 확인 &amp; 허브로</button>
         </div>`;
     }
   }

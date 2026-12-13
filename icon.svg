@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#171d29"/>
+      <stop offset="100%" stop-color="#0b0e14"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#ea580c"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="108" fill="url(#bg)"/>
+  <rect x="34" y="34" width="444" height="444" rx="82" fill="none" stroke="url(#gold)" stroke-width="16"/>
+  <rect x="58" y="58" width="396" height="396" rx="64" fill="none" stroke="#263042" stroke-width="4" stroke-dasharray="14 10"/>
+  <!-- Pure vector K -->
+  <path d="M126 146 H172 V234 L244 146 H298 L216 246 L304 366 H248 L184 276 L172 290 V366 H126 Z" fill="url(#gold)"/>
+  <!-- Pure vector T -->
+  <path d="M276 146 H398 V188 H360 V366 H314 V188 H276 Z" fill="#f8fafc"/>
+  <!-- Accent tactical chevron -->
+  <path d="M166 410 L256 432 L346 410" fill="none" stroke="url(#gold)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
