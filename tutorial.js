@@ -13,7 +13,7 @@ const TUT_BOARD_H = 12;
 const TUT_SCALE = 20;
 
 const TUT_TERRAINS = [
-  { id: 'vantage', type: 'vantage', label: '⬆️ 고지대', x: 2.2, y: 1.0, w: 3.6, h: 2.6 },
+  { id: 'vantage', type: 'vantage', label: '고지대', x: 2.2, y: 1.0, w: 3.6, h: 2.6 },
   { id: 'light1',  type: 'light',   label: '경엄폐',    x: 4.8, y: 5.4, w: 2.8, h: 0.7 },
   { id: 'heavy1',  type: 'heavy',   label: '중엄폐',    x: 8.8, y: 2.2, w: 0.9, h: 5.2 },
   { id: 'light2',  type: 'light',   label: '경엄폐',    x: 12.2, y: 7.0, w: 0.7, h: 3.0 }
@@ -32,10 +32,10 @@ let tut = null;
 
 function createTutorialBaseModels() {
   return [
-    { id: 'a1', team: 'my',    name: '아군 소총수', role: '사격형', x: 3.2, y: 7.6, hp: 12, maxHp: 12, ap: 3, maxAp: 3, order: 'conceal', ready: true,  sv: '3+', m: 6, icon: '🔫', usedActions: [] },
-    { id: 'a2', team: 'my',    name: '아군 돌격병', role: '근접형', x: 6.2, y: 9.2, hp: 12, maxHp: 12, ap: 3, maxAp: 3, order: 'engage',  ready: true,  sv: '3+', m: 6, icon: '⚔️', usedActions: [] },
-    { id: 'e1', team: 'enemy', name: '적군 저격수', role: '은신형', x: 13.6, y: 8.6, hp: 8,  maxHp: 8,  ap: 2, maxAp: 2, order: 'conceal', ready: true,  sv: '4+', m: 6, icon: '🎯', usedActions: [] },
-    { id: 'e2', team: 'enemy', name: '적군 보병',   role: '교전형', x: 13.6, y: 5.2, hp: 8,  maxHp: 8,  ap: 2, maxAp: 2, order: 'engage',  ready: true,  sv: '4+', m: 6, icon: '🗡️', usedActions: [] }
+    { id: 'a1', team: 'my',    name: '아군 소총수', role: '사격형', x: 3.2, y: 7.6, hp: 12, maxHp: 12, ap: 3, maxAp: 3, order: 'conceal', ready: true,  sv: '3+', m: 6, icon: '소', usedActions: [] },
+    { id: 'a2', team: 'my',    name: '아군 돌격병', role: '근접형', x: 6.2, y: 9.2, hp: 12, maxHp: 12, ap: 3, maxAp: 3, order: 'engage',  ready: true,  sv: '3+', m: 6, icon: '돌', usedActions: [] },
+    { id: 'e1', team: 'enemy', name: '적군 저격수', role: '은신형', x: 13.6, y: 8.6, hp: 8,  maxHp: 8,  ap: 2, maxAp: 2, order: 'conceal', ready: true,  sv: '4+', m: 6, icon: '저', usedActions: [] },
+    { id: 'e2', team: 'enemy', name: '적군 보병',   role: '교전형', x: 13.6, y: 5.2, hp: 8,  maxHp: 8,  ap: 2, maxAp: 2, order: 'engage',  ready: true,  sv: '4+', m: 6, icon: '보', usedActions: [] }
   ];
 }
 
@@ -164,7 +164,7 @@ function setupTutorialStep(idx) {
     m('a2').x = 2.4; m('a2').y = 10.8;
     m('e1').x = 14.2; m('e1').y = 8.6; m('e1').order = 'conceal';
     m('e2').x = 12.0; m('e2').y = 5.0; m('e2').order = 'engage';
-    tut.moveTarget = { x: 6.0, y: 6.6, label: '📍 엄폐 뒤 (6" 내)' };
+    tut.moveTarget = { x: 6.0, y: 6.6, label: '엄폐 뒤 (6" 내)' };
   } else if (idx === 4) {
     // 4단계: 사격 주사위 상쇄(일반 1:1 / 치명 2:1) & 엄폐 자동 방어
     tut.selectedId = 'a1';
@@ -175,15 +175,15 @@ function setupTutorialStep(idx) {
     m('e1').x = 14.4; m('e1').y = 3.2; m('e1').order = 'conceal';
     m('e2').x = 13.5; m('e2').y = 8.4; m('e2').order = 'engage'; m('e2').hp = 8; // 경엄폐2 뒤 교전
   } else if (idx === 5) {
-    // 5단계: 시야 방해(Obscured) 강등 체험 & 고지대(Vantage)
+    // 5단계: 차폐(Obscured) 강등 체험 & 고지대(Vantage)
     tut.selectedId = 'a1';
     tut.targetId = 'e1';
     tut.ctrlTab = 'attack';
     m('a1').x = 4.2; m('a1').y = 4.6; m('a1').order = 'engage'; m('a1').ap = 3;
     m('a2').x = 3.0; m('a2').y = 10.0;
-    m('e1').x = 13.8; m('e1').y = 4.6; m('e1').order = 'engage'; m('e1').hp = 8; // 중엄폐1 너머(>1" 떨어짐 -> 시야 방해!)
+    m('e1').x = 13.8; m('e1').y = 4.6; m('e1').order = 'engage'; m('e1').hp = 8; // 중엄폐1 너머(>1" 떨어짐 -> 차폐!)
     m('e2').x = 14.6; m('e2').y = 8.8; m('e2').order = 'conceal';
-    tut.moveTarget = { x: 4.0, y: 2.3, label: '⬆️ 고지대 등반' };
+    tut.moveTarget = { x: 4.0, y: 2.3, label: '고지대 등반' };
   } else if (idx === 6) {
     // 6단계: 부상(Injured) 페널티 & CP 지휘 리롤
     tut.selectedId = 'a1';
@@ -203,7 +203,7 @@ function setupTutorialStep(idx) {
     m('a2').x = 6.2; m('a2').y = 8.8; m('a2').order = 'engage'; m('a2').ap = 3;
     m('e1').x = 14.5; m('e1').y = 3.5; m('e1').order = 'conceal';
     m('e2').x = 12.6; m('e2').y = 8.8; m('e2').order = 'engage'; m('e2').hp = 7;
-    tut.moveTarget = { x: 11.7, y: 8.8, label: '⚔️ 돌격 (1" 진입)' };
+    tut.moveTarget = { x: 11.7, y: 8.8, label: '돌격 (1" 진입)' };
   } else if (idx === 8) {
     // 8단계: 목표물 점령 & 승리 점수(Crit / Tac / Kill / Primary Op)
     tut.selectedId = 'a2';
@@ -231,7 +231,7 @@ function setupTutorialStep(idx) {
     m('a2').x = 5.2; m('a2').y = 9.8; m('a2').order = 'engage'; m('a2').ap = 3; m('a2').ready = true;
     m('e1').x = 13.6; m('e1').y = 8.4; m('e1').order = 'conceal'; m('e1').hp = 6; m('e1').ready = true;
     m('e2').x = 12.0; m('e2').y = 5.4; m('e2').order = 'engage';  m('e2').hp = 6; m('e2').ready = true;
-    tut.skirmishLog = ['⚔️ 미니 실전 모의전 시작! 배운 룰로 아군 2명을 자유롭게 조작해 1턴을 완주하세요.'];
+    tut.skirmishLog = ['미니 실전 모의전 시작! 배운 룰로 아군 2명을 자유롭게 조작해 1턴을 완주하세요.'];
   }
 }
 
@@ -251,7 +251,7 @@ function openTutorialMode(mode = 'course') {
     backBtn.textContent = tutReturnView === 'tracker' ? '← 운드표로' : (tutReturnView === 'home' ? '← 홈으로' : '← 돌아가기');
   }
   goToView('tutorial');
-  toast('🎓 킬팀 입문 튜토리얼 · 준비 5단계 · 이동 동적 계산 · 4 TP 완주 (본 게임 데이터 유지)');
+  toast('킬팀 입문 튜토리얼 · 준비 5단계 · 이동 동적 계산 · 4 TP 완주 (본 게임 데이터 유지)');
 }
 
 function exitTutorialMode() {
@@ -318,7 +318,7 @@ function segIntersectsRect(x1, y1, x2, y2, r) {
          segIntersectsSeg(x1, y1, x2, y2, r.x, ry2, r.x, r.y);
 }
 
-// 순수 라이트 룰 사격 가능 여부 · 사거리 · 엄폐 · 시야 방해 · 고지대 판정 엔진
+// 순수 라이트 룰 사격 가능 여부 · 사거리 · 엄폐 · 차폐 · 고지대 판정 엔진
 function evalTutorialLOS(atk, def, weaponRange = 0) {
   if (!atk || !def) return null;
   const rawDist = Math.hypot(def.x - atk.x, def.y - atk.y);
@@ -377,25 +377,28 @@ function evalTutorialLOS(atk, def, weaponRange = 0) {
   const blockedReason = blockReasons[0] || '';
 
   let lineColor = '#10b981';
-  let badgeText = '🎯 개활지 사격 가능';
+  let badgeText = '개활지 사격 가능';
   if (!canShoot) {
     lineColor = '#ef4444';
-    if (rawDist <= 1.08) badgeText = '⚔️ 1" 근접 범위 (사격 불가)';
-    else if (outOfRange) badgeText = `🚫 사거리 초과 (${dist}" > ${weaponRange}")`;
-    else if (atk.order === 'conceal') badgeText = '🚫 공격자 은신 중 (사격 불가)';
-    else badgeText = '🚫 엄폐 뒤 은신 타겟 불가 (2" 초과)';
+    if (rawDist <= 1.08) badgeText = '1" 근접 범위 (사격 불가)';
+    else if (outOfRange) badgeText = `사거리 초과 (${dist}" > ${weaponRange}")`;
+    else if (atk.order === 'conceal') badgeText = '공격자 은신 중 (사격 불가)';
+    else badgeText = '엄폐 뒤 은신 타겟 불가 (2" 초과)';
   } else if (isObscured) {
     lineColor = '#a855f7';
-    badgeText = '🌫️ 시야 방해 (Obscured · 치명 강등/성공 -1)';
+    badgeText = '차폐 (Obscured · 치명 강등/성공 -1)';
   } else if (vantageOverride) {
     lineColor = '#06b6d4';
-    badgeText = '⬆️ 고지대 은신 관통 사격 (Accurate 1)';
+    badgeText = '고지대 은신 관통 사격 (강화 엄폐 · Accurate 미적용)';
+  } else if (isVantage && def.order === 'engage') {
+    lineColor = '#06b6d4';
+    badgeText = '고지대 사격 (교전 대상: Accurate 1)';
   } else if (isVantage) {
     lineColor = '#06b6d4';
-    badgeText = '⬆️ 고지대 사격 (Accurate 1)';
+    badgeText = '고지대 사격 (은신 대상: Accurate 미적용)';
   } else if (hasCover) {
     lineColor = '#f59e0b';
-    badgeText = '🛡️ 엄폐 사격 (적 자동 방어 +1)';
+    badgeText = '엄폐 사격 (적 자동 방어 +1)';
   }
 
   return {
@@ -409,6 +412,7 @@ function evalTutorialLOS(atk, def, weaponRange = 0) {
     coverType,
     isObscured,
     isVantage,
+    vantageAccurate: (isVantage && def.order === 'engage') ? 1 : 0,
     vantageOverride,
     lineColor,
     badgeText
@@ -434,20 +438,20 @@ function evalTutorialMove(model, destX, destY, moveType) {
 
   if (!startInVantage && endInVantage) {
     climbCost = 2;
-    costReasons.push('⬆️ 고지대 등반(Climb) +2"');
+    costReasons.push('고지대 등반(Climb) +2"');
   }
   const lights = TUT_TERRAINS.filter(t => t.type === 'light');
   for (const lt of lights) {
     if (segIntersectsRect(model.x, model.y, destX, destY, lt) && !pointInRect(destX, destY, lt)) {
       traverseCost += 2;
-      costReasons.push('🧱 경엄폐 넘기(Traverse) +2"');
+      costReasons.push('경엄폐 넘기(Traverse) +2"');
       break;
     }
   }
   const heavy = TUT_TERRAINS.find(t => t.type === 'heavy');
   if (heavy && segIntersectsRect(model.x, model.y, destX, destY, heavy)) {
     heavyBlocked = true;
-    costReasons.push('⛔ 중엄폐 벽 관통 불가 (우회 이동 필요)');
+    costReasons.push('중엄폐 벽 관통 불가 (우회 이동 필요)');
   }
 
   const totalCost = Math.round((rawDist + climbCost + traverseCost) * 10) / 10;
@@ -494,8 +498,8 @@ function renderMoveCalcBoxHtml(model, moveType, calc) {
   return `
     <div class="move-calc-box space-y-1">
       <div class="flex items-center justify-between gap-2">
-        <span class="mono" style="font-size:10px;color:var(--cyan);font-weight:900;">📏 이동 동적 계산기 (${esc(model.name)})</span>
-        <span class="badge ${injured?'badge-soft-red':'badge-emerald'} mono">${injured?'⚠️ 부상 M-2"':'정상 M '+baseM+'"'}</span>
+        <span class="mono" style="font-size:10px;color:var(--cyan);font-weight:900;">이동 동적 계산기 (${esc(model.name)})</span>
+        <span class="badge ${injured?'badge-soft-red':'badge-emerald'} mono">${injured?'부상 M-2"':'정상 M '+baseM+'"'}</span>
       </div>
       <div class="move-calc-pills">
         <span class="badge badge-cyan mono">재배치 ${effRep}"</span>
@@ -506,7 +510,7 @@ function renderMoveCalcBoxHtml(model, moveType, calc) {
       ${calc ? `
         <div style="margin-top:5px;padding:6px 8px;border-radius:8px;background:${calc.ok?'rgba(16,185,129,0.12)':'rgba(239,68,68,0.14)'};border:1px solid ${calc.ok?'rgba(16,185,129,0.5)':'rgba(239,68,68,0.6)'};">
           <div style="font-weight:800;color:${calc.ok?'#a7f3d0':'#fecaca'};">
-            ${calc.ok ? '✅ 이동 가능' : '🚫 이동 불가'}: 직선 ${calc.rawDist}"${calc.climbCost?` + 등반 ${calc.climbCost}"`:''}${calc.traverseCost?` + 넘기 ${calc.traverseCost}"`:''} = <b>${calc.totalCost}"</b> / 허용 <b>${calc.maxDist}"</b>
+            ${calc.ok ? '이동 가능' : '이동 불가'}: 직선 ${calc.rawDist}"${calc.climbCost?` + 등반 ${calc.climbCost}"`:''}${calc.traverseCost?` + 넘기 ${calc.traverseCost}"`:''} = <b>${calc.totalCost}"</b> / 허용 <b>${calc.maxDist}"</b>
           </div>
           ${calc.costReasons.length ? `<div style="font-size:10px;color:#fde68a;margin-top:2px;">지형 보정: ${calc.costReasons.join(' · ')}</div>` : ''}
           ${calc.blockers.length ? `<div style="font-size:10.5px;color:#fca5a5;margin-top:2px;">• ${calc.blockers.map(b => esc(b)).join('<br>• ')}</div>` : ''}
@@ -521,11 +525,11 @@ function getTutorialStepMeta(idx) {
       num: 0, chap: 0, short: '⓪ 준비 5단계',
       title: '준비 과정 · 전투 시작 전 5단계 셋업 체험',
       rule: '실제 킬팀은 TP 1을 굴리기 전에 ① 킬팀·장비 → ② Crit/Tac Op 미션 → ③ Primary Op 비공개 잠금 → ④ 드롭존 배치·초기 오더 → ⑤ 정찰(Scouting) 5단계를 순서대로 준비합니다.',
-      appTip: '실제 앱에서는 1~2단계에서 킬팀을 편성한 뒤 상단 [🎯 미션·점수]에서 2024/2026 미션과 Primary Op 잠금을 완료하고 TP 1 전략 페이즈로 들어갑니다.',
+      appTip: '실제 앱에서는 1~2단계에서 킬팀을 편성한 뒤 상단 [미션·점수]에서 2024/2026 미션과 Primary Op 잠금을 완료하고 TP 1 전략 페이즈로 들어갑니다.',
       tasks: [
         { key: 'prepEquip',   text: '① 공용 장비(수류탄/연막탄/바리케이드) 1종 선택' },
         { key: 'prepOps',     text: '② Crit Op 미션 & Tac Op 카드 선택' },
-        { key: 'prepPrimary', text: '③ Primary Op 선택 후 [🔒 비공개 잠금] 확정' },
+        { key: 'prepPrimary', text: '③ Primary Op 선택 후 [비공개 잠금] 확정' },
         { key: 'prepDeploy',  text: '④ 전장 드롭존에 아군 배치 & 초기 은신 오더 확인' },
         { key: 'prepScout',   text: '⑤ 정찰(Scouting) 옵션 1개 선택 (3" 무료 전진 체험)' }
       ]
@@ -535,71 +539,71 @@ function getTutorialStepMeta(idx) {
     {
       num: 1, chap: 1, short: '① 선공·CP', title: '1단계 · 게임 구조(TP 1~4) · 선공 주사위 · CP',
       rule: '킬팀 한 판은 4번의 터닝 포인트(TP 1~4)로 진행됩니다. 매 TP 시작마다 1D6 선공 주사위를 굴려 이긴 쪽이 선공/후공을 고르며, TP 2부터는 후공 팀에게 보상으로 +2 CP(선공은 +1 CP)가 주어집니다.',
-      appTip: '실제 앱에서는 양 팀 편성이 끝나거나 다음 라운드로 넘어갈 때 전략 페이즈 팝업이 자동으로 열립니다. 언제든 상단 [🎲 선공] 버튼으로도 열 수 있습니다.',
+      appTip: '실제 앱에서는 양 팀 편성이 끝나거나 다음 라운드로 넘어갈 때 전략 페이즈 팝업이 자동으로 열립니다. 언제든 상단 [선공] 버튼으로도 열 수 있습니다.',
       tasks: [
-        { key: 'rollInit',  text: '아래 전략 페이즈 카드에서 [🎲 선공 1D6 굴리기]를 누르세요' },
-        { key: 'pickFirst', text: '[🛡️ 내 팀 선공 확정] 버튼을 눌러 선공 차례를 시작하세요' }
+        { key: 'rollInit',  text: '아래 전략 페이즈 카드에서 [선공 1D6 굴리기]를 누르세요' },
+        { key: 'pickFirst', text: '[내 팀 선공 확정] 버튼을 눌러 선공 차례를 시작하세요' }
       ]
     },
     {
       num: 2, chap: 1, short: '② 전략·화력플로이', title: '2단계 · 전략 플로이(Strategy) vs 화력 플로이(Firefight)',
-      rule: 'CP를 쓰는 플로이는 두 종류입니다. [📜 전략 플로이]는 요원이 움직이기 전 "전략 페이즈"에 켜서 그 TP 끝까지 팀 전체에 지속 적용됩니다. 반면 [⚡ 화력 플로이]는 교전 도중 "화력 페이즈"에 특정 순간 1회 즉발로 씁니다. (팩션 플로이는 TP당 각 1회 제한 · 공용 지휘 리롤만 반복 가능)',
-      appTip: '실제 앱에서는 전략 페이즈 팝업 3단계에서 전략 플로이를 켜고, 운드표·조종 창·전투 해결기의 [📜 플로이] 버튼으로 화력 플로이를 즉발 사용합니다.',
+      rule: 'CP를 쓰는 플로이는 두 종류입니다. [전략 플로이]는 요원이 움직이기 전 "전략 페이즈"에 켜서 그 TP 끝까지 팀 전체에 지속 적용됩니다. 반면 [화력 플로이]는 교전 도중 "화력 페이즈"에 특정 순간 1회 즉발로 씁니다. (팩션 플로이는 TP당 각 1회 제한 · 공용 지휘 리롤만 반복 가능)',
+      appTip: '실제 앱에서는 전략 페이즈 팝업 3단계에서 전략 플로이를 켜고, 운드표·조종 창·전투 해결기의 [플로이] 버튼으로 화력 플로이를 즉발 사용합니다.',
       tasks: [
-        { key: 'useStratPloy',   text: '전략 페이즈에서 [📜 전략 플로이: 집중 사격 (-1 CP)]을 발동해 "TP 끝까지 지속"을 확인하세요' },
-        { key: 'enterFirefight', text: '[⚔️ 화력 페이즈 진입]을 눌러 전략 플로이가 잠기는 타이밍 규칙을 확인하세요' },
-        { key: 'useFfPloy',      text: '화력 페이즈에서 [⚡ 화력 플로이: 긴급 엄폐 (-1 CP)]를 발동해 TP당 1회 제한을 확인하세요' },
+        { key: 'useStratPloy',   text: '전략 페이즈에서 [전략 플로이: 집중 사격 (-1 CP)]을 발동해 "TP 끝까지 지속"을 확인하세요' },
+        { key: 'enterFirefight', text: '[화력 페이즈 진입]을 눌러 전략 플로이가 잠기는 타이밍 규칙을 확인하세요' },
+        { key: 'useFfPloy',      text: '화력 페이즈에서 [화력 플로이: 긴급 엄폐 (-1 CP)]를 발동해 TP당 1회 제한을 확인하세요' },
         { key: 'useCmdReroll',   text: '공용 [↻ 지휘 리롤 (-1 CP)]을 눌러 CP가 남으면 반복 가능한 공용 플로이 차이를 확인하세요' }
       ]
     },
     {
       num: 3, chap: 1, short: '③ 오더·사거리', title: '3단계 · 오더(은신/교전) & 왜 멀리서 사격이 안 될까?',
       rule: '멀리 떨어진 적이 눈앞에 보여도 사격이 막히는 대표 이유는 ① 내가 은신(Conceal) 상태, ② 적이 엄폐 1" 뒤 은신(2" 초과), ③ 무기 사거리(Range 6"/8") 초과입니다. 직접 세 가지를 하나씩 확인해 보세요.',
-      appTip: '실제 앱 [🔫 공격·무장] 탭에서는 은신 중 비소음 사격을 자동 차단하고, 무기 이름 아래 주황 배지(Range 6" 등)를 터치하면 규칙 설명이 바로 뜹니다.',
+      appTip: '실제 앱 [공격·무장] 탭에서는 은신 중 비소음 사격을 자동 차단하고, 무기 이름 아래 주황 배지(Range 6" 등)를 터치하면 규칙 설명이 바로 뜹니다.',
       tasks: [
         { key: 'checkConcealBlock', text: '전장에서 은신 중인 [적군 저격수]를 터치해 "공격자 은신 + 엄폐 뒤 은신" 사격 불가 사유를 확인하세요' },
-        { key: 'switchEngage',      text: '조종 창에서 내 요원을 [⚔️ 교전(Engage)] 오더로 전환하세요' },
-        { key: 'checkRangeBlock',   text: '단거리 [🔫 샷건 (Range 6")]을 든 채 멀리 있는 [적군 보병]을 터치해 "사거리 6" 초과" 불가 사유를 확인하세요' },
-        { key: 'switchRifle',       text: '무기를 [🎯 볼트 라이플 (사거리 무제한)]으로 바꿔 사격 가능(초록/주황 선)으로 전환하세요' }
+        { key: 'switchEngage',      text: '조종 창에서 내 요원을 [교전(Engage)] 오더로 전환하세요' },
+        { key: 'checkRangeBlock',   text: '단거리 [샷건 (Range 6")]을 든 채 멀리 있는 [적군 보병]을 터치해 "사거리 6" 초과" 불가 사유를 확인하세요' },
+        { key: 'switchRifle',       text: '무기를 [볼트 라이플 (사거리 무제한)]으로 바꿔 사격 가능(초록/주황 선)으로 전환하세요' }
       ]
     },
     {
       num: 4, chap: 1, short: '④ 이동 4종', title: '4단계 · 이동 4종(재배치·대시·돌격·후퇴)과 병행 금지',
       rule: '이동은 재배치(6", 1AP)·대시(3", 1AP)·돌격(8", 1AP)·후퇴(6", 2AP) 4가지입니다. 재배치+대시는 함께 쓸 수 있지만, 재배치와 돌격·후퇴는 같은 활성화에 병행 금지입니다. 또한 재배치·대시로는 적의 빨간 1" 통제 범위 안에 들어갈 수 없습니다.',
-      appTip: '실제 앱 [🏃 이동 & AP] 탭은 이미 쓴 이동과 충돌하는 버튼을 자동으로 잠급니다. 실수로 눌렀다면 상단 [↩️ 되돌리기]나 X 닫기 3지선다로 AP를 복구할 수 있습니다.',
+      appTip: '실제 앱 [이동 & AP] 탭은 이미 쓴 이동과 충돌하는 버튼을 자동으로 잠급니다. 실수로 눌렀다면 상단 [↩되돌리기]나 X 닫기 3지선다로 AP를 복구할 수 있습니다.',
       tasks: [
-        { key: 'doRep',   text: '[🏃 재배치 (-1 AP)] 클릭 → 전장의 [📍 엄폐 뒤 (6" 내)]로 이동해 돌격/후퇴가 잠기는 걸 확인하세요' },
-        { key: 'doDash',  text: '[💨 대시 3" (-1 AP)] 클릭 → 전장의 [📍 추가 3" 대시]로 이동해 재배치+대시 연계를 체험하세요' },
+        { key: 'doRep',   text: '[재배치 (-1 AP)] 클릭 → 전장의 [엄폐 뒤 (6" 내)]로 이동해 돌격/후퇴가 잠기는 걸 확인하세요' },
+        { key: 'doDash',  text: '[대시 3" (-1 AP)] 클릭 → 전장의 [추가 3" 대시]로 이동해 재배치+대시 연계를 체험하세요' },
         { key: 'ackMove', text: '병행 금지 요약 카드에서 [✓ 이동 4종 규칙 확인] 버튼을 누르세요' }
       ]
     },
     {
       num: 5, chap: 2, short: '⑤ 사격·상쇄', title: '5단계 · 사격 주사위 상쇄(1:1 / 2:1) & 엄폐 자동 방어',
       rule: '사격은 공격 주사위(HIT 이상 성공 · 6 치명타)와 방어 주사위(SV 이상 성공 · 6 치명 방어)를 상쇄합니다. 일반 명중 1개는 일반 방어 1개로 막지만, 치명타 1개를 막으려면 치명 방어 1개 또는 일반 방어 2개가 필요합니다. 엄폐(Cover)는 일반 방어 1개를 굴리지 않고 자동 확보합니다.',
-      appTip: '실제 앱은 무기를 누를 때가 아니라 [🎲 공격 굴리기]를 누르는 순간 AP를 후차감합니다. 전투 해결기의 [🛡️ 엄폐] 스위치를 켜면 자동 방어 1개가 반영됩니다.',
+      appTip: '실제 앱은 무기를 누를 때가 아니라 [공격 굴리기]를 누르는 순간 AP를 후차감합니다. 전투 해결기의 [엄폐] 스위치를 켜면 자동 방어 1개가 반영됩니다.',
       tasks: [
-        { key: 'openShoot', text: '[🔫 공격·무장] 탭에서 [🔫 볼트 라이플 사격]을 여세요 (아직 AP 미차감)' },
-        { key: 'rollAtk',   text: '[🎲 공격 주사위 굴리기 (-1 AP)]를 눌러 치명 1 + 일반 2 명중을 확인하세요' },
-        { key: 'rollDef',   text: '[🛡️ 방어 굴리기]를 눌러 엄폐 ✓ 포함 상쇄 매칭(일반 2개 상쇄 → 치명 1개 관통)을 확인하세요' },
-        { key: 'applyDmg',  text: '[💥 4 DMG 피해 적용]을 눌러 적 체력이 깎이는 걸 확인하세요' }
+        { key: 'openShoot', text: '[공격·무장] 탭에서 [볼트 라이플 사격]을 여세요 (아직 AP 미차감)' },
+        { key: 'rollAtk',   text: '[공격 주사위 굴리기 (-1 AP)]를 눌러 치명 1 + 일반 2 명중을 확인하세요' },
+        { key: 'rollDef',   text: '[방어 굴리기]를 눌러 엄폐 ✓ 포함 상쇄 매칭(일반 2개 상쇄 → 치명 1개 관통)을 확인하세요' },
+        { key: 'applyDmg',  text: '[4 DMG 피해 적용]을 눌러 적 체력이 깎이는 걸 확인하세요' }
       ]
     },
     {
-      num: 6, chap: 2, short: '⑥ 시야방해·고지', title: '6단계 · 시야 방해(Obscured) 강등 & 고지대(Vantage)',
-      rule: '사격선이 양쪽 모두 1" 넘게 떨어진 중엄폐(Heavy) 벽을 통과하면 시야 방해(Obscured)가 걸려 공격 치명타가 일반으로 강등되고, 일반 성공 1개가 자동 제거됩니다. 반면 고지대(Vantage, 2"↑)에 올라 내려다보고 쏘면 Accurate 1(주사위 1개 자동 일반 성공) 보너스를 얻습니다.',
-      appTip: '실제 앱 전투 해결기에서 [🌫️ 시야 방해]와 [⬆️ 고지대] 칩을 켜면 치명타 강등·제거·자동 성공이 전부 자동 계산됩니다.',
+      num: 6, chap: 2, short: '⑥ 차폐·고지', title: '6단계 · 차폐(Obscured) 강등 & 고지대(Vantage)',
+      rule: '사격선이 양쪽 모두 1" 넘게 떨어진 중엄폐(Heavy) 벽을 통과하면 차폐(Obscured)가 걸려 공격 치명타가 일반으로 강등되고, 일반 성공 1개가 자동 제거됩니다. 반면 고지대(Vantage, 2"↑)에서 교전(Engage) 대상을 내려다보고 쏘면 Accurate 1(주사위 1개 자동 일반 성공)을 얻습니다. 은신(Conceal) 대상에는 Accurate가 적용되지 않으며, 경엄폐 뒤 은신 적은 조준 가능하되 방어자가 강화 엄폐를 얻습니다.',
+      appTip: '실제 앱 전투 해결기에서 [차폐]와 [고지대] 칩을 켜면 치명타 강등·제거·자동 성공이 전부 자동 계산됩니다.',
       tasks: [
-        { key: 'obsShoot',  text: '중엄폐 너머 [적군 저격수]를 향해 [🌫️ 시야 방해 사격 굴리기]를 눌러 치명타 강등 & 일반 1개 제거를 확인하세요' },
-        { key: 'climbVant', text: '[🏃 이동 & AP] 탭 → [🏃 재배치 (-1 AP)] 후 전장의 [⬆️ 고지대 등반] 지점으로 올라가세요' },
-        { key: 'vantShoot', text: '[🔫 공격·무장] 탭에서 [⬆️ 고지대 사격 굴리기]를 눌러 ✓ AUTO(Accurate 1)를 확인하세요' }
+        { key: 'obsShoot',  text: '중엄폐 너머 [적군 저격수]를 향해 [차폐 사격 굴리기]를 눌러 치명타 강등 & 일반 1개 제거를 확인하세요' },
+        { key: 'climbVant', text: '[이동 & AP] 탭 → [재배치 (-1 AP)] 후 전장의 [고지대 등반] 지점으로 올라가세요' },
+        { key: 'vantShoot', text: '[공격·무장] 탭에서 [고지대 사격 굴리기]를 눌러 ✓ AUTO(Accurate 1)를 확인하세요' }
       ]
     },
     {
       num: 7, chap: 2, short: '⑦ 부상·리롤', title: '7단계 · 부상(Injured) 페널티 & CP 지휘 리롤',
       rule: '체력이 최대치의 절반 미만으로 떨어지면 부상(Injured) 상태가 되어 이동력 -2", 모든 무기 명중 요구치 +1(예: 3+ → 4+) 페널티를 받습니다. 중요한 주사위가 실패했을 때는 팀 자원인 CP를 1 소모해 주사위 1개를 다시 굴릴 수 있습니다(지휘 리롤).',
-      appTip: '실제 앱은 체력이 절반 미만이 되면 카드에 빨간 경고 테두리와 [⚠️ 부상] 배지를 띄우고, 전투 해결기 명중 요구치에 +1을 자동 반영합니다.',
+      appTip: '실제 앱은 체력이 절반 미만이 되면 카드에 빨간 경고 테두리와 [부상] 배지를 띄우고, 전투 해결기 명중 요구치에 +1을 자동 반영합니다.',
       tasks: [
-        { key: 'rollInj',  text: '부상(5/12W · 4+ 명중) 상태에서 [🎲 부상 사격 굴리기]를 눌러 눈 3이 실패(MISS)하는 걸 확인하세요' },
+        { key: 'rollInj',  text: '부상(5/12W · 4+ 명중) 상태에서 [부상 사격 굴리기]를 눌러 눈 3이 실패(MISS)하는 걸 확인하세요' },
         { key: 'cpReroll', text: '[↻ 지휘 리롤 (-1 CP)] 버튼을 눌러 실패한 눈 3을 다시 굴려 명중으로 살려내세요' }
       ]
     },
@@ -608,32 +612,32 @@ function getTutorialStepMeta(idx) {
       rule: '근접전(Fight)은 적 1" 통제 범위 안에서만 가능하므로, 먼저 교전 상태로 돌격(Charge: 8")해 1" 안으로 진입합니다. 근접전은 양쪽이 주사위를 동시에 굴린 뒤 공격자부터 번갈아 [타격(피해 주기)] 또는 [패리(상대 성공 주사위 1개 지우기)]를 선택합니다.',
       appTip: '상대 체력이 낮아 내 타격으로 끝낼 수 있으면 바로 타격해 반격을 끊고, 상대가 살아남아 아프게 반격할 것 같으면 패리로 방어하는 것이 핵심입니다.',
       tasks: [
-        { key: 'clickCharge', text: '[🏃 이동 & AP] 탭에서 [⚡ 돌격 8" (-1 AP)]을 누르세요' },
-        { key: 'doCharge',    text: '전장의 [⚔️ 돌격 (1" 진입)] 지점을 터치해 적군 보병 1" 안으로 붙으세요' },
-        { key: 'parryOnce',   text: '[⚔️ 체인소드 근접전] → 주사위 굴림 후 [🛡️ 패리(Parry)]를 1회 눌러 상대 반격을 지워보세요' },
-        { key: 'winMelee',    text: '남은 주사위로 [⚔️ 타격(Strike)]을 눌러 적군 보병을 제압하세요' }
+        { key: 'clickCharge', text: '[이동 & AP] 탭에서 [돌격 8" (-1 AP)]을 누르세요' },
+        { key: 'doCharge',    text: '전장의 [돌격 (1" 진입)] 지점을 터치해 적군 보병 1" 안으로 붙으세요' },
+        { key: 'parryOnce',   text: '[체인소드 근접전] → 주사위 굴림 후 [패리(Parry)]를 1회 눌러 상대 반격을 지워보세요' },
+        { key: 'winMelee',    text: '남은 주사위로 [타격(Strike)]을 눌러 적군 보병을 제압하세요' }
       ]
     },
     {
       num: 9, chap: 3, short: '⑨ 목표·점수', title: '9단계 · 목표물 점령 & 승리 점수(Crit / Tac / Kill Op)',
       rule: '킬팀 승패는 총 승리 점수(VP)로 결정됩니다. ① Crit Op(목표물 점령·미션 액션), ② Tac Op(비밀 작전), ③ Kill Op(적 처치 수 비례 자동 점수), ④ Primary Op(셋 중 하나를 지정해 점수의 절반 올림 보너스)를 합산합니다.',
-      appTip: '실제 앱 상단 [🎒 토큰 → 🏆 점수판]에서 적을 쓰러뜨릴 때마다 Kill Op 점수가 자동 계산되며, Primary Op를 고르면 총 VP가 바로 반영됩니다.',
+      appTip: '실제 앱 상단 [토큰 → 점수판]에서 적을 쓰러뜨릴 때마다 Kill Op 점수가 자동 계산되며, Primary Op를 고르면 총 VP가 바로 반영됩니다.',
       tasks: [
-        { key: 'capObj',     text: '목표물 1" 위에서 [🎯 미션 액션 (-1 AP)]을 눌러 Crit Op +1 VP를 획득하세요' },
+        { key: 'capObj',     text: '목표물 2" 이내에서 [미션 액션 (-1 AP)]을 눌러 Crit Op +1 VP를 획득하세요' },
         { key: 'pickPrimary', text: '아래 미니 점수판에서 [★ Primary Op: Kill Op]를 선택해 보너스 VP가 더해지는 걸 확인하세요' }
       ]
     },
     {
       num: 10, chap: 3, short: '⑩ 반격·TP', title: '10단계 · 반격(Counteract) & 턴 종료 · 다음 TP',
       rule: '내 팀에 대기 중인 요원이 0명인데 상대 팀에 아직 대기 요원이 남았다면, 내 차례에 이미 완료된 [교전(Engage)] 요원 1명으로 무료 1 AP [반격(Counteract)]을 수행할 수 있습니다(요원당 TP별 1회). 양 팀 모두 끝나면 다음 TP로 넘어가 AP·대기 상태가 초기화됩니다.',
-      appTip: '실제 앱은 내 팀 대기 요원이 0명일 때 교전 완료 요원을 열면 하단에 [⚡ 반격(Counteract) 완료] 버튼을 띄워주고, 양 팀 모두 끝나면 YES/NO 다음 턴 팝업을 띄웁니다.',
+      appTip: '실제 앱은 내 팀 대기 요원이 0명일 때 교전 완료 요원을 열면 하단에 [반격(Counteract) 완료] 버튼을 띄워주고, 양 팀 모두 끝나면 YES/NO 다음 턴 팝업을 띄웁니다.',
       tasks: [
-        { key: 'doCounteract', text: '대기 0명 상황에서 완료된 교전 요원(소총수)으로 [⚡ 반격(Counteract) 사격 실행]을 누르세요' },
-        { key: 'nextTp',       text: '양 팀 완료 후 나타나는 라운드 종료 배너에서 [✅ 예 — TP 2로 넘어가기]를 눌러 초기화를 확인하세요' }
+        { key: 'doCounteract', text: '대기 0명 상황에서 완료된 교전 요원(소총수)으로 [반격(Counteract) 사격 실행]을 누르세요' },
+        { key: 'nextTp',       text: '양 팀 완료 후 나타나는 라운드 종료 배너에서 [예 — TP 2로 넘어가기]를 눌러 초기화를 확인하세요' }
       ]
     },
     {
-      num: 11, chap: 3, short: '⑪ 미니 실전', title: '11단계 · 🏆 미니 1턴 실전 모의전 (졸업 시험)',
+      num: 11, chap: 3, short: '⑪ 미니 실전', title: '11단계 · 미니 1턴 실전 모의전 (졸업 시험)',
       rule: '지금까지 배운 라이트 룰을 모두 써서 아군 2명(소총수·돌격병)으로 적군 2명을 상대로 1개 라운드를 직접 플레이해 보세요! 내 요원 1명이 턴을 마치면 적군 AI가 자동으로 1명 움직입니다.',
       appTip: '목표물 점령(1 AP) 또는 적 1명 이상 격파를 달성하고, 아군 2명 모두 [✓ 턴 종료]를 마치면 튜토리얼 졸업입니다!',
       tasks: [
@@ -657,7 +661,7 @@ function markTutSubDone(key) {
   tut.subDone[key] = true;
   if (isTutStepComplete(tut.step) && !tut.completedSteps.includes(tut.step)) {
     tut.completedSteps.push(tut.step);
-    toast(`🎉 ${tut.step + 1}단계 완료!`);
+    toast(`${tut.step + 1}단계 완료!`);
   }
 }
 
@@ -692,7 +696,7 @@ function renderTutorialBoardSvg() {
     } else if (t.type === 'heavy') {
       return `
         <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="#334155" stroke="#94a3b8" stroke-width="1.8"/>
-        <text x="${x + w/2}" y="${y + h/2 + 3}" fill="#f8fafc" font-size="8.5" font-weight="900" text-anchor="middle" transform="rotate(-90 ${x+w/2} ${y+h/2})">${t.label} (시야방해)</text>`;
+        <text x="${x + w/2}" y="${y + h/2 + 3}" fill="#f8fafc" font-size="8.5" font-weight="900" text-anchor="middle" transform="rotate(-90 ${x+w/2} ${y+h/2})">${t.label} (차폐)</text>`;
     } else {
       return `
         <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="#45331e" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="3 2"/>
@@ -705,7 +709,7 @@ function renderTutorialBoardSvg() {
   const objSvg = `
     <circle cx="${ox}" cy="${oy}" r="${TUT_SCALE * 1.15}" fill="${objColor}" fill-opacity="0.14" stroke="${objColor}" stroke-width="1.5" stroke-dasharray="4 3"/>
     <circle cx="${ox}" cy="${oy}" r="6" fill="${objColor}" stroke="#fff" stroke-width="1.2"/>
-    <text x="${ox}" y="${oy + 18}" fill="${tut.objCaptured ? '#67e8f9' : '#fdba74'}" font-size="8.5" font-weight="900" text-anchor="middle">${tut.objCaptured ? '🛡️ 점령됨 (+1 VP)' : '🎯 목표물'}</text>`;
+    <text x="${ox}" y="${oy + 18}" fill="${tut.objCaptured ? '#67e8f9' : '#fdba74'}" font-size="8.5" font-weight="900" text-anchor="middle">${tut.objCaptured ? '점령됨 (+1 VP)' : '목표물'}</text>`;
 
   // Weapon range ring (when Range 6" or 8" active!) + movement ring + 1" enemy Control Range + Prep Drop Zones
   let rangeOverlay = '';
@@ -779,14 +783,14 @@ function renderTutorialBoardSvg() {
       (hintKey === 'checkRangeBlock' && m.id === 'e2')
     );
     const ordFill = m.order === 'engage' ? '#f59e0b' : '#06b6d4';
-    const ordSym = m.order === 'engage' ? '⚔' : '🛡';
+    const ordSym = m.order === 'engage' ? '교' : '은';
     const shortNm = m.name.split(' ')[1] || m.name;
     return `
       <g onclick="onTutModelClick('${m.id}', event)" style="cursor:pointer;${dead?'opacity:0.42;':''}">
         ${pulseEnemy ? `<circle cx="${cx}" cy="${cy}" r="18" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-dasharray="4 3"/>` : ''}
         ${isSel ? `<circle cx="${cx}" cy="${cy}" r="15" fill="none" stroke="#67e8f9" stroke-width="1.8"/>` : ''}
         <circle cx="${cx}" cy="${cy}" r="11.5" fill="${fill}" stroke="${stroke}" stroke-width="2.2"/>
-        <text x="${cx}" y="${cy + 4}" font-size="11" text-anchor="middle">${dead ? '💀' : m.icon}</text>
+        <text x="${cx}" y="${cy + 4}" font-size="11" text-anchor="middle">${dead ? 'X' : m.icon}</text>
         <circle cx="${cx + 9}" cy="${cy - 9}" r="5.5" fill="${ordFill}" stroke="#090d14" stroke-width="1"/>
         <text x="${cx + 9}" y="${cy - 6.5}" font-size="6.5" text-anchor="middle" fill="#090d14" font-weight="900">${ordSym}</text>
         <rect x="${cx - 28}" y="${cy + 13}" width="56" height="12" rx="3" fill="${injured?'#450a0a':'#090d14'}" fill-opacity="0.9"/>
@@ -802,7 +806,7 @@ function renderTutorialBoardSvg() {
       </div>
       ${!los.canShoot ? `
         <div class="tut-reason-card">
-          <div style="font-weight:900;margin-bottom:2px;">❓ 왜 사격이 불가능한가요?</div>
+          <div style="font-weight:900;margin-bottom:2px;">왜 사격이 불가능한가요?</div>
           ${los.blockReasons.map(r => `<div>• ${esc(r)}</div>`).join('')}
         </div>` : ''}
     </div>
@@ -835,10 +839,10 @@ function onTutModelClick(modelId, ev) {
     tut.sandboxMoveId = clicked.id;
     if (clicked.team === 'enemy') {
       tut.targetId = clicked.id;
-      toast(`🎯 타겟·이동 선택: ${clicked.name} — 전장 빈 곳을 터치해 이동 가능`);
+      toast(`타겟·이동 선택: ${clicked.name} — 전장 빈 곳을 터치해 이동 가능`);
     } else {
       tut.selectedId = clicked.id;
-      toast(`🛡️ 공격자·이동 선택: ${clicked.name} — 전장 빈 곳을 터치해 이동 가능`);
+      toast(`공격자·이동 선택: ${clicked.name} — 전장 빈 곳을 터치해 이동 가능`);
     }
     renderTutorialView();
     return;
@@ -847,7 +851,7 @@ function onTutModelClick(modelId, ev) {
   if (tut.mode === 'full4tp') {
     if (clicked.team === 'enemy') {
       tut.targetId = clicked.id;
-      toast(`🎯 타겟 지정: ${clicked.name}`);
+      toast(`타겟 지정: ${clicked.name}`);
     } else if (clicked.hp > 0) {
       tut.selectedId = clicked.id;
       tut.moveMode = '';
@@ -863,13 +867,13 @@ function onTutModelClick(modelId, ev) {
     const atk = tut.models.find(m => m.id === tut.selectedId);
     if (tut.step === 2 && clicked.id === 'e1') {
       markTutSubDone('checkConcealBlock');
-      toast('🚫 확인 완료! 엄폐 뒤 은신 적은 2" 밖에서 사격 불가입니다.');
+      toast('확인 완료! 엄폐 뒤 은신 적은 2" 밖에서 사격 불가입니다.');
     } else if (tut.step === 2 && clicked.id === 'e2') {
       if (atk && atk.order === 'engage' && tut.weaponRange === 6) {
         markTutSubDone('checkRangeBlock');
-        toast('🚫 사거리 6" 초과 확인! 이제 무제한 라이플로 무기를 바꿔 보세요.');
+        toast('사거리 6" 초과 확인! 이제 무제한 라이플로 무기를 바꿔 보세요.');
       } else if (atk && atk.order === 'conceal') {
-        toastWarn('먼저 내 요원을 [⚔️ 교전(Engage)] 오더로 전환해 주세요!');
+        toastWarn('먼저 내 요원을 [교전(Engage)] 오더로 전환해 주세요!');
       }
     }
   } else {
@@ -896,23 +900,23 @@ function onTutWaypointClick(ev) {
 
   if (tut.step === 3 && wasMode === 'reposition') {
     markTutSubDone('doRep');
-    tut.moveTarget = { x: 8.6, y: 7.4, label: '📍 추가 3" 대시' };
-    toast('🏃 재배치(6") 완료! 이제 돌격/후퇴는 잠겼지만 [💨 대시 3"]는 추가로 쓸 수 있습니다.');
+    tut.moveTarget = { x: 8.6, y: 7.4, label: '추가 3" 대시' };
+    toast('재배치(6") 완료! 이제 돌격/후퇴는 잠겼지만 [대시 3"]는 추가로 쓸 수 있습니다.');
   } else if (tut.step === 3 && wasMode === 'dash') {
     markTutSubDone('doDash');
     tut.moveTarget = null;
-    toast('💨 대시(3") 완료! 재배치 + 대시로 총 9" 전진했습니다.');
+    toast('대시(3") 완료! 재배치 + 대시로 총 9" 전진했습니다.');
   } else if (tut.step === 5 && wasMode === 'reposition') {
     markTutSubDone('climbVant');
     tut.ctrlTab = 'attack';
     tut.targetId = 'e1';
     tut.combatBox = null;
-    toast('⬆️ 고지대 등반 완료! 이제 [⬆️ 고지대 사격 굴리기]를 눌러 Accurate 1을 확인하세요.');
+    toast('고지대 등반 완료! 이제 [고지대 사격 굴리기]를 눌러 Accurate 1을 확인하세요.');
   } else if (tut.step === 7 && wasMode === 'charge') {
     markTutSubDone('doCharge');
     tut.ctrlTab = 'attack';
     tut.targetId = 'e2';
-    toast('⚔️ 적 1" 통제 범위 진입 완료! 이제 [⚔️ 체인소드 근접전]을 시작하세요.');
+    toast('적 1" 통제 범위 진입 완료! 이제 [체인소드 근접전]을 시작하세요.');
   }
   renderTutorialView();
 }
@@ -932,12 +936,12 @@ function onTutBoardBgClick(ev) {
       const calc = evalTutorialMove(sel, x, y, tut.sandboxMoveType);
       tut.lastMoveCalc = calc;
       if (!calc.ok) {
-        toastWarn(`🚫 ${calc.blockers[0]}`);
+        toastWarn(`${calc.blockers[0]}`);
         renderTutorialView();
         return;
       }
       sel.x = x; sel.y = y;
-      toast(`✅ 이동 완료! 총 ${calc.totalCost}" / 허용 ${calc.maxDist}"`);
+      toast(`이동 완료! 총 ${calc.totalCost}" / 허용 ${calc.maxDist}"`);
     } else {
       sel.x = x; sel.y = y;
       tut.lastMoveCalc = null;
@@ -953,7 +957,7 @@ function onTutBoardBgClick(ev) {
     const calc = evalTutorialMove(atk, x, y, tut.moveMode);
     tut.lastMoveCalc = calc;
     if (!calc.ok) {
-      toastWarn(`🚫 ${calc.blockers[0]}`);
+      toastWarn(`${calc.blockers[0]}`);
       renderTutorialView();
       return;
     }
@@ -961,7 +965,7 @@ function onTutBoardBgClick(ev) {
     const modeName = tut.moveMode === 'charge' ? '돌격' : (tut.moveMode === 'dash' ? '대시' : (tut.moveMode === 'fallback' ? '후퇴' : '재배치'));
     tut.moveMode = '';
     const extraTxt = calc.costReasons.length ? ` · ${calc.costReasons.join(', ')}` : '';
-    const msg = `🏃 ${atk.name} ${modeName} 완료 (총 ${calc.totalCost}" / 허용 ${calc.maxDist}"${extraTxt})`;
+    const msg = `${atk.name} ${modeName} 완료 (총 ${calc.totalCost}" / 허용 ${calc.maxDist}"${extraTxt})`;
     if (tut.mode === 'full4tp' && tut.full4) tut.full4.logs.unshift(`[TP${tut.full4.tp}] ${msg}`);
     else tut.skirmishLog.unshift(msg);
     toast(msg);
@@ -974,7 +978,7 @@ function tutStep1RollInit() {
   if (!tut) return;
   tut.initRoll = { my: 5, en: 3, picked: null };
   markTutSubDone('rollInit');
-  toast('🎲 선공 굴림 결과: 내 팀 5 vs 상대 3 — 내 팀 승리!');
+  toast('선공 굴림 결과: 내 팀 5 vs 상대 3 — 내 팀 승리!');
   renderTutorialView();
 }
 
@@ -982,37 +986,37 @@ function tutStep1PickFirst(who) {
   if (!tut || !tut.initRoll) return;
   tut.initRoll.picked = who;
   markTutSubDone('pickFirst');
-  toast(who === 'my' ? '🛡️ 내 팀 선공 확정! 화력 페이즈를 시작합니다.' : '⚔️ 상대에게 선공을 넘기고 후공을 선택했습니다.');
+  toast(who === 'my' ? '내 팀 선공 확정! 화력 페이즈를 시작합니다.' : '상대에게 선공을 넘기고 후공을 선택했습니다.');
   renderTutorialView();
 }
 // --- Step 2(신규): 전략 플로이 vs 화력 플로이 체험 액션 ---
 function tutPloyUseStrategy() {
   if (!tut || !tut.ployDemo) return;
-  if (tut.ployDemo.phase !== 'strategy') { toastWarn('🚫 전략 플로이는 전략 페이즈에서만 선언할 수 있습니다!'); return; }
+  if (tut.ployDemo.phase !== 'strategy') { toastWarn('전략 플로이는 전략 페이즈에서만 선언할 수 있습니다!'); return; }
   if (tut.ployDemo.stratActive) return;
   if (tut.cp < 1) { toastWarn('CP가 부족합니다.'); return; }
   tut.cp -= 1;
   tut.ployDemo.stratActive = true;
   markTutSubDone('useStratPloy');
-  toast('📜 전략 플로이 [집중 사격] 발동! 이번 TP 끝까지 아군 전원 사격 시 눈 1 리롤 적용!');
+  toast('전략 플로이 [집중 사격] 발동! 이번 TP 끝까지 아군 전원 사격 시 눈 1 리롤 적용!');
   renderTutorialView();
 }
 function tutPloyEnterFirefight() {
   if (!tut || !tut.ployDemo) return;
   tut.ployDemo.phase = 'firefight';
   markTutSubDone('enterFirefight');
-  toast('⚔️ 화력 페이즈 진입! 이제 전략 플로이는 잠기고, 화력 플로이를 사용할 수 있습니다.');
+  toast('화력 페이즈 진입! 이제 전략 플로이는 잠기고, 화력 플로이를 사용할 수 있습니다.');
   renderTutorialView();
 }
 function tutPloyUseFirefight() {
   if (!tut || !tut.ployDemo) return;
-  if (tut.ployDemo.phase !== 'firefight') { toastWarn('먼저 [⚔️ 화력 페이즈 진입] 버튼을 눌러주세요.'); return; }
-  if (tut.ployDemo.ffUsed) { toastWarn('⛔ 팩션 화력 플로이는 TP당 1회만 사용 가능합니다!'); return; }
+  if (tut.ployDemo.phase !== 'firefight') { toastWarn('먼저 [화력 페이즈 진입] 버튼을 눌러주세요.'); return; }
+  if (tut.ployDemo.ffUsed) { toastWarn('팩션 화력 플로이는 TP당 1회만 사용 가능합니다!'); return; }
   if (tut.cp < 1) { toastWarn('CP가 부족합니다.'); return; }
   tut.cp -= 1;
   tut.ployDemo.ffUsed = true;
   markTutSubDone('useFfPloy');
-  toast('⚡ 화력 플로이 [긴급 엄폐] 즉발 발동! (이번 공격 1회 방어 강화 · 이번 TP 사용 완료)');
+  toast('화력 플로이 [긴급 엄폐] 즉발 발동! (이번 공격 1회 방어 강화 · 이번 TP 사용 완료)');
   renderTutorialView();
 }
 function tutPloyUseCmdReroll() {
@@ -1036,7 +1040,7 @@ function tutToggleOrder(modelId) {
   if (tut.mode === 'course' && tut.step === 2 && m.id === 'a1' && m.order === 'engage') {
     markTutSubDone('switchEngage');
     tut.ctrlTab = 'attack';
-    toast('⚔️ 교전 전환! 이제 단거리 [🔫 샷건 (6")] 상태로 [적군 보병]을 눌러 사거리 제한을 확인하세요.');
+    toast('교전 전환! 이제 단거리 [샷건 (6")] 상태로 [적군 보병]을 눌러 사거리 제한을 확인하세요.');
   }
   renderTutorialView();
 }
@@ -1049,7 +1053,7 @@ function tutSetWeaponRange(rng) {
     const atk = tut.models.find(m => m.id === 'a1');
     if (atk && atk.order === 'engage') {
       markTutSubDone('switchRifle');
-      toast('🎯 볼트 라이플(사거리 무제한) 장착! 이제 멀리 있는 교전 적을 조준할 수 있습니다.');
+      toast('볼트 라이플(사거리 무제한) 장착! 이제 멀리 있는 교전 적을 조준할 수 있습니다.');
     } else {
       toastWarn('먼저 내 요원을 교전(Engage) 오더로 바꿔 주세요!');
     }
@@ -1073,17 +1077,17 @@ function tutStartMove(type) {
   tut.moveMode = type;
 
   if (tut.step === 3 && type === 'reposition') {
-    toast('🏃 -1 AP! 전장의 [📍 엄폐 뒤 (6" 내)] 지점을 터치하세요.');
+    toast('-1 AP! 전장의 [엄폐 뒤 (6" 내)] 지점을 터치하세요.');
   } else if (tut.step === 3 && type === 'dash') {
-    toast('💨 -1 AP! 전장의 [📍 추가 3" 대시] 지점을 터치하세요.');
+    toast('-1 AP! 전장의 [추가 3" 대시] 지점을 터치하세요.');
   } else if (tut.step === 5 && type === 'reposition') {
-    toast('🏃 -1 AP! 전장의 [⬆️ 고지대 등반] 지점을 터치하세요.');
+    toast('-1 AP! 전장의 [고지대 등반] 지점을 터치하세요.');
   } else if (tut.step === 7 && type === 'charge') {
     markTutSubDone('clickCharge');
-    toast('⚡ -1 AP! 전장의 [⚔️ 돌격 (1" 진입)] 지점을 터치하세요.');
+    toast('-1 AP! 전장의 [돌격 (1" 진입)] 지점을 터치하세요.');
   } else if (tut.mode === 'full4tp' || tut.step === 10) {
     tut.lastMoveCalc = null;
-    toast(`📍 전장 위 원하는 위치를 터치해 ${type==='charge'?'돌격(적 1" 내)':(type==='dash'?'3" 대시':(type==='fallback'?'후퇴':'재배치'))}하세요! (지형 비용 자동 계산)`);
+    toast(`전장 위 원하는 위치를 터치해 ${type==='charge'?'돌격(적 1" 내)':(type==='dash'?'3" 대시':(type==='fallback'?'후퇴':'재배치'))}하세요! (지형 비용 자동 계산)`);
   }
   renderTutorialView();
 }
@@ -1103,11 +1107,11 @@ function tutOpenAttack(mode, specialTag = '') {
 
   const los = evalTutorialLOS(atk, def, tut.weaponRange || 0);
   if (mode === 'ranged' && los && !los.canShoot) {
-    toastWarn(`🚫 ${los.blockedReason}`);
+    toastWarn(`${los.blockedReason}`);
     return;
   }
   if (mode === 'melee' && los && los.dist > 1.15) {
-    toastWarn('🚫 근접전은 적 1" 통제 범위 안에서만 가능합니다! 먼저 돌격(Charge)하세요.');
+    toastWarn('근접전은 적 1" 통제 범위 안에서만 가능합니다! 먼저 돌격(Charge)하세요.');
     return;
   }
 
@@ -1120,8 +1124,8 @@ function tutOpenAttack(mode, specialTag = '') {
     rolledDef: false,
     defDice: [],
     rerolledOnce: false,
-    coverAuto: (mode === 'ranged' && los && los.hasCover) ? 1 : 0,
-    isVantage: !!(los && los.isVantage),
+    coverAuto: (mode === 'ranged' && los && los.hasCover) ? (los.vantageOverride ? 2 : 1) : 0,
+    isVantage: !!(los && los.vantageAccurate > 0),
     isObscured: !!(los && los.isObscured),
     isInjured: atk.hp < (atk.maxHp / 2),
     cancelLines: [],
@@ -1157,7 +1161,7 @@ function tutRollCombatAtk() {
       ];
       cb.rolledAtk = true;
       markTutSubDone('rollAtk');
-      toast('🎲 공격 굴림 완료 (-1 AP 후차감): 치명 1 · 일반 2 명중!');
+      toast('공격 굴림 완료 (-1 AP 후차감): 치명 1 · 일반 2 명중!');
     } else if (tut.mode === 'course' && tut.step === 5 && cb.specialTag === 'obscured') {
       // Step 5 part 1: Obscured downgrade (6 -> HIT, one HIT discarded!)
       cb.atkDice = [
@@ -1168,7 +1172,7 @@ function tutRollCombatAtk() {
       ];
       cb.rolledAtk = true;
       markTutSubDone('obsShoot');
-      toast('🌫️ 시야 방해 적용! 6(치명)→일반 강등 & 일반 성공 1개 자동 제거!');
+      toast('차폐 적용! 6(치명)→일반 강등 & 일반 성공 1개 자동 제거!');
     } else if (tut.mode === 'course' && tut.step === 5 && cb.isVantage) {
       // Step 5 part 2: Vantage Accurate 1
       cb.atkDice = [
@@ -1179,7 +1183,7 @@ function tutRollCombatAtk() {
       ];
       cb.rolledAtk = true;
       markTutSubDone('vantShoot');
-      toast('⬆️ 고지대 Accurate 1 발동! 주사위 1개가 자동 성공(✓ AUTO)되었습니다.');
+      toast('고지대 Accurate 1 발동! 주사위 1개가 자동 성공(✓ AUTO)되었습니다.');
     } else if (tut.mode === 'course' && tut.step === 6) {
       // Step 6: Injured (3+ -> 4+) so rolling a '3' is a MISS!
       cb.atkDice = [
@@ -1190,7 +1194,7 @@ function tutRollCombatAtk() {
       ];
       cb.rolledAtk = true;
       markTutSubDone('rollInj');
-      toast('⚠️ 부상(4+ 명중) 때문에 눈 3이 실패(MISS)했습니다! CP 리롤로 살려보세요.');
+      toast('부상(4+ 명중) 때문에 눈 3이 실패(MISS)했습니다! CP 리롤로 살려보세요.');
     } else {
       // Step 10 Mini Skirmish: real D6 rolls!
       const hitNeed = cb.isInjured ? 4 : 3;
@@ -1237,7 +1241,7 @@ function tutRollCombatAtk() {
       });
     }
     cb.rolledAtk = true;
-    cb.meleeLog = ['🔥 근접 주사위 동시 굴림 완료! 공격자부터 [🛡️ 패리] 또는 [⚔️ 타격]을 선택하세요.'];
+    cb.meleeLog = ['근접 주사위 동시 굴림 완료! 공격자부터 [패리] 또는 [타격]을 선택하세요.'];
   }
   renderTutorialView();
 }
@@ -1286,29 +1290,29 @@ function tutRollCombatDef() {
   const lines = [];
 
   while (dCrit > 0 && (aCrit > 0 || aHit > 0)) {
-    if (aCrit > 0) { aCrit--; dCrit--; lines.push('🛡️ 치명 방어 1개 ⇄ 🔫 치명타 1개 상쇄 (1:1)'); }
-    else { aHit--; dCrit--; lines.push('🛡️ 치명 방어 1개 ⇄ 🔫 일반 명중 1개 상쇄'); }
+    if (aCrit > 0) { aCrit--; dCrit--; lines.push('치명 방어 1개 ⇄ 치명타 1개 상쇄 (1:1)'); }
+    else { aHit--; dCrit--; lines.push('치명 방어 1개 ⇄ 일반 명중 1개 상쇄'); }
   }
   let totalNormSaves = dCover + dHit;
   let usedCoverLabel = false;
   while (totalNormSaves > 0 && (aHit > 0 || aCrit > 0)) {
-    const src = (!usedCoverLabel && dCover > 0) ? (usedCoverLabel = true, '🛡️ 엄폐 자동 방어 ✓') : '🛡️ 일반 방어 1개';
+    const src = (!usedCoverLabel && dCover > 0) ? (usedCoverLabel = true, '엄폐 자동 방어 ✓') : '일반 방어 1개';
     if (aHit > 0) {
       aHit--; totalNormSaves--;
-      lines.push(`${src} ⇄ 🔫 일반 명중 1개 상쇄 (1:1)`);
+      lines.push(`${src} ⇄ 일반 명중 1개 상쇄 (1:1)`);
     } else if (aCrit > 0 && totalNormSaves >= 2) {
       aCrit--; totalNormSaves -= 2;
-      lines.push('🛡️ 일반 방어 2개 ⇄ 🔫 치명타 1개 상쇄 (2:1 규칙!)');
+      lines.push('일반 방어 2개 ⇄ 치명타 1개 상쇄 (2:1 규칙!)');
     } else {
       break;
     }
   }
-  if (aCrit > 0) lines.push(`💥 막지 못한 치명타 ${aCrit}개 관통 → ${aCrit * 4} DMG`);
-  if (aHit > 0)  lines.push(`💥 막지 못한 일반 명중 ${aHit}개 관통 → ${aHit * 3} DMG`);
-  if (aCrit === 0 && aHit === 0) lines.push('🛡️ 모든 공격을 완전히 방어했습니다 (0 DMG)');
+  if (aCrit > 0) lines.push(`막지 못한 치명타 ${aCrit}개 관통 → ${aCrit * 4} DMG`);
+  if (aHit > 0)  lines.push(`막지 못한 일반 명중 ${aHit}개 관통 → ${aHit * 3} DMG`);
+  if (aCrit === 0 && aHit === 0) lines.push('모든 공격을 완전히 방어했습니다 (0 DMG)');
 
   const stratBonus = (tut.mode === 'full4tp' && tut.full4 && tut.full4.stratFocusOn && (aCrit + aHit) > 0) ? 1 : 0;
-  if (stratBonus > 0) lines.push('📜 전략 플로이 [집중 사격] 보너스 → +1 DMG');
+  if (stratBonus > 0) lines.push('전략 플로이 [집중 사격] 보너스 → +1 DMG');
   cb.cancelLines = lines;
   cb.dmg = (aCrit * 4) + (aHit * 3) + stratBonus;
   if (tut.step === 4) markTutSubDone('rollDef');
@@ -1323,12 +1327,12 @@ function tutApplyRangedDmg() {
   tut.combatBox.applied = true;
   if (tut.step === 4) markTutSubDone('applyDmg');
   if (tut.mode === 'full4tp' && tut.full4 && def) {
-    tut.full4.logs.unshift(`[TP${tut.full4.tp}] 🔫 사격 → ${def.name} -${dmg} DMG (잔여 ${def.hp}W)`);
+    tut.full4.logs.unshift(`[TP${tut.full4.tp}] 사격 → ${def.name} -${dmg} DMG (잔여 ${def.hp}W)`);
   } else if (tut.step === 10 && def) {
-    tut.skirmishLog.unshift(`🔫 사격 → ${def.name} -${dmg} DMG (잔여 ${def.hp}W)`);
+    tut.skirmishLog.unshift(`사격 → ${def.name} -${dmg} DMG (잔여 ${def.hp}W)`);
     if (def.hp === 0) markTutSubDone('skGoal');
   }
-  toast(`💥 ${def ? def.name : '적군'}에게 ${dmg} DMG 적용!`);
+  toast(`${def ? def.name : '적군'}에게 ${dmg} DMG 적용!`);
   tut.combatBox = null;
   renderTutorialView();
 }
@@ -1345,7 +1349,7 @@ function tutMeleeChoice(action) {
     myDie.used = true;
     const dealt = myDie.res === 'crit' ? 5 : 4;
     cb.meleeAtkDmg += dealt;
-    cb.meleeLog.unshift(`🔥 아군 타격(${myDie.res==='crit'?'치명 5':'일반 4'} DMG) → 누적 ${cb.meleeAtkDmg} DMG`);
+    cb.meleeLog.unshift(`아군 타격(${myDie.res==='crit'?'치명 5':'일반 4'} DMG) → 누적 ${cb.meleeAtkDmg} DMG`);
     if (def && cb.meleeAtkDmg >= def.hp) {
       def.hp = 0;
       cb.applied = true;
@@ -1354,22 +1358,22 @@ function tutMeleeChoice(action) {
         markTutSubDone('winMelee');
       }
       if (tut.step === 10) {
-        tut.skirmishLog.unshift(`⚔️ 근접전 승리! ${def.name} 전투불능!`);
+        tut.skirmishLog.unshift(`근접전 승리! ${def.name} 전투불능!`);
         markTutSubDone('skGoal');
       }
-      cb.meleeLog.unshift(`💀 ${def.name} 전투불능! 반격 없이 근접전 승리!`);
-      toast(`⚔️ ${def.name} 제압 완료!`);
+      cb.meleeLog.unshift(`${def.name} 전투불능! 반격 없이 근접전 승리!`);
+      toast(`${def.name} 제압 완료!`);
       renderTutorialView();
       return;
     }
   } else {
     const oppDie = cb.defMeleeDice.find(d => !d.used && d.res !== 'miss');
-    if (!oppDie) { toast('패리할 상대 주사위가 없습니다. [⚔️ 타격]으로 마무리하세요!'); return; }
+    if (!oppDie) { toast('패리할 상대 주사위가 없습니다. [타격]으로 마무리하세요!'); return; }
     myDie.used = true;
     oppDie.used = true;
     cb.parriedCount += 1;
     if (tut.step === 7) markTutSubDone('parryOnce');
-    cb.meleeLog.unshift('🛡️ 아군 패리! 상대 반격 주사위 1개를 지웠습니다.');
+    cb.meleeLog.unshift('아군 패리! 상대 반격 주사위 1개를 지웠습니다.');
   }
 
   // Enemy counter-strike
@@ -1379,7 +1383,7 @@ function tutMeleeChoice(action) {
     const edmg = oppRem.res === 'crit' ? 4 : 3;
     cb.meleeDefDmg += edmg;
     if (atk) atk.hp = Math.max(1, atk.hp - edmg);
-    cb.meleeLog.unshift(`🗡️ 상대 반격 타격! 아군 -${edmg} DMG`);
+    cb.meleeLog.unshift(`상대 반격 타격! 아군 -${edmg} DMG`);
   }
 
   // If ally out of dice, drain remaining enemy counter-strikes & finish melee clash cleanly
@@ -1391,12 +1395,12 @@ function tutMeleeChoice(action) {
       const edmg = remE.res === 'crit' ? 4 : 3;
       cb.meleeDefDmg += edmg;
       if (atk) atk.hp = Math.max(1, atk.hp - edmg);
-      cb.meleeLog.unshift(`🗡️ 상대 추가 반격! 아군 -${edmg} DMG`);
+      cb.meleeLog.unshift(`상대 추가 반격! 아군 -${edmg} DMG`);
     }
     def.hp = Math.max(0, def.hp - cb.meleeAtkDmg);
     cb.applied = true;
     if (tut.step === 10) {
-      tut.skirmishLog.unshift(`⚔️ 근접 종료 (적 -${cb.meleeAtkDmg} / 아군 -${cb.meleeDefDmg} DMG)`);
+      tut.skirmishLog.unshift(`근접 종료 (적 -${cb.meleeAtkDmg} / 아군 -${cb.meleeDefDmg} DMG)`);
       if (def.hp === 0) markTutSubDone('skGoal');
     }
   }
@@ -1409,8 +1413,8 @@ function tutCaptureObjective() {
   const atk = tut.models.find(m => m.id === tut.selectedId);
   if (!atk || atk.ap < 1) { toastWarn('잔여 AP가 부족합니다.'); return; }
   const dObj = Math.hypot(atk.x - TUT_OBJECTIVE.x, atk.y - TUT_OBJECTIVE.y);
-  if (tut.step === 10 && dObj > 1.6) {
-    toastWarn(`⚠️ 목표물(중앙 하단) 1" 이내로 먼저 이동해야 점령할 수 있습니다! (현재 거리 ${Math.round(dObj*10)/10}")`);
+  if (tut.step === 10 && dObj > 2.2) {
+    toastWarn(`목표물(중앙 하단) 2" 이내로 먼저 이동해야 점령할 수 있습니다! (현재 거리 ${Math.round(dObj*10)/10}")`);
     return;
   }
   atk.ap = Math.max(0, atk.ap - 1);
@@ -1418,10 +1422,10 @@ function tutCaptureObjective() {
   tut.vpCrit += 1;
   if (tut.step === 8) markTutSubDone('capObj');
   if (tut.step === 10) {
-    tut.skirmishLog.unshift(`🎯 ${atk.name} 목표물 점령! (+1 VP)`);
+    tut.skirmishLog.unshift(`${atk.name} 목표물 점령! (+1 VP)`);
     markTutSubDone('skGoal');
   }
-  toast('🎯 목표물 점령 완료! Crit Op +1 VP 획득!');
+  toast('목표물 점령 완료! Crit Op +1 VP 획득!');
   renderTutorialView();
 }
 
@@ -1441,7 +1445,7 @@ function tutRunCounteractDemo() {
   tut.counteractedDone = true;
   tut.turnEnded = true;
   markTutSubDone('doCounteract');
-  toast('⚡ 반격(Counteract) 사격 완료 (-4 DMG)! 양 팀 모든 요원이 턴을 마쳤습니다.');
+  toast('반격(Counteract) 사격 완료 (-4 DMG)! 양 팀 모든 요원이 턴을 마쳤습니다.');
   renderTutorialView();
 }
 
@@ -1450,7 +1454,7 @@ function tutAdvanceTpDemo() {
   tut.tpAdvanced = true;
   tut.models.forEach(m => { if (m.hp > 0) { m.ready = true; m.ap = m.maxAp; } });
   markTutSubDone('nextTp');
-  toast('⚡ TP 2 전환 완료! CP 지급 · 모든 생존 요원의 AP와 대기 상태가 초기화되었습니다.');
+  toast('TP 2 전환 완료! CP 지급 · 모든 생존 요원의 AP와 대기 상태가 초기화되었습니다.');
   renderTutorialView();
 }
 
@@ -1463,7 +1467,7 @@ function tutSkirmishEndOp() {
   atk.ap = 0;
   tut.moveMode = '';
   tut.combatBox = null;
-  tut.skirmishLog.unshift(`✅ ${atk.name} 활성화 완료`);
+  tut.skirmishLog.unshift(`${atk.name} 활성화 완료`);
 
   // Simple Enemy AI response (1 ready enemy acts!)
   const readyEn = tut.models.find(m => m.team === 'enemy' && m.hp > 0 && m.ready);
@@ -1474,10 +1478,10 @@ function tutSkirmishEndOp() {
     if (readyEn.order === 'engage' && aliveAlly) {
       const dmg = 3;
       aliveAlly.hp = Math.max(2, aliveAlly.hp - dmg);
-      tut.skirmishLog.unshift(`🤖 ${readyEn.name} 응사! ${aliveAlly.name} -${dmg} DMG (잔여 ${aliveAlly.hp}W)`);
+      tut.skirmishLog.unshift(`${readyEn.name} 응사! ${aliveAlly.name} -${dmg} DMG (잔여 ${aliveAlly.hp}W)`);
     } else {
       readyEn.x = Math.max(10.5, readyEn.x - 1.5);
-      tut.skirmishLog.unshift(`🤖 ${readyEn.name} 엄폐를 유지하며 경계 이동`);
+      tut.skirmishLog.unshift(`${readyEn.name} 엄폐를 유지하며 경계 이동`);
     }
   }
 
@@ -1489,7 +1493,7 @@ function tutSkirmishEndOp() {
   } else {
     markTutSubDone('skFinish');
     if (isTutStepComplete(10)) {
-      toast('🏆 11단계 미니 실전 모의전 클리어! 킬팀 라이트 룰 입문을 마쳤습니다!');
+      toast('11단계 미니 실전 모의전 클리어! 킬팀 라이트 룰 입문을 마쳤습니다!');
     } else {
       toast('아군 2명 모두 완료! 목표물 점령 또는 적 1명 격파를 달성해 보세요 (↺ 다시 버튼으로 재도전 가능)');
     }
@@ -1565,13 +1569,13 @@ function renderTutorialView() {
         <button class="btn btn-xs shrink-0" onclick="selectTutorialStep(${tut.step})">↺ 다시</button>
       </div>
       <div style="font-size:12px;color:#e2e8f0;line-height:1.5;">${esc(meta.rule)}</div>
-      <div class="tut-app-tip"><b>📱 실제 앱에서는:</b> ${esc(meta.appTip)}</div>
+      <div class="tut-app-tip"><b>실제 앱에서는:</b> ${esc(meta.appTip)}</div>
       <div class="space-y-1 mt-1">
         ${meta.tasks.map(t => {
           const done = !!tut.subDone[t.key];
           const isCur = t.key === hintKey;
           return `<div class="tut-task-row ${done?'done':(isCur?'current':'')}">
-            <span>${done ? '✅' : (isCur ? '👉' : '⬜')}</span>
+            <span>${done ? '' : (isCur ? '' : '')}</span>
             <span class="flex-1">${esc(t.text)}</span>
           </div>`;
         }).join('')}
@@ -1581,10 +1585,10 @@ function renderTutorialView() {
           ${tut.step < 10
             ? `<button class="btn btn-emerald w-full tut-pulse" onclick="selectTutorialStep(${tut.step + 1})">${tut.step === -1 ? '준비 완료! 1단계 (선공·CP) 시작 →' : `다음 단계로 (${tut.step + 2}/11) →`}</button>`
             : `<div class="space-y-2">
-                <div class="badge badge-emerald w-full" style="justify-content:center;padding:8px;font-size:12px;">🏆 킬팀 라이트 룰 입문 코스 완주!</div>
+                <div class="badge badge-emerald w-full" style="justify-content:center;padding:8px;font-size:12px;">킬팀 라이트 룰 입문 코스 완주!</div>
                 <div class="grid-2">
-                  <button class="btn btn-orange" onclick="switchTutorialMode('full4tp')">🏆 4 TP 풀게임 완주 도전</button>
-                  <button class="btn btn-emerald" onclick="exitTutorialMode()">⚔️ 실전 운드표 시작</button>
+                  <button class="btn btn-orange" onclick="switchTutorialMode('full4tp')">4 TP 풀게임 완주 도전</button>
+                  <button class="btn btn-emerald" onclick="exitTutorialMode()">실전 운드표 시작</button>
                 </div>
               </div>`}
         </div>` : ''}
@@ -1617,7 +1621,7 @@ function renderTutorialControlPanelHtml(atk, pips, hintKey) {
     return `
       <div class="card space-y-2" style="padding:12px;border-color:rgba(245,158,11,0.5);">
         <div class="flex items-center justify-between">
-          <span style="font-weight:900;font-size:13.5px;color:#fff;">⚡ TP 1 전략 페이즈 · 선공(Initiative) 체험</span>
+          <span style="font-weight:900;font-size:13.5px;color:#fff;">TP 1 전략 페이즈 · 선공(Initiative) 체험</span>
           <span class="badge badge-orange mono">CP ${tut.cp}</span>
         </div>
         <div style="font-size:11.5px;color:var(--muted);line-height:1.45;">
@@ -1625,16 +1629,16 @@ function renderTutorialControlPanelHtml(atk, pips, hintKey) {
           • <b>TP 2~4:</b> 선공 팀 +1 CP · 후공 팀 +2 CP 지급 (동점 시 직전 후공 승리)
         </div>
         ${!ir ? `
-          <button class="btn btn-cyan w-full ${hintKey==='rollInit'?'tut-pulse':''}" onclick="tutStep1RollInit()">🎲 선공 1D6 주사위 굴리기</button>
+          <button class="btn btn-cyan w-full ${hintKey==='rollInit'?'tut-pulse':''}" onclick="tutStep1RollInit()">선공 1D6 주사위 굴리기</button>
         ` : `
           <div class="grid-2" style="padding:4px 0;">
-            <div class="text-center"><div style="font-size:10px;color:var(--cyan);font-weight:800;">🛡️ 내 팀</div><div class="die die-crit die-anim" style="margin:4px auto 0;width:42px;height:42px;font-size:18px;"><span>${ir.my}</span></div></div>
-            <div class="text-center"><div style="font-size:10px;color:var(--orange);font-weight:800;">⚔️ 상대 팀</div><div class="die die-miss die-anim" style="margin:4px auto 0;width:42px;height:42px;font-size:18px;"><span>${ir.en}</span></div></div>
+            <div class="text-center"><div style="font-size:10px;color:var(--cyan);font-weight:800;">내 팀</div><div class="die die-crit die-anim" style="margin:4px auto 0;width:42px;height:42px;font-size:18px;"><span>${ir.my}</span></div></div>
+            <div class="text-center"><div style="font-size:10px;color:var(--orange);font-weight:800;">상대 팀</div><div class="die die-miss die-anim" style="margin:4px auto 0;width:42px;height:42px;font-size:18px;"><span>${ir.en}</span></div></div>
           </div>
-          <div class="text-center" style="font-size:11.5px;color:#fde68a;font-weight:800;">🛡️ 내 팀 승리! 선공을 가져갈지 넘길지 선택할 수 있습니다.</div>
+          <div class="text-center" style="font-size:11.5px;color:#fde68a;font-weight:800;">내 팀 승리! 선공을 가져갈지 넘길지 선택할 수 있습니다.</div>
           <div class="grid-2">
-            <button class="btn btn-sm ${ir.picked==='my'?'btn-cyan':'btn-ghost-cyan'} ${hintKey==='pickFirst'?'tut-pulse':''}" onclick="tutStep1PickFirst('my')">🛡️ 내 팀 선공 확정</button>
-            <button class="btn btn-sm ${ir.picked==='enemy'?'btn-orange':'btn-ghost-orange'}" onclick="tutStep1PickFirst('enemy')">⚔️ 상대 선공 넘기기</button>
+            <button class="btn btn-sm ${ir.picked==='my'?'btn-cyan':'btn-ghost-cyan'} ${hintKey==='pickFirst'?'tut-pulse':''}" onclick="tutStep1PickFirst('my')">내 팀 선공 확정</button>
+            <button class="btn btn-sm ${ir.picked==='enemy'?'btn-orange':'btn-ghost-orange'}" onclick="tutStep1PickFirst('enemy')">상대 선공 넘기기</button>
           </div>
         `}
       </div>`;
@@ -1648,7 +1652,7 @@ function renderTutorialControlPanelHtml(atk, pips, hintKey) {
     return `
       <div class="card space-y-2" style="padding:12px;border-color:rgba(245,158,11,0.55);">
         <div class="flex items-center justify-between gap-2">
-          <span style="font-weight:900;font-size:13.5px;color:#fff;">📜 전략 플로이 vs ⚡ 화력 플로이 체험</span>
+          <span style="font-weight:900;font-size:13.5px;color:#fff;">전략 플로이 vs 화력 플로이 체험</span>
           <span class="badge badge-orange mono">보유 CP ${tut.cp}</span>
         </div>
         <div class="grid-2" style="font-size:10.5px;">
@@ -1664,19 +1668,19 @@ function renderTutorialControlPanelHtml(atk, pips, hintKey) {
         <div class="action-card ${pd.stratActive?'used':(!isStrat?'blocked':'')}">
           <div class="flex items-center justify-between gap-2">
             <div>
-              <div style="font-weight:900;font-size:12.5px;color:#fff;">📜 전략 플로이: 집중 사격 <span class="badge badge-cyan mono">1 CP</span></div>
+              <div style="font-weight:900;font-size:12.5px;color:#fff;">전략 플로이: 집중 사격 <span class="badge badge-cyan mono">1 CP</span></div>
               <div style="font-size:10.5px;color:var(--muted);">이번 TP 끝까지 아군 사격 시 눈 1 자동 리롤 (전략 페이즈 전용)</div>
             </div>
             <button class="btn btn-xs ${pd.stratActive?'btn-emerald':'btn-cyan'} shrink-0 ${hintKey==='useStratPloy'?'tut-pulse':''}" ${!isStrat||pd.stratActive?'disabled':''} onclick="tutPloyUseStrategy()">
-              ${pd.stratActive ? '⚡ TP 1 지속 중' : (!isStrat ? '🔒 페이즈 종료' : '발동 (-1 CP)')}
+              ${pd.stratActive ? 'TP 1 지속 중' : (!isStrat ? '페이즈 종료' : '발동 (-1 CP)')}
             </button>
           </div>
         </div>
-        ${isStrat ? `<button class="btn btn-orange w-full ${hintKey==='enterFirefight'?'tut-pulse':''}" onclick="tutPloyEnterFirefight()">⚔️ 화력 페이즈 진입 (→ 전략 플로이 잠금 확인)</button>` : `<div class="badge badge-orange w-full" style="justify-content:center;padding:5px;">⚔️ 현재 화력 페이즈 — 전략 플로이는 잠겼고 화력 플로이 사용 가능!</div>`}
+        ${isStrat ? `<button class="btn btn-orange w-full ${hintKey==='enterFirefight'?'tut-pulse':''}" onclick="tutPloyEnterFirefight()">화력 페이즈 진입 (→ 전략 플로이 잠금 확인)</button>` : `<div class="badge badge-orange w-full" style="justify-content:center;padding:5px;">현재 화력 페이즈 — 전략 플로이는 잠겼고 화력 플로이 사용 가능!</div>`}
         <div class="action-card ${pd.ffUsed?'used':(isStrat?'blocked':'')}">
           <div class="flex items-center justify-between gap-2">
             <div>
-              <div style="font-weight:900;font-size:12.5px;color:#fff;">⚡ 팩션 화력 플로이: 긴급 엄폐 <span class="badge badge-orange mono">1 CP</span></div>
+              <div style="font-weight:900;font-size:12.5px;color:#fff;">팩션 화력 플로이: 긴급 엄폐 <span class="badge badge-orange mono">1 CP</span></div>
               <div style="font-size:10.5px;color:var(--muted);">피격 순간 1회 방어 강화 (팩션 화력 플로이: TP당 1회 제한)</div>
             </div>
             <button class="btn btn-xs btn-orange shrink-0 ${hintKey==='useFfPloy'?'tut-pulse':''}" ${isStrat||pd.ffUsed?'disabled':''} onclick="tutPloyUseFirefight()">
@@ -1706,11 +1710,11 @@ function renderTutorialControlPanelHtml(atk, pips, hintKey) {
     return `
       <div class="card space-y-2" style="padding:12px;border-color:rgba(16,185,129,0.5);">
         <div class="flex items-center justify-between">
-          <span style="font-weight:900;font-size:13.5px;color:#fff;">🎯 목표물 점령 &amp; 승리 점수(VP) 체험</span>
+          <span style="font-weight:900;font-size:13.5px;color:#fff;">목표물 점령 &amp; 승리 점수(VP) 체험</span>
           <span class="badge badge-emerald mono">총 ${totalVp} VP</span>
         </div>
         <button class="btn btn-emerald w-full ${hintKey==='capObj'?'tut-pulse':''}" ${tut.objCaptured?'disabled':''} onclick="tutCaptureObjective()">
-          ${tut.objCaptured ? '✅ 목표물 점령 완료 (+1 Crit Op VP)' : '🎯 미션 액션: 목표물 점령 (-1 AP · +1 VP)'}
+          ${tut.objCaptured ? '목표물 점령 완료 (+1 Crit Op VP)' : '미션 액션: 목표물 점령 (-1 AP · +1 VP)'}
         </button>
         <div class="score-box space-y-2">
           <div class="grid-3 text-center mono" style="font-size:11px;">
@@ -1733,7 +1737,7 @@ function renderTutorialControlPanelHtml(atk, pips, hintKey) {
     return `
       <div class="card space-y-2" style="padding:12px;border-color:rgba(245,158,11,0.5);">
         <div class="flex items-center justify-between">
-          <span style="font-weight:900;font-size:13.5px;color:#fff;">⚡ 반격(Counteract) &amp; 라운드 전환 체험</span>
+          <span style="font-weight:900;font-size:13.5px;color:#fff;">반격(Counteract) &amp; 라운드 전환 체험</span>
           <span class="badge mono">아군 대기 0명 · 적 대기 1명</span>
         </div>
         <div style="font-size:11.5px;color:var(--muted);line-height:1.45;">
@@ -1741,14 +1745,14 @@ function renderTutorialControlPanelHtml(atk, pips, hintKey) {
           • 반격은 요원당 TP별 최대 1회만 가능합니다.
         </div>
         ${!tut.counteractedDone ? `
-          <button class="btn btn-orange w-full ${hintKey==='doCounteract'?'tut-pulse':''}" onclick="tutRunCounteractDemo()">⚡ 완료된 교전 요원(소총수)으로 반격 사격 실행</button>
+          <button class="btn btn-orange w-full ${hintKey==='doCounteract'?'tut-pulse':''}" onclick="tutRunCounteractDemo()">완료된 교전 요원(소총수)으로 반격 사격 실행</button>
         ` : (!tut.tpAdvanced ? `
           <div class="rule-alert-cyan space-y-2">
-            <div style="font-weight:900;font-size:12.5px;color:#fff;">🏁 TP 1 모든 요원 완료! 다음 턴(TP 2)으로 넘어가시겠습니까?</div>
+            <div style="font-weight:900;font-size:12.5px;color:#fff;">TP 1 모든 요원 완료! 다음 턴(TP 2)으로 넘어가시겠습니까?</div>
             <div style="font-size:11px;color:var(--muted);">실제 앱에서도 양 팀 대기 요원이 모두 0명이 되면 이 확인 팝업이 자동으로 뜹니다.</div>
-            <button class="btn btn-emerald w-full ${hintKey==='nextTp'?'tut-pulse':''}" onclick="tutAdvanceTpDemo()">✅ 예 — TP 2로 넘어가기 (AP·대기 초기화)</button>
+            <button class="btn btn-emerald w-full ${hintKey==='nextTp'?'tut-pulse':''}" onclick="tutAdvanceTpDemo()">예 — TP 2로 넘어가기 (AP·대기 초기화)</button>
           </div>
-        ` : `<div class="badge badge-emerald w-full" style="justify-content:center;padding:8px;">⚡ TP 2 시작! 모든 생존 요원의 AP와 대기 상태가 초기화되었습니다.</div>`)}
+        ` : `<div class="badge badge-emerald w-full" style="justify-content:center;padding:8px;">TP 2 시작! 모든 생존 요원의 AP와 대기 상태가 초기화되었습니다.</div>`)}
       </div>`;
   }
 
@@ -1772,7 +1776,7 @@ function renderTutorialControlPanelHtml(atk, pips, hintKey) {
       <div class="action-card ${usedRep?'used':''} ${repBlocked?'blocked':''}">
         <div class="flex items-center justify-between gap-2">
           <div>
-            <div style="font-weight:800;font-size:12.5px;color:#fff;">🏃 재배치 (Reposition) <span class="badge badge-cyan mono">1 AP</span></div>
+            <div style="font-weight:800;font-size:12.5px;color:#fff;">재배치 (Reposition) <span class="badge badge-cyan mono">1 AP</span></div>
             <div style="font-size:10.5px;color:var(--muted);">최대 ${injured?'4" (부상 -2")':'6"'} 이동 · 적 1" 진입 불가 · 돌격/후퇴 병행 금지</div>
           </div>
           <button class="btn btn-xs btn-cyan shrink-0 ${repPulse?'tut-pulse':''}" ${!atk.ready||atk.ap<1||repBlocked?'disabled':''} onclick="tutStartMove('reposition')">사용 (-1 AP)</button>
@@ -1781,7 +1785,7 @@ function renderTutorialControlPanelHtml(atk, pips, hintKey) {
       <div class="action-card ${usedDash?'used':''} ${dashBlocked?'blocked':''}">
         <div class="flex items-center justify-between gap-2">
           <div>
-            <div style="font-weight:800;font-size:12.5px;color:#fff;">💨 대시 (Dash) <span class="badge badge-cyan mono">1 AP</span></div>
+            <div style="font-weight:800;font-size:12.5px;color:#fff;">대시 (Dash) <span class="badge badge-cyan mono">1 AP</span></div>
             <div style="font-size:10.5px;color:var(--muted);">최대 3" 추가 이동 (부상 페널티 미적용 · 재배치와 병행 가능)</div>
           </div>
           <button class="btn btn-xs btn-cyan shrink-0 ${dashPulse?'tut-pulse':''}" ${!atk.ready||atk.ap<1||dashBlocked?'disabled':''} onclick="tutStartMove('dash')">사용 (-1 AP)</button>
@@ -1790,7 +1794,7 @@ function renderTutorialControlPanelHtml(atk, pips, hintKey) {
       <div class="action-card ${usedCharge?'used':''} ${chargeBlocked?'blocked':''}">
         <div class="flex items-center justify-between gap-2">
           <div>
-            <div style="font-weight:800;font-size:12.5px;color:#fff;">⚡ 돌격 (Charge) <span class="badge badge-orange mono">1 AP</span></div>
+            <div style="font-weight:800;font-size:12.5px;color:#fff;">돌격 (Charge) <span class="badge badge-orange mono">1 AP</span></div>
             <div style="font-size:10.5px;color:var(--muted);">최대 8" 이동 (M+2") · 적 1" 통제 범위 진입 · 교전 오더 필수</div>
           </div>
           <button class="btn btn-xs btn-orange shrink-0 ${chgPulse?'tut-pulse':''}" ${!atk.ready||atk.ap<1||chargeBlocked?'disabled':''} onclick="tutStartMove('charge')">${chargeBlocked?(usedRep||usedDash?'병행 금지':'은신 불가'):'사용 (-1 AP)'}</button>
@@ -1799,7 +1803,7 @@ function renderTutorialControlPanelHtml(atk, pips, hintKey) {
       <div class="action-card ${fallBlocked?'blocked':''}">
         <div class="flex items-center justify-between gap-2">
           <div>
-            <div style="font-weight:800;font-size:12.5px;color:#fff;">↩️ 후퇴 (Fall Back) <span class="badge badge-soft-red mono">2 AP</span></div>
+            <div style="font-weight:800;font-size:12.5px;color:#fff;">↩후퇴 (Fall Back) <span class="badge badge-soft-red mono">2 AP</span></div>
             <div style="font-size:10.5px;color:var(--muted);">적 1" 통제 범위에서 탈출해 6" 이동 · 재배치/돌격 병행 금지</div>
           </div>
           <span class="badge ${fallBlocked?'badge-soft-red':''}">${fallBlocked?'병행 금지 잠김':'근접 이탈용'}</span>
@@ -1810,17 +1814,17 @@ function renderTutorialControlPanelHtml(atk, pips, hintKey) {
       ` : ''}
       ${(tut.step === 3 || tut.step === 10) ? renderMoveCalcBoxHtml(atk, tut.moveMode, tut.lastMoveCalc) : ''}
       ${tut.step === 10 ? `
-        <button class="btn btn-sm btn-emerald w-full" ${!atk.ready||atk.ap<1||tut.objCaptured?'disabled':''} onclick="tutCaptureObjective()">🎯 미션 액션: 목표물 점령 (-1 AP · 목표물 1" 내)</button>
+        <button class="btn btn-sm btn-emerald w-full" ${!atk.ready||atk.ap<1||tut.objCaptured?'disabled':''} onclick="tutCaptureObjective()">미션 액션: 목표물 점령 (-1 AP · 목표물 2" 내)</button>
       ` : ''}`;
   } else if (tut.ctrlTab === 'attack') {
     if (tut.step === 2) {
       // Step 2: Weapon range comparison panel
       tabBody = `
         <div class="card space-y-2" style="padding:10px;">
-          <div class="mono" style="font-size:10px;color:var(--orange);font-weight:800;">🔫 무기 사거리(Range) 비교 체험</div>
+          <div class="mono" style="font-size:10px;color:var(--orange);font-weight:800;">무기 사거리(Range) 비교 체험</div>
           <div class="grid-2">
-            <button class="btn btn-sm ${tut.weaponRange===6?'btn-orange':'btn-ghost-orange'}" onclick="tutSetWeaponRange(6)">🔫 샷건 (Range 6")</button>
-            <button class="btn btn-sm ${tut.weaponRange===0?'btn-cyan':'btn-ghost-cyan'} ${hintKey==='switchRifle'?'tut-pulse':''}" onclick="tutSetWeaponRange(0)">🎯 볼트 라이플 (무제한)</button>
+            <button class="btn btn-sm ${tut.weaponRange===6?'btn-orange':'btn-ghost-orange'}" onclick="tutSetWeaponRange(6)">샷건 (Range 6")</button>
+            <button class="btn btn-sm ${tut.weaponRange===0?'btn-cyan':'btn-ghost-cyan'} ${hintKey==='switchRifle'?'tut-pulse':''}" onclick="tutSetWeaponRange(0)">볼트 라이플 (무제한)</button>
           </div>
           <div style="font-size:11px;color:var(--muted);line-height:1.45;">
             • <b>Range 6" 무기</b>를 고르면 전장에 노란 6" 원이 표시되며, 원 밖의 적은 교전 상태라도 <b>사거리 초과</b>로 쏠 수 없습니다.<br>
@@ -1833,28 +1837,28 @@ function renderTutorialControlPanelHtml(atk, pips, hintKey) {
         <div class="action-card">
           <div class="flex items-center justify-between gap-2">
             <div>
-              <div style="font-weight:800;font-size:13px;color:#fff;">🎯 볼트 라이플 (ATK 4 · HIT 3+ · DMG 3/4)</div>
-              <div style="font-size:11px;color:var(--muted);">${!tut.subDone.obsShoot?'현재 중엄폐 벽 너머 → 시야 방해(Obscured) 적용 상태':'고지대(Vantage) 위 → Accurate 1 보너스 적용!'}</div>
+              <div style="font-weight:800;font-size:13px;color:#fff;">볼트 라이플 (ATK 4 · HIT 3+ · DMG 3/4)</div>
+              <div style="font-size:11px;color:var(--muted);">${!tut.subDone.obsShoot?'현재 중엄폐 벽 너머 → 차폐(Obscured) 적용 상태':'고지대(Vantage) 위 → Accurate 1 보너스 적용!'}</div>
             </div>
             ${!tut.subDone.obsShoot
-              ? `<button class="btn btn-xs btn-orange ${hintKey==='obsShoot'?'tut-pulse':''}" onclick="tutOpenAttack('ranged','obscured')">🌫️ 시야 방해 사격</button>`
-              : `<button class="btn btn-xs btn-cyan ${hintKey==='vantShoot'?'tut-pulse':''}" ${!tut.subDone.climbVant?'disabled':''} onclick="tutOpenAttack('ranged','vantage')">⬆️ 고지대 사격</button>`}
+              ? `<button class="btn btn-xs btn-orange ${hintKey==='obsShoot'?'tut-pulse':''}" onclick="tutOpenAttack('ranged','obscured')">차폐 사격</button>`
+              : `<button class="btn btn-xs btn-cyan ${hintKey==='vantShoot'?'tut-pulse':''}" ${!tut.subDone.climbVant?'disabled':''} onclick="tutOpenAttack('ranged','vantage')">고지대 사격</button>`}
           </div>
         </div>` : renderTutorialCombatBoxHtml(hintKey);
     } else if (tut.step === 6) {
       // Step 6: Injured + CP Reroll
       tabBody = !tut.combatBox ? `
         <div class="cond-check-box danger" style="padding:8px 10px;">
-          <div style="font-weight:900;font-size:12px;color:#fca5a5;">⚠️ 부상(Injured) 적용 중 (체력 5/12W · 절반 미만)</div>
+          <div style="font-weight:900;font-size:12px;color:#fca5a5;">부상(Injured) 적용 중 (체력 5/12W · 절반 미만)</div>
           <div style="font-size:11px;color:#fecaca;margin-top:2px;">볼트 라이플 명중 요구치가 <b>3+ → 4+</b>로 악화되었습니다!</div>
         </div>
         <div class="action-card">
           <div class="flex items-center justify-between gap-2">
             <div>
-              <div style="font-weight:800;font-size:13px;color:#fff;">🎯 볼트 라이플 (부상 적용: HIT 4+)</div>
+              <div style="font-weight:800;font-size:13px;color:#fff;">볼트 라이플 (부상 적용: HIT 4+)</div>
               <div class="mono" style="font-size:11px;color:var(--orange);">보유 CP: ${tut.cp}</div>
             </div>
-            <button class="btn btn-xs btn-orange ${hintKey==='rollInj'?'tut-pulse':''}" onclick="tutOpenAttack('ranged','injured');tutRollCombatAtk();">🎲 부상 사격 굴리기</button>
+            <button class="btn btn-xs btn-orange ${hintKey==='rollInj'?'tut-pulse':''}" onclick="tutOpenAttack('ranged','injured');tutRollCombatAtk();">부상 사격 굴리기</button>
           </div>
         </div>` : renderTutorialCombatBoxHtml(hintKey);
     } else if (tut.step === 7) {
@@ -1863,10 +1867,10 @@ function renderTutorialControlPanelHtml(atk, pips, hintKey) {
         <div class="action-card">
           <div class="flex items-center justify-between gap-2">
             <div>
-              <div style="font-weight:800;font-size:13px;color:#fff;">⚔️ 체인소드 (ATK 4 · HIT 3+ · DMG 4/5)</div>
+              <div style="font-weight:800;font-size:13px;color:#fff;">체인소드 (ATK 4 · HIT 3+ · DMG 4/5)</div>
               <div style="font-size:10.5px;color:var(--muted);">적 1" 통제 범위 안에서 근접전(Fight) 수행 가능</div>
             </div>
-            <button class="btn btn-xs btn-orange ${(hintKey==='parryOnce'||hintKey==='winMelee')?'tut-pulse':''}" ${!tut.subDone.doCharge?'disabled':''} onclick="tutOpenAttack('melee')">⚔️ 근접전 시작</button>
+            <button class="btn btn-xs btn-orange ${(hintKey==='parryOnce'||hintKey==='winMelee')?'tut-pulse':''}" ${!tut.subDone.doCharge?'disabled':''} onclick="tutOpenAttack('melee')">근접전 시작</button>
           </div>
         </div>` : renderTutorialCombatBoxHtml(hintKey);
     } else {
@@ -1876,20 +1880,20 @@ function renderTutorialControlPanelHtml(atk, pips, hintKey) {
         <div class="action-card">
           <div class="flex items-center justify-between gap-2">
             <div>
-              <div style="font-weight:800;font-size:13px;color:#fff;">🎯 볼트 라이플 (사거리 무제한)</div>
+              <div style="font-weight:800;font-size:13px;color:#fff;">볼트 라이플 (사거리 무제한)</div>
               <div class="mono" style="font-size:11px;color:var(--muted);">ATK 4 · HIT ${injured?'4+(부상)':'3+'} · DMG 3/4</div>
             </div>
-            <button class="btn btn-xs btn-cyan ${shootPulse?'tut-pulse':''}" ${!atk.ready||atk.ap<1?'disabled':''} onclick="tutOpenAttack('ranged')">🔫 사격 (-1 AP)</button>
+            <button class="btn btn-xs btn-cyan ${shootPulse?'tut-pulse':''}" ${!atk.ready||atk.ap<1?'disabled':''} onclick="tutOpenAttack('ranged')">사격 (-1 AP)</button>
           </div>
         </div>
         ${tut.step === 10 ? `
           <div class="action-card">
             <div class="flex items-center justify-between gap-2">
               <div>
-                <div style="font-weight:800;font-size:13px;color:#fff;">⚔️ 체인소드 / 나이프 (근접)</div>
+                <div style="font-weight:800;font-size:13px;color:#fff;">체인소드 / 나이프 (근접)</div>
                 <div class="mono" style="font-size:11px;color:var(--muted);">ATK 4 · HIT ${injured?'4+(부상)':'3+'} · DMG 4/5 (적 1" 내)</div>
               </div>
-              <button class="btn btn-xs btn-orange" ${!atk.ready||atk.ap<1?'disabled':''} onclick="tutOpenAttack('melee')">⚔️ 근접 (-1 AP)</button>
+              <button class="btn btn-xs btn-orange" ${!atk.ready||atk.ap<1?'disabled':''} onclick="tutOpenAttack('melee')">근접 (-1 AP)</button>
             </div>
           </div>` : ''}` : renderTutorialCombatBoxHtml(hintKey);
     }
@@ -1897,10 +1901,10 @@ function renderTutorialControlPanelHtml(atk, pips, hintKey) {
     const ordPulse = (hintKey === 'switchEngage');
     tabBody = `
       <div class="card space-y-2" style="padding:10px;">
-        <div class="mono" style="font-size:10px;color:var(--orange);font-weight:800;">📍 오더(Order) 전환</div>
+        <div class="mono" style="font-size:10px;color:var(--orange);font-weight:800;">오더(Order) 전환</div>
         <div class="grid-2">
-          <button class="btn btn-sm ${atk.order==='engage'?'btn-orange':'btn-ghost-orange'} ${ordPulse?'tut-pulse':''}" onclick="tutToggleOrder('${atk.id}')">⚔️ 교전 (Engage)</button>
-          <button class="btn btn-sm ${atk.order==='conceal'?'btn-cyan':'btn-ghost-cyan'}" onclick="tutToggleOrder('${atk.id}')">🛡️ 은신 (Conceal)</button>
+          <button class="btn btn-sm ${atk.order==='engage'?'btn-orange':'btn-ghost-orange'} ${ordPulse?'tut-pulse':''}" onclick="tutToggleOrder('${atk.id}')">교전 (Engage)</button>
+          <button class="btn btn-sm ${atk.order==='conceal'?'btn-cyan':'btn-ghost-cyan'}" onclick="tutToggleOrder('${atk.id}')">은신 (Conceal)</button>
         </div>
         <div style="font-size:11px;color:var(--muted);line-height:1.45;">
           • <b>은신:</b> 엄폐 1" 뒤면 2" 밖 적의 사격 차단 (단, 사격·돌격 불가)<br>
@@ -1932,8 +1936,8 @@ function renderTutorialControlPanelHtml(atk, pips, hintKey) {
       <div class="flex items-center justify-between gap-2" style="flex-wrap:wrap;">
         <div class="flex items-center gap-1">
           <span style="font-weight:900;font-size:14px;color:#fff;">${atk.icon} ${esc(atk.name)}</span>
-          <span class="badge ${atk.order==='engage'?'badge-orange':'badge-cyan'}">${atk.order==='engage'?'⚔️ 교전':'🛡️ 은신'}</span>
-          ${injured ? `<span class="badge badge-soft-red">⚠️ 부상</span>` : ''}
+          <span class="badge ${atk.order==='engage'?'badge-orange':'badge-cyan'}">${atk.order==='engage'?'교전':'은신'}</span>
+          ${injured ? `<span class="badge badge-soft-red">부상</span>` : ''}
         </div>
         <div class="flex items-center gap-1 mono">
           <span style="font-size:11px;color:var(--cyan);font-weight:800;">AP ${atk.ap}/${atk.maxAp}</span>
@@ -1942,9 +1946,9 @@ function renderTutorialControlPanelHtml(atk, pips, hintKey) {
       </div>
 
       <div class="ctrl-tabs">
-        <button class="ctrl-tab ${tut.ctrlTab==='move'?'active':''} ${(hintKey==='doRep'||hintKey==='doDash'||hintKey==='climbVant'||hintKey==='clickCharge')&&tut.ctrlTab!=='move'?'tut-pulse':''}" onclick="tut.ctrlTab='move';renderTutorialView();">🏃 이동 &amp; AP</button>
-        <button class="ctrl-tab ${tut.ctrlTab==='attack'?'active':''} ${(hintKey==='openShoot'||hintKey==='checkRangeBlock'||hintKey==='switchRifle'||hintKey==='obsShoot'||hintKey==='vantShoot'||hintKey==='parryOnce'||hintKey==='winMelee')&&tut.ctrlTab!=='attack'?'tut-pulse':''}" onclick="tut.ctrlTab='attack';renderTutorialView();">🔫 공격·무장</button>
-        <button class="ctrl-tab ${tut.ctrlTab==='defense'?'active':''} ${hintKey==='switchEngage'&&tut.ctrlTab!=='defense'?'tut-pulse':''}" onclick="tut.ctrlTab='defense';renderTutorialView();">🛡️ 엄폐·은신</button>
+        <button class="ctrl-tab ${tut.ctrlTab==='move'?'active':''} ${(hintKey==='doRep'||hintKey==='doDash'||hintKey==='climbVant'||hintKey==='clickCharge')&&tut.ctrlTab!=='move'?'tut-pulse':''}" onclick="tut.ctrlTab='move';renderTutorialView();">이동 &amp; AP</button>
+        <button class="ctrl-tab ${tut.ctrlTab==='attack'?'active':''} ${(hintKey==='openShoot'||hintKey==='checkRangeBlock'||hintKey==='switchRifle'||hintKey==='obsShoot'||hintKey==='vantShoot'||hintKey==='parryOnce'||hintKey==='winMelee')&&tut.ctrlTab!=='attack'?'tut-pulse':''}" onclick="tut.ctrlTab='attack';renderTutorialView();">공격·무장</button>
+        <button class="ctrl-tab ${tut.ctrlTab==='defense'?'active':''} ${hintKey==='switchEngage'&&tut.ctrlTab!=='defense'?'tut-pulse':''}" onclick="tut.ctrlTab='defense';renderTutorialView();">엄폐·은신</button>
       </div>
 
       <div class="space-y-2">${tabBody}</div>
@@ -1956,18 +1960,18 @@ function renderTutorialCombatBoxHtml(hintKey) {
   const cb = tut.combatBox;
   if (!cb) return '';
   if (cb.mode === 'ranged') {
-    const titleSuffix = cb.specialTag === 'obscured' ? '(🌫️ 시야 방해 체험)'
-      : (cb.isVantage ? '(⬆️ 고지대 Accurate 1)'
-      : (cb.isInjured ? '(⚠️ 부상 4+ · CP 리롤)'
-      : (cb.coverAuto ? '(🛡️ 적 엄폐 +1)' : '')));
+    const titleSuffix = cb.specialTag === 'obscured' ? '(차폐 체험)'
+      : (cb.isVantage ? '(고지대 Accurate 1)'
+      : (cb.isInjured ? '(부상 4+ · CP 리롤)'
+      : (cb.coverAuto ? '(적 엄폐 +1)' : '')));
     return `
       <div class="rule-alert-cyan space-y-2">
         <div class="flex items-center justify-between gap-1">
-          <span style="font-weight:900;font-size:12.5px;color:#fff;">🔫 전투 해결기 ${titleSuffix}</span>
+          <span style="font-weight:900;font-size:12.5px;color:#fff;">전투 해결기 ${titleSuffix}</span>
           <span class="badge mono">${cb.apDeducted ? 'AP 차감됨' : '주사위 굴릴 때 -1 AP'}</span>
         </div>
         ${!cb.rolledAtk ? `
-          <button class="btn btn-orange w-full ${(hintKey==='rollAtk'||hintKey==='obsShoot'||hintKey==='vantShoot')?'tut-pulse':''}" onclick="tutRollCombatAtk()">🎲 공격 주사위 굴리기 (-1 AP)</button>
+          <button class="btn btn-orange w-full ${(hintKey==='rollAtk'||hintKey==='obsShoot'||hintKey==='vantShoot')?'tut-pulse':''}" onclick="tutRollCombatAtk()">공격 주사위 굴리기 (-1 AP)</button>
         ` : `
           <div class="dice-row">
             ${cb.atkDice.map(d => `
@@ -1978,32 +1982,32 @@ function renderTutorialCombatBoxHtml(hintKey) {
           </div>
           ${cb.specialTag === 'obscured' ? `
             <div style="font-size:11.5px;color:#e9d5ff;line-height:1.45;text-align:center;">
-              🌫️ <b>시야 방해(Obscured) 효과:</b> 눈 6이 <b>치명→일반 강등↓</b>되었고, 일반 성공(5) 1개가 <b>제거</b>되어 일반 2개만 남았습니다!
+              <b>차폐(Obscured) 효과:</b> 눈 6이 <b>치명→일반 강등↓</b>되었고, 일반 성공(5) 1개가 <b>제거</b>되어 일반 2개만 남았습니다!
             </div>` : ''}
           ${cb.specialTag === 'vantage' ? `
             <div style="font-size:11.5px;color:#6ee7b7;line-height:1.45;text-align:center;">
-              ⬆️ <b>고지대(Vantage) 효과:</b> 주사위 1개가 굴리지 않고 자동 일반 성공(<b>✓ AUTO</b>)으로 확보되었습니다!
+              <b>고지대(Vantage) 효과:</b> 주사위 1개가 굴리지 않고 자동 일반 성공(<b>✓ AUTO</b>)으로 확보되었습니다!
             </div>` : ''}
           ${tut.mode === 'course' && tut.step === 6 ? `
             <div class="space-y-2 text-center">
               ${!cb.rerolledOnce ? `
                 <div style="font-size:11.5px;color:#fca5a5;">원래 3+ 명중이지만 <b>부상(+1)</b>으로 4+가 되어 눈 <b>3</b>이 실패했습니다!</div>
                 <button class="btn btn-orange w-full tut-pulse" onclick="tutStep6CpReroll()">↻ 지휘 리롤 (-1 CP · 보유 ${tut.cp} CP)</button>
-              ` : `<div style="font-size:11.5px;color:#6ee7b7;font-weight:800;">✅ 지휘 리롤(-1 CP)로 실패했던 눈 3을 치명타(6)로 되살렸습니다! (잔여 ${tut.cp} CP)</div>`}
+              ` : `<div style="font-size:11.5px;color:#6ee7b7;font-weight:800;">지휘 리롤(-1 CP)로 실패했던 눈 3을 치명타(6)로 되살렸습니다! (잔여 ${tut.cp} CP)</div>`}
             </div>` : ''}
           ${tut.mode === 'full4tp' && !cb.rolledDef && cb.atkDice.some(d => !d.auto && !d.rerolled && d.res === 'miss') ? `<button class="btn btn-xs btn-ghost-orange w-full" ${tut.full4.myCp<=0?'disabled':''} onclick="tutFull4CpReroll()">↻ 공용 화력 플로이: 지휘 리롤 (-1 CP · 보유 ${tut.full4.myCp} CP)</button>` : ''}
           ${(tut.mode === 'full4tp' || tut.step === 4 || tut.step === 10) ? (!cb.rolledDef ? `
-            <button class="btn btn-emerald w-full ${hintKey==='rollDef'?'tut-pulse':''}" onclick="tutRollCombatDef()">🛡️ 방어 굴리기 ${cb.coverAuto?'(엄폐 자동 방어 ✓ 포함)':''}</button>
+            <button class="btn btn-emerald w-full ${hintKey==='rollDef'?'tut-pulse':''}" onclick="tutRollCombatDef()">방어 굴리기 ${cb.coverAuto?'(엄폐 자동 방어 ✓ 포함)':''}</button>
           ` : `
             <div class="dice-row">
               ${cb.coverAuto ? `<div class="die die-auto" style="width:44px;height:44px;font-size:16px;"><span>✓</span><span class="die-tag">엄폐</span></div>` : ''}
               ${cb.defDice.map(d => `<div class="die die-${d.res} die-anim" style="width:44px;height:44px;font-size:16px;"><span>${d.val}</span><span class="die-tag">${d.res==='crit'?'CRIT':(d.res==='hit'?'SAVE':'FAIL')}</span></div>`).join('')}
             </div>
             <div class="space-y-1">
-              <div class="mono" style="font-size:10px;color:var(--orange);font-weight:800;">📊 주사위 상쇄 과정 (일반 1:1 / 치명 2:1)</div>
+              <div class="mono" style="font-size:10px;color:var(--orange);font-weight:800;">주사위 상쇄 과정 (일반 1:1 / 치명 2:1)</div>
               ${(cb.cancelLines || []).map(ln => `<div class="tut-cancel-row"><span>${esc(ln)}</span></div>`).join('')}
             </div>
-            <button class="btn btn-red w-full ${hintKey==='applyDmg'?'tut-pulse':''}" onclick="tutApplyRangedDmg()">💥 적군에게 ${cb.dmg} DMG 적용하기</button>
+            <button class="btn btn-red w-full ${hintKey==='applyDmg'?'tut-pulse':''}" onclick="tutApplyRangedDmg()">적군에게 ${cb.dmg} DMG 적용하기</button>
           `) : ''}
         `}
       </div>`;
@@ -2011,11 +2015,11 @@ function renderTutorialCombatBoxHtml(hintKey) {
     return `
       <div class="rule-alert space-y-2">
         <div class="flex items-center justify-between">
-          <span style="font-weight:900;font-size:12.5px;color:#fde68a;">⚔️ 근접전 (Fight) 체험</span>
+          <span style="font-weight:900;font-size:12.5px;color:#fde68a;">근접전 (Fight) 체험</span>
           <span class="mono" style="font-size:11px;">타겟 피해 ${cb.meleeAtkDmg} / 아군 피해 ${cb.meleeDefDmg}</span>
         </div>
         ${!cb.rolledAtk ? `
-          <button class="btn btn-orange w-full tut-pulse" onclick="tutRollCombatAtk()">🎲 근접 주사위 동시 굴리기 (-1 AP)</button>
+          <button class="btn btn-orange w-full tut-pulse" onclick="tutRollCombatAtk()">근접 주사위 동시 굴리기 (-1 AP)</button>
         ` : `
           <div style="font-size:10.5px;color:var(--cyan);font-weight:800;">아군 주사위 (6 치명 5DMG / 3+ 일반 4DMG)</div>
           <div class="dice-row">
@@ -2028,12 +2032,12 @@ function renderTutorialCombatBoxHtml(hintKey) {
           ${!cb.applied ? (
             cb.atkDice.some(d => !d.used && d.res !== 'miss')
               ? `<div class="grid-2">
-                  <button class="btn btn-orange btn-sm ${hintKey==='winMelee'?'tut-pulse':''}" onclick="tutMeleeChoice('strike')">⚔️ 타격 (Strike)</button>
-                  <button class="btn btn-cyan btn-sm ${hintKey==='parryOnce'?'tut-pulse':''}" onclick="tutMeleeChoice('parry')">🛡️ 패리 (Parry)</button>
+                  <button class="btn btn-orange btn-sm ${hintKey==='winMelee'?'tut-pulse':''}" onclick="tutMeleeChoice('strike')">타격 (Strike)</button>
+                  <button class="btn btn-cyan btn-sm ${hintKey==='parryOnce'?'tut-pulse':''}" onclick="tutMeleeChoice('parry')">패리 (Parry)</button>
                 </div>`
-              : `<button class="btn btn-emerald btn-sm w-full" onclick="tutMeleeChoice('strike')">⚠️ 아군 명중 없음 — 상대 반격 처리 후 종료</button>`
+              : `<button class="btn btn-emerald btn-sm w-full" onclick="tutMeleeChoice('strike')">아군 명중 없음 — 상대 반격 처리 후 종료</button>`
           ) : `
-            <button class="btn btn-emerald btn-sm w-full" onclick="tut.combatBox=null;renderTutorialView();">✅ 근접 종료 · 무장 목록으로</button>
+            <button class="btn btn-emerald btn-sm w-full" onclick="tut.combatBox=null;renderTutorialView();">근접 종료 · 무장 목록으로</button>
           `}
           <div style="font-size:11px;color:#cbd5e1;max-height:76px;overflow-y:auto;">${cb.meleeLog.map(l => `<div>• ${esc(l)}</div>`).join('')}</div>
         `}
@@ -2055,8 +2059,8 @@ function renderTutorialSandbox(root) {
     checks.push({ ok: !los.outOfRange, label: `무기 사거리: ${wRange===0 ? `무제한 (거리 ${los.dist}") — 통과` : (los.outOfRange ? `사거리 초과! (${los.dist}" > ${wRange}") — 사격 불가` : `사거리 내 (${los.dist}" ≤ ${wRange}") — 통과`)}` });
     const concealHidden = (def.order === 'conceal' && los.hasCover && los.dist > 2.0 && !los.vantageOverride);
     checks.push({ ok: !concealHidden, label: `타겟 은신/엄폐: ${concealHidden ? `엄폐 1" 뒤 은신 (2" 초과) — 타겟 지정 불가` : (los.vantageOverride ? '고지대에서 경엄폐 뒤 은신 관통 가능!' : (los.hasCover ? `엄폐 적용 (${los.coverType==='heavy'?'중엄폐':'경엄폐'}) — 방어 +1` : '개활지 — 엄폐 없음'))}` });
-    if (los.isObscured) checks.push({ ok: true, warn: true, label: '시야 방해(Obscured): 중엄폐 벽 통과 → 공격 치명→일반 강등 & 일반 1개 제거' });
-    if (los.isVantage)  checks.push({ ok: true, warn: true, label: '고지대(Vantage): 공격자 Accurate 1(자동 성공 1개) 보너스' });
+    if (los.isObscured) checks.push({ ok: true, warn: true, label: '차폐(Obscured): 중엄폐 벽 통과 → 공격 치명→일반 강등 & 일반 1개 제거' });
+    if (los.isVantage)  checks.push({ ok: true, warn: true, label: los.vantageAccurate ? '고지대(Vantage): 교전 대상 Accurate 1(자동 성공 1개) 보너스' : '고지대(Vantage): 은신 대상에는 Accurate 미적용 (경엄폐 은신 조준 시 강화 엄폐)' });
   }
 
   root.innerHTML = `
@@ -2067,7 +2071,7 @@ function renderTutorialSandbox(root) {
       <div class="space-y-3">
         <div class="card space-y-2" style="padding:12px;">
           <div class="flex items-center justify-between gap-2">
-            <span style="font-weight:900;font-size:14px;color:#fff;">🧪 자유 사거리·시야선 실험실</span>
+            <span style="font-weight:900;font-size:14px;color:#fff;">자유 사거리·시야선 실험실</span>
             <button class="btn btn-xs" onclick="initTutorialState('sandbox',0);renderTutorialView();">↺ 위치 초기화</button>
           </div>
           <div style="font-size:11.5px;color:var(--muted);line-height:1.45;">
@@ -2077,8 +2081,8 @@ function renderTutorialSandbox(root) {
           <!-- 동적 이동력 · 지형 비용 실험 모드 -->
           <div style="border-top:1px solid var(--border);padding-top:8px;" class="space-y-2">
             <div class="flex items-center justify-between gap-2">
-              <span class="mono" style="font-size:10px;color:var(--cyan);font-weight:800;">🏃 이동 동적 계산 실험 모드</span>
-              <button class="btn btn-xs ${atk.hp < atk.maxHp/2 ? 'btn-red' : ''}" style="min-height:24px;" onclick="tutSandboxToggleInjured()">${atk.hp < atk.maxHp/2 ? '⚠️ 부상 ON (M-2")' : '부상 테스트 OFF'}</button>
+              <span class="mono" style="font-size:10px;color:var(--cyan);font-weight:800;">이동 동적 계산 실험 모드</span>
+              <button class="btn btn-xs ${atk.hp < atk.maxHp/2 ? 'btn-red' : ''}" style="min-height:24px;" onclick="tutSandboxToggleInjured()">${atk.hp < atk.maxHp/2 ? '부상 ON (M-2")' : '부상 테스트 OFF'}</button>
             </div>
             <div class="grid-4">
               <button class="btn btn-xs ${tut.sandboxMoveType==='free'?'btn-cyan':''}" onclick="tut.sandboxMoveType='free';tut.lastMoveCalc=null;renderTutorialView();">자유 배치</button>
@@ -2091,7 +2095,7 @@ function renderTutorialSandbox(root) {
 
           <!-- 무기 사거리 선택 (특수효과 없는 범용 라이트 룰) -->
           <div style="border-top:1px solid var(--border);padding-top:8px;" class="space-y-1">
-            <div class="mono" style="font-size:10px;color:var(--orange);font-weight:800;">🔫 공격자 무기 사거리 설정</div>
+            <div class="mono" style="font-size:10px;color:var(--orange);font-weight:800;">공격자 무기 사거리 설정</div>
             <div class="grid-3">
               <button class="btn btn-xs ${wRange===0?'btn-cyan':''}" onclick="tutSetWeaponRange(0)">무제한 (라이플)</button>
               <button class="btn btn-xs ${wRange===8?'btn-orange':''}" onclick="tutSetWeaponRange(8)">Range 8" (피스톨)</button>
@@ -2101,22 +2105,22 @@ function renderTutorialSandbox(root) {
 
           <div class="grid-2 mt-1">
             <div>
-              <div style="font-size:10px;color:var(--cyan);font-weight:800;margin-bottom:4px;">🛡️ 공격자 (선택 후 빈 곳 터치=이동)</div>
+              <div style="font-size:10px;color:var(--cyan);font-weight:800;margin-bottom:4px;">공격자 (선택 후 빈 곳 터치=이동)</div>
               <div class="space-y-1">
                 ${tut.models.filter(m => m.team === 'my').map(m => `
                   <div class="flex items-center gap-1">
                     <button class="btn btn-xs flex-1 ${m.id===tut.selectedId?'btn-cyan':''}" onclick="tutSandboxSelectModel('${m.id}')">${m.icon} ${esc(m.name.split(' ')[1]||m.name)}</button>
-                    <button class="btn btn-xs ${m.order==='engage'?'btn-orange':'btn-ghost-cyan'}" onclick="tutToggleOrder('${m.id}')">${m.order==='engage'?'⚔️':'🛡️'}</button>
+                    <button class="btn btn-xs ${m.order==='engage'?'btn-orange':'btn-ghost-cyan'}" onclick="tutToggleOrder('${m.id}')">${m.order==='engage'?'':''}</button>
                   </div>`).join('')}
               </div>
             </div>
             <div>
-              <div style="font-size:10px;color:var(--orange);font-weight:800;margin-bottom:4px;">⚔️ 타겟 (선택 후 빈 곳 터치=이동)</div>
+              <div style="font-size:10px;color:var(--orange);font-weight:800;margin-bottom:4px;">타겟 (선택 후 빈 곳 터치=이동)</div>
               <div class="space-y-1">
                 ${tut.models.filter(m => m.team === 'enemy').map(m => `
                   <div class="flex items-center gap-1">
                     <button class="btn btn-xs flex-1 ${m.id===tut.targetId?'btn-orange':''}" onclick="tutSandboxSelectModel('${m.id}')">${m.icon} ${esc(m.name.split(' ')[1]||m.name)}</button>
-                    <button class="btn btn-xs ${m.order==='engage'?'btn-orange':'btn-ghost-cyan'}" onclick="tutToggleOrder('${m.id}')">${m.order==='engage'?'⚔️':'🛡️'}</button>
+                    <button class="btn btn-xs ${m.order==='engage'?'btn-orange':'btn-ghost-cyan'}" onclick="tutToggleOrder('${m.id}')">${m.order==='engage'?'':''}</button>
                   </div>`).join('')}
               </div>
             </div>
@@ -2128,7 +2132,7 @@ function renderTutorialSandbox(root) {
           <div class="space-y-1">
             ${checks.map(c => `
               <div class="tut-cancel-row" style="border-color:${c.ok?(c.warn?'rgba(245,158,11,0.5)':'rgba(16,185,129,0.45)'):'rgba(239,68,68,0.6)'};color:${c.ok?(c.warn?'#fde68a':'#a7f3d0'):'#fecaca'};">
-                <span>${c.ok ? (c.warn ? '⚡' : '✅') : '🚫'} ${esc(c.label)}</span>
+                <span>${c.ok ? (c.warn ? '' : '') : ''} ${esc(c.label)}</span>
               </div>`).join('')}
           </div>
         </div>
@@ -2144,7 +2148,7 @@ function tutPrepPickEquip(eq) {
   if (!tut || !tut.prep) return;
   tut.prep.equip = eq;
   markTutSubDone('prepEquip');
-  toast(`🎒 공용 장비 [${eq}] 선택 완료!`);
+  toast(`공용 장비 [${eq}] 선택 완료!`);
   renderTutorialView();
 }
 
@@ -2153,7 +2157,7 @@ function tutPrepPickOps(critOp, tacOp) {
   tut.prep.critOp = critOp;
   tut.prep.tacOp = tacOp;
   markTutSubDone('prepOps');
-  toast(`🎯 Crit Op [${critOp}] · Tac Op [${tacOp}] 선택 완료!`);
+  toast(`Crit Op [${critOp}] · Tac Op [${tacOp}] 선택 완료!`);
   renderTutorialView();
 }
 
@@ -2162,7 +2166,7 @@ function tutPrepLockPrimary(opCode) {
   tut.prep.primaryOp = opCode;
   tut.prep.primaryLocked = true;
   markTutSubDone('prepPrimary');
-  toast('🔒 Primary Op 비공개 잠금 완료! (TP 4 종료 후 공개 정산)');
+  toast('Primary Op 비공개 잠금 완료! (TP 4 종료 후 공개 정산)');
   renderTutorialView();
 }
 
@@ -2178,7 +2182,7 @@ function tutPrepDeployModels() {
   if (e1) { e1.x = 15.2; e1.y = 8.4; e1.order = 'conceal'; }
   if (e2) { e2.x = 15.2; e2.y = 4.6; e2.order = 'conceal'; }
   markTutSubDone('prepDeploy');
-  toast('📍 드롭존 배치 완료! 양 팀 초기 은신(Conceal) 오더로 안전하게 배치되었습니다.');
+  toast('드롭존 배치 완료! 양 팀 초기 은신(Conceal) 오더로 안전하게 배치되었습니다.');
   renderTutorialView();
 }
 
@@ -2188,12 +2192,12 @@ function tutPrepPickScouting(opt) {
   const a1 = tut.models.find(m => m.id === 'a1');
   if (opt === 'reposition' && a1) {
     a1.x = Math.min(5.6, a1.x + 3.0);
-    toast('🏃 정찰 [무료 3" 전진]: 아군 소총수가 엄폐 뒤로 3" 전진 배치되었습니다!');
+    toast('정찰 [무료 3" 전진]: 아군 소총수가 엄폐 뒤로 3" 전진 배치되었습니다!');
   } else if (opt === 'infiltrate' && a1) {
     a1.order = 'engage';
-    toast('⚔️ 정찰 [오더 변경]: TP 1 시작 시 아군 1명의 오더를 즉시 교전으로 전환할 수 있습니다!');
+    toast('정찰 [오더 변경]: TP 1 시작 시 아군 1명의 오더를 즉시 교전으로 전환할 수 있습니다!');
   } else {
-    toast('🎒 정찰 [추가 장비]: 전술 바리케이드 1개를 추가로 배치했습니다!');
+    toast('정찰 [추가 장비]: 전술 바리케이드 1개를 추가로 배치했습니다!');
   }
   markTutSubDone('prepScout');
   renderTutorialView();
@@ -2205,7 +2209,7 @@ function renderTutorialPrepPanelHtml(hintKey) {
   return `
     <div class="card space-y-2" style="padding:12px;border-color:rgba(16,185,129,0.5);">
       <div class="flex items-center justify-between">
-        <span style="font-weight:900;font-size:13.5px;color:#fff;">🧭 게임 시작 전 준비 5단계</span>
+        <span style="font-weight:900;font-size:13.5px;color:#fff;">게임 시작 전 준비 5단계</span>
         <span class="badge badge-emerald mono">PRE-GAME</span>
       </div>
 
@@ -2223,17 +2227,17 @@ function renderTutorialPrepPanelHtml(hintKey) {
         <div style="font-size:12px;font-weight:900;color:#fff;">② 미션(Crit Op) &amp; 보조 임무(Tac Op) 선택 ${p.critOp ? `<span class="badge badge-cyan">${esc(p.critOp)}</span>` : ''}</div>
         <div style="font-size:11px;color:var(--muted);">공용 미션(Crit Op)과 내 킬팀 비밀 임무(Tac Op)를 먼저 확정해야 점수 획득이 가능합니다.</div>
         <div class="grid-2 mt-1">
-          <button class="btn btn-xs ${p.critOp==='확보 (Secure)'?'btn-cyan':''} ${hintKey==='prepOps'?'tut-pulse':''}" onclick="tutPrepPickOps('확보 (Secure)','봉쇄 (Contain)')">🎯 확보 + 봉쇄</button>
-          <button class="btn btn-xs ${p.critOp==='약탈 (Loot)'?'btn-cyan':''} ${hintKey==='prepOps'?'tut-pulse':''}" onclick="tutPrepPickOps('약탈 (Loot)','중앙 확보 (Centre)')">💰 약탈 + 중앙 확보</button>
+          <button class="btn btn-xs ${p.critOp==='확보 (Secure)'?'btn-cyan':''} ${hintKey==='prepOps'?'tut-pulse':''}" onclick="tutPrepPickOps('확보 (Secure)','봉쇄 (Contain)')">확보 + 봉쇄</button>
+          <button class="btn btn-xs ${p.critOp==='약탈 (Loot)'?'btn-cyan':''} ${hintKey==='prepOps'?'tut-pulse':''}" onclick="tutPrepPickOps('약탈 (Loot)','중앙 확보 (Centre)')">약탈 + 중앙 확보</button>
         </div>
       </div>
 
       <div class="prep-step-card ${stepCls(!!p.primaryLocked, 'prepPrimary')} space-y-1">
-        <div style="font-size:12px;font-weight:900;color:#fff;">③ Primary Op 비공개 잠금 ${p.primaryLocked ? '<span class="badge badge-purple">🔒 잠금 완료</span>' : ''}</div>
+        <div style="font-size:12px;font-weight:900;color:#fff;">③ Primary Op 비공개 잠금 ${p.primaryLocked ? '<span class="badge badge-purple">잠금 완료</span>' : ''}</div>
         <div style="font-size:11px;color:var(--muted);">TP 1 시작 전에 Crit / Tac / Kill 중 1개를 비공개로 잠그고, TP 4 종료 후 공개해 보너스(+50% 올림)를 얻습니다.</div>
         <div class="grid-3 mt-1">
           ${[['crit','Crit Op 잠금'],['tac','Tac Op 잠금'],['kill','Kill Op 잠금']].map(([c, lbl]) =>
-            `<button class="btn btn-xs ${p.primaryOp===c?'btn-orange':''} ${hintKey==='prepPrimary'?'tut-pulse':''}" onclick="tutPrepLockPrimary('${c}')">🔒 ${lbl}</button>`
+            `<button class="btn btn-xs ${p.primaryOp===c?'btn-orange':''} ${hintKey==='prepPrimary'?'tut-pulse':''}" onclick="tutPrepLockPrimary('${c}')">${lbl}</button>`
           ).join('')}
         </div>
       </div>
@@ -2241,16 +2245,16 @@ function renderTutorialPrepPanelHtml(hintKey) {
       <div class="prep-step-card ${stepCls(!!p.deployed, 'prepDeploy')} space-y-1">
         <div style="font-size:12px;font-weight:900;color:#fff;">④ 전장 드롭존 배치 &amp; 초기 은신 오더 ${p.deployed ? '<span class="badge badge-emerald">배치 완료</span>' : ''}</div>
         <div style="font-size:11px;color:var(--muted);">파란 아군 드롭존에 요원을 배치하고 첫 턴 저격을 피하기 위해 은신(Conceal)으로 시작합니다.</div>
-        <button class="btn btn-xs btn-cyan w-full mt-1 ${hintKey==='prepDeploy'?'tut-pulse':''}" onclick="tutPrepDeployModels()">📍 아군·적군 드롭존 자동 배치</button>
+        <button class="btn btn-xs btn-cyan w-full mt-1 ${hintKey==='prepDeploy'?'tut-pulse':''}" onclick="tutPrepDeployModels()">아군·적군 드롭존 자동 배치</button>
       </div>
 
       <div class="prep-step-card ${stepCls(!!p.scouting, 'prepScout')} space-y-1">
         <div style="font-size:12px;font-weight:900;color:#fff;">⑤ 정찰 (Scouting) 단계 ${p.scouting ? '<span class="badge badge-orange">완료</span>' : ''}</div>
         <div style="font-size:11px;color:var(--muted);">배치 직후 3가지 정찰 옵션 중 1개를 선택해 선제 이점을 잡습니다.</div>
         <div class="grid-3 mt-1">
-          <button class="btn btn-xs ${p.scouting==='reposition'?'btn-orange':''} ${hintKey==='prepScout'?'tut-pulse':''}" onclick="tutPrepPickScouting('reposition')">🏃 3" 전진</button>
-          <button class="btn btn-xs ${p.scouting==='equip'?'btn-orange':''} ${hintKey==='prepScout'?'tut-pulse':''}" onclick="tutPrepPickScouting('equip')">🎒 장비+1</button>
-          <button class="btn btn-xs ${p.scouting==='infiltrate'?'btn-orange':''} ${hintKey==='prepScout'?'tut-pulse':''}" onclick="tutPrepPickScouting('infiltrate')">⚔️ 오더변경</button>
+          <button class="btn btn-xs ${p.scouting==='reposition'?'btn-orange':''} ${hintKey==='prepScout'?'tut-pulse':''}" onclick="tutPrepPickScouting('reposition')">3" 전진</button>
+          <button class="btn btn-xs ${p.scouting==='equip'?'btn-orange':''} ${hintKey==='prepScout'?'tut-pulse':''}" onclick="tutPrepPickScouting('equip')">장비+1</button>
+          <button class="btn btn-xs ${p.scouting==='infiltrate'?'btn-orange':''} ${hintKey==='prepScout'?'tut-pulse':''}" onclick="tutPrepPickScouting('infiltrate')">오더변경</button>
         </div>
       </div>
     </div>`;
@@ -2304,7 +2308,7 @@ function initTutorialFull4Tp() {
     ffCoverUsed: false,
     ffCoverActive: false,
     npoLastReason: 'NPO 대기 중 — 아군 1명이 활성화를 끝내면 AI가 성향에 맞춰 자동 행동하고 이유를 해설합니다.',
-    logs: ['🏆 4 TP 완주 모드 시작! 먼저 Primary Op를 비공개로 잠근 뒤 TP 1을 시작하세요.']
+    logs: ['4 TP 완주 모드 시작! 먼저 Primary Op를 비공개로 잠근 뒤 TP 1을 시작하세요.']
   };
 }
 
@@ -2313,8 +2317,8 @@ function tutFull4LockPrimary(code) {
   tut.full4.primaryOp = code;
   tut.full4.primaryLocked = true;
   tut.full4.phase = 'strategy';
-  tut.full4.logs.unshift(`🔒 [준비] Primary Op 비공개 잠금 완료 (TP 4 종료 시 공개 정산)`);
-  toast('🔒 Primary Op 잠금 완료! TP 1 전략 페이즈로 진입합니다.');
+  tut.full4.logs.unshift(`[준비] Primary Op 비공개 잠금 완료 (TP 4 종료 시 공개 정산)`);
+  toast('Primary Op 잠금 완료! TP 1 전략 페이즈로 진입합니다.');
   renderTutorialView();
 }
 
@@ -2350,23 +2354,23 @@ function tutFull4ToggleStratPloy() {
   const f = tut.full4;
   if (f.stratFocusOn) {
     f.stratFocusOn = false; f.myCp += 1;
-    toast('↩️ 전략 플로이 [집중 사격] 취소 (+1 CP 환불)');
+    toast('↩전략 플로이 [집중 사격] 취소 (+1 CP 환불)');
   } else {
     if (f.myCp < 1) { toastWarn('보유 CP가 부족합니다.'); return; }
     f.myCp -= 1; f.stratFocusOn = true;
-    f.logs.unshift(`📜 [TP${f.tp} 전략 플로이] 집중 사격 발동 (-1 CP · 눈 1 자동 리롤 & +1 DMG)`);
-    toast('📜 전략 플로이 [집중 사격] 발동! 이번 TP 끝까지 지속됩니다.');
+    f.logs.unshift(`[TP${f.tp} 전략 플로이] 집중 사격 발동 (-1 CP · 눈 1 자동 리롤 & +1 DMG)`);
+    toast('전략 플로이 [집중 사격] 발동! 이번 TP 끝까지 지속됩니다.');
   }
   renderTutorialView();
 }
 function tutFull4UseFirefightCover() {
   if (!tut || !tut.full4 || tut.full4.phase !== 'firefight') return;
   const f = tut.full4;
-  if (f.ffCoverUsed) { toastWarn('⛔ 연습용 화력 플로이는 TP당 1회만 사용 가능합니다.'); return; }
+  if (f.ffCoverUsed) { toastWarn('연습용 화력 플로이는 TP당 1회만 사용 가능합니다.'); return; }
   if (f.myCp < 1) { toastWarn('보유 CP가 부족합니다.'); return; }
   f.myCp -= 1; f.ffCoverUsed = true; f.ffCoverActive = true;
-  f.logs.unshift(`⚡ [TP${f.tp} 화력 플로이] 긴급 엄폐 발동 (-1 CP · 다음 NPO 공격 피해 -1 경감)`);
-  toast('⚡ 화력 플로이 [긴급 엄폐] 발동! 다음 NPO 공격 피해가 1 경감됩니다.');
+  f.logs.unshift(`[TP${f.tp} 화력 플로이] 긴급 엄폐 발동 (-1 CP · 다음 NPO 공격 피해 -1 경감)`);
+  toast('화력 플로이 [긴급 엄폐] 발동! 다음 NPO 공격 피해가 1 경감됩니다.');
   renderTutorialView();
 }
 
@@ -2380,7 +2384,7 @@ function tutFull4StartFirefight(firstWho) {
     else { f.myCp += 2; f.enCp += 1; }
   }
   f.phase = 'firefight';
-  f.logs.unshift(`🎲 [TP${f.tp}] 선공 확정: ${firstWho==='my'?'🛡️ 내 팀':'🤖 NPO'} (${f.tp>=2 ? (firstWho==='my'?'내 +1CP / 적 +2CP':'내 +2CP / 적 +1CP') : 'TP1 기본 3CP'})`);
+  f.logs.unshift(`[TP${f.tp}] 선공 확정: ${firstWho==='my'?'내 팀':'NPO'} (${f.tp>=2 ? (firstWho==='my'?'내 +1CP / 적 +2CP':'내 +2CP / 적 +1CP') : 'TP1 기본 3CP'})`);
   if (firstWho === 'enemy') {
     tutFull4RunNpoActivation();
   }
@@ -2396,14 +2400,14 @@ function tutFull4CaptureSecure() {
   if (!atk || !atk.ready || atk.ap < 1) { toastWarn('잔여 AP가 부족합니다.'); return; }
   const distObj = Math.hypot(atk.x - TUT_OBJECTIVE.x, atk.y - TUT_OBJECTIVE.y);
   if (distObj > 2.2) {
-    toastWarn(`⚠️ 목표물에서 너무 멉니다! 목표물 2" 이내로 이동하세요 (현재 ${Math.round(distObj*10)/10}").`);
+    toastWarn(`목표물에서 너무 멉니다! 목표물 2" 이내로 이동하세요 (현재 ${Math.round(distObj*10)/10}").`);
     return;
   }
   atk.ap -= 1;
   f.objOwner = 'my';
   f.objSecuredBy = 'my';
-  f.logs.unshift(`[TP${f.tp}] 📍 ${atk.name} 목표물 확보(Secure · -1 AP) 완료!`);
-  toast('📍 목표물 확보(Secured) 완료! TP 2~4 종료 시 Crit Op +2 VP 조건 충족');
+  f.logs.unshift(`[TP${f.tp}] ${atk.name} 목표물 확보(Secure · -1 AP) 완료!`);
+  toast('목표물 확보(Secured) 완료! TP 2~4 종료 시 Crit Op +2 VP 조건 충족');
   renderTutorialView();
 }
 
@@ -2432,7 +2436,7 @@ function tutFull4RunNpoActivation() {
       readyEn.order = 'engage';
       let dmg = readyEn.hp < readyEn.maxHp / 2 ? 2 : 3;
       let ffNote = '';
-      if (f.ffCoverActive && dmg > 1) { dmg -= 1; f.ffCoverActive = false; ffNote = ', ⚡긴급엄폐 -1'; }
+      if (f.ffCoverActive && dmg > 1) { dmg -= 1; f.ffCoverActive = false; ffNote = ', 긴급엄폐 -1'; }
       near.hp = Math.max(0, near.hp - dmg);
       reason = `${readyEn.name}(돌격형): 돌격 사거리(${effM+2}") 안에 [${near.name}] 감지(거리 ${Math.round(dist*10)/10}") → 최우선 돌격(Charge) 후 근접(Fight · -${dmg}W${ffNote}) 선택!`;
     } else {
@@ -2455,7 +2459,7 @@ function tutFull4RunNpoActivation() {
       readyEn.order = 'engage';
       let dmg = los.hasCover ? 2 : 3;
       let ffNote = '';
-      if (f.ffCoverActive && dmg > 1) { dmg -= 1; f.ffCoverActive = false; ffNote = ', ⚡긴급엄폐 -1'; }
+      if (f.ffCoverActive && dmg > 1) { dmg -= 1; f.ffCoverActive = false; ffNote = ', 긴급엄폐 -1'; }
       near.hp = Math.max(0, near.hp - dmg);
       reason = `${readyEn.name}(사격형): 교전 중인 [${near.name}]에게 유효 사선(LOS) 확보 → 교전 전환 후 사격(Shoot · -${dmg}W${los.hasCover?', 엄폐 방어 반영':''}${ffNote}) 최우선 선택!`;
     } else {
@@ -2469,7 +2473,7 @@ function tutFull4RunNpoActivation() {
     }
   }
   f.npoLastReason = reason;
-  f.logs.unshift(`🤖 [TP${f.tp}] ${reason}`);
+  f.logs.unshift(`[TP${f.tp}] ${reason}`);
 }
 
 function tutFull4EndActivation() {
@@ -2481,7 +2485,7 @@ function tutFull4EndActivation() {
     atk.ap = 0;
     tut.moveMode = '';
     tut.combatBox = null;
-    f.logs.unshift(`✅ [TP${f.tp}] ${atk.name} 활성화 완료`);
+    f.logs.unshift(`[TP${f.tp}] ${atk.name} 활성화 완료`);
   }
   tutFull4RunNpoActivation();
 
@@ -2495,7 +2499,7 @@ function tutFull4EndActivation() {
     tut.selectedId = nextAlly.id;
     toast(`✓ 턴 종료! 다음 아군 [${nextAlly.name}] 차례입니다.`);
   } else {
-    toast(`🏁 TP ${f.tp} 모든 요원 완료! [TP ${f.tp} 점수 정산 & 다음 TP] 버튼을 누르세요.`);
+    toast(`TP ${f.tp} 모든 요원 완료! [TP ${f.tp} 점수 정산 & 다음 TP] 버튼을 누르세요.`);
   }
   renderTutorialView();
 }
@@ -2506,13 +2510,13 @@ function tutFull4ScoreAndAdvanceTp() {
   if (f.tp >= 2) {
     if (f.objSecuredBy === 'my') {
       f.myCrit = Math.min(6, f.myCrit + 2);
-      f.logs.unshift(`🏆 [TP${f.tp} 정산] 아군 목표물 확보 유지 → Crit Op +2 VP`);
+      f.logs.unshift(`[TP${f.tp} 정산] 아군 목표물 확보 유지 → Crit Op +2 VP`);
     } else if (f.objOwner === 'my') {
       f.myCrit = Math.min(6, f.myCrit + 1);
-      f.logs.unshift(`🏆 [TP${f.tp} 정산] 아군 목표물 점령 → Crit Op +1 VP`);
+      f.logs.unshift(`[TP${f.tp} 정산] 아군 목표물 점령 → Crit Op +1 VP`);
     } else if (f.objOwner === 'enemy') {
       f.enCrit = Math.min(6, f.enCrit + 1);
-      f.logs.unshift(`🤖 [TP${f.tp} 정산] NPO 목표물 점령 → NPO Crit Op +1 VP`);
+      f.logs.unshift(`[TP${f.tp} 정산] NPO 목표물 점령 → NPO Crit Op +1 VP`);
     }
     const intruding = tut.models.filter(m => m.team === 'enemy' && m.hp > 0 && m.x < 9.0).length;
     if (intruding === 0) {
@@ -2523,14 +2527,14 @@ function tutFull4ScoreAndAdvanceTp() {
       f.logs.unshift(`🃏 [TP${f.tp} 정산] Tac Op(봉쇄) 부분 성공 → +1 VP`);
     }
   } else {
-    f.logs.unshift(`📘 [TP1 종료] TP 1은 준비·전개 턴이므로 Crit/Tac VP 정산 없음 (TP 2부터 득점!)`);
+    f.logs.unshift(`[TP1 종료] TP 1은 준비·전개 턴이므로 Crit/Tac VP 정산 없음 (TP 2부터 득점!)`);
   }
 
   if (f.tp >= 4) {
     f.phase = 'finished';
     f.primaryRevealed = true;
-    f.logs.unshift(`🔓 [최종 정산] TP 4 종료! 비공개 잠금 Primary Op 공개 및 최종 점수 합산 완료!`);
-    toast('🏆 4 TP 풀게임 완주 완료! 최종 점수를 확인하세요!');
+    f.logs.unshift(`[최종 정산] TP 4 종료! 비공개 잠금 Primary Op 공개 및 최종 점수 합산 완료!`);
+    toast('4 TP 풀게임 완주 완료! 최종 점수를 확인하세요!');
     renderTutorialView();
     return;
   }
@@ -2551,7 +2555,7 @@ function tutFull4ScoreAndAdvanceTp() {
   });
   const firstAlive = tut.models.find(m => m.team === 'my' && m.hp > 0);
   if (firstAlive) tut.selectedId = firstAlive.id;
-  toast(`⚡ TP ${f.tp} 전략 페이즈 시작! 선공 주사위를 굴리세요.`);
+  toast(`TP ${f.tp} 전략 페이즈 시작! 선공 주사위를 굴리세요.`);
   renderTutorialView();
 }
 
@@ -2580,7 +2584,7 @@ function renderTutorialFull4Tp(root) {
     <div class="full4-hud space-y-2">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2">
-          <span style="font-weight:900;font-size:14px;color:#6ee7b7;">🏆 4 TP 풀게임 완주</span>
+          <span style="font-weight:900;font-size:14px;color:#6ee7b7;">4 TP 풀게임 완주</span>
           <div class="flex gap-1 mono">
             ${[1,2,3,4].map(n => `<span class="tp-box ${n===f.tp?'active':(n<f.tp?'past':'')}">${n}</span>`).join('')}
           </div>
@@ -2589,20 +2593,20 @@ function renderTutorialFull4Tp(root) {
       </div>
       <div class="grid-3 mono" style="font-size:11px;text-align:center;">
         <div style="background:rgba(11,14,20,0.8);border:1px solid var(--border);border-radius:8px;padding:4px;">
-          <div style="font-size:9px;color:var(--cyan);">🛡️ 내 팀 VP</div>
+          <div style="font-size:9px;color:var(--cyan);">내 팀 VP</div>
           <b style="font-size:15px;color:#fff;">${sc.myTotal}</b> <span style="font-size:9px;color:var(--muted);">(C${f.myCrit}·T${f.myTac}·K${sc.myKill}${sc.primBonus?`+${sc.primBonus}`:''})</span>
         </div>
         <div style="background:rgba(11,14,20,0.8);border:1px solid var(--border);border-radius:8px;padding:4px;">
           <div style="font-size:9px;color:var(--orange);">CP / 목표물</div>
-          <b style="font-size:13px;color:#fde68a;">CP ${f.myCp}</b> · <span style="font-size:10px;">${f.objSecuredBy==='my'?'🔒확보':(f.objOwner==='my'?'🛡️점령':(f.objOwner==='enemy'?'🤖적점령':'중립'))}</span>
+          <b style="font-size:13px;color:#fde68a;">CP ${f.myCp}</b> · <span style="font-size:10px;">${f.objSecuredBy==='my'?'확보':(f.objOwner==='my'?'점령':(f.objOwner==='enemy'?'적점령':'중립'))}</span>
         </div>
         <div style="background:rgba(11,14,20,0.8);border:1px solid var(--border);border-radius:8px;padding:4px;">
-          <div style="font-size:9px;color:#fca5a5;">🤖 NPO VP</div>
+          <div style="font-size:9px;color:#fca5a5;">NPO VP</div>
           <b style="font-size:15px;color:#fff;">${sc.enTotal}</b> <span style="font-size:9px;color:var(--muted);">(C${f.enCrit}·K${sc.enKill})</span>
         </div>
       </div>
       <div class="npo-reason-box" style="padding:7px 9px;font-size:11px;">
-        <b>🧠 NPO AI 최근 행동 이유:</b> ${esc(f.npoLastReason)}
+        <b>NPO AI 최근 행동 이유:</b> ${esc(f.npoLastReason)}
       </div>
     </div>`;
 
@@ -2610,15 +2614,15 @@ function renderTutorialFull4Tp(root) {
   if (f.phase === 'prep') {
     phasePanelHtml = `
       <div class="primary-lock-card space-y-2">
-        <div style="font-weight:900;font-size:13.5px;color:#fff;">🔒 TP 1 시작 전: Primary Op 비공개 잠금</div>
+        <div style="font-weight:900;font-size:13.5px;color:#fff;">TP 1 시작 전: Primary Op 비공개 잠금</div>
         <div style="font-size:11.5px;color:#e2e8f0;line-height:1.45;">
           이번 4 TP 풀게임의 미션은 <b>Crit Op: 확보(Secure)</b> · <b>Tac Op: 봉쇄(Contain)</b>입니다.<br>
           보너스 점수(+50% 올림)를 받을 <b>Primary Op</b> 1개를 비공개 잠금하고 게임을 시작하세요!
         </div>
         <div class="grid-3">
-          <button class="btn btn-sm btn-cyan tut-pulse" onclick="tutFull4LockPrimary('crit')">🔒 Crit Op</button>
-          <button class="btn btn-sm btn-orange tut-pulse" onclick="tutFull4LockPrimary('tac')">🔒 Tac Op</button>
-          <button class="btn btn-sm btn-red tut-pulse" onclick="tutFull4LockPrimary('kill')">🔒 Kill Op</button>
+          <button class="btn btn-sm btn-cyan tut-pulse" onclick="tutFull4LockPrimary('crit')">Crit Op</button>
+          <button class="btn btn-sm btn-orange tut-pulse" onclick="tutFull4LockPrimary('tac')">Tac Op</button>
+          <button class="btn btn-sm btn-red tut-pulse" onclick="tutFull4LockPrimary('kill')">Kill Op</button>
         </div>
       </div>`;
   } else if (f.phase === 'strategy') {
@@ -2626,28 +2630,28 @@ function renderTutorialFull4Tp(root) {
     phasePanelHtml = `
       <div class="card space-y-2" style="padding:12px;border-color:rgba(245,158,11,0.6);">
         <div class="flex items-center justify-between">
-          <span style="font-weight:900;font-size:13.5px;color:#fde68a;">⚡ TP ${f.tp} 전략 페이즈 · 선공(Initiative)</span>
-          <span class="badge badge-purple">Primary 🔒 잠금중</span>
+          <span style="font-weight:900;font-size:13.5px;color:#fde68a;">TP ${f.tp} 전략 페이즈 · 선공(Initiative)</span>
+          <span class="badge badge-purple">Primary 잠금중</span>
         </div>
         <div style="font-size:11px;color:var(--muted);">
           ${f.tp === 1 ? 'TP 1 시작: 양 팀 3 CP 보유. 선공 주사위를 굴려 먼저 움직일 팀을 정하세요.' : `TP ${f.tp} 보상: 선공 팀 +1 CP · 후공 팀 +2 CP 자동 지급!`}
         </div>
-        <div class="action-card ${f.stratFocusOn?'used':''}" style="padding:8px 10px;"><div class="flex items-center justify-between gap-2"><div><div style="font-weight:900;font-size:12px;color:#fff;">📜 연습 전략 플로이: 집중 사격</div><div style="font-size:10.5px;color:var(--muted);">이번 TP 사격 눈 1 자동 리롤 &amp; 관통 시 +1 DMG</div></div><button class="btn btn-xs ${f.stratFocusOn?'btn-emerald':'btn-cyan'} shrink-0" onclick="tutFull4ToggleStratPloy()">${f.stratFocusOn?'✓ 활성 (취소)':'발동 (-1 CP)'}</button></div></div>
+        <div class="action-card ${f.stratFocusOn?'used':''}" style="padding:8px 10px;"><div class="flex items-center justify-between gap-2"><div><div style="font-weight:900;font-size:12px;color:#fff;">연습 전략 플로이: 집중 사격</div><div style="font-size:10.5px;color:var(--muted);">이번 TP 사격 눈 1 자동 리롤 &amp; 관통 시 +1 DMG</div></div><button class="btn btn-xs ${f.stratFocusOn?'btn-emerald':'btn-cyan'} shrink-0" onclick="tutFull4ToggleStratPloy()">${f.stratFocusOn?'✓ 활성 (취소)':'발동 (-1 CP)'}</button></div></div>
         ${!ir ? `
-          <button class="btn btn-cyan w-full tut-pulse" onclick="tutFull4RollInit()">🎲 TP ${f.tp} 선공 1D6 굴리기</button>
+          <button class="btn btn-cyan w-full tut-pulse" onclick="tutFull4RollInit()">TP ${f.tp} 선공 1D6 굴리기</button>
         ` : `
           <div class="grid-2" style="padding:4px 0;">
-            <div class="text-center"><div style="font-size:10px;color:var(--cyan);">🛡️ 내 팀</div><div class="die ${ir.my>=ir.en?'die-crit':'die-miss'} die-anim" style="margin:4px auto 0;width:42px;height:42px;"><span>${ir.my}</span></div></div>
-            <div class="text-center"><div style="font-size:10px;color:var(--orange);">🤖 NPO</div><div class="die ${ir.en>=ir.my?'die-crit':'die-miss'} die-anim" style="margin:4px auto 0;width:42px;height:42px;"><span>${ir.en}</span></div></div>
+            <div class="text-center"><div style="font-size:10px;color:var(--cyan);">내 팀</div><div class="die ${ir.my>=ir.en?'die-crit':'die-miss'} die-anim" style="margin:4px auto 0;width:42px;height:42px;"><span>${ir.my}</span></div></div>
+            <div class="text-center"><div style="font-size:10px;color:var(--orange);">NPO</div><div class="die ${ir.en>=ir.my?'die-crit':'die-miss'} die-anim" style="margin:4px auto 0;width:42px;height:42px;"><span>${ir.en}</span></div></div>
           </div>
           <div class="grid-2">
-            <button class="btn btn-sm btn-cyan tut-pulse" onclick="tutFull4StartFirefight('my')">🛡️ 내 팀 선공 시작</button>
-            <button class="btn btn-sm btn-orange" onclick="tutFull4StartFirefight('enemy')">🤖 NPO 선공 넘기기</button>
+            <button class="btn btn-sm btn-cyan tut-pulse" onclick="tutFull4StartFirefight('my')">내 팀 선공 시작</button>
+            <button class="btn btn-sm btn-orange" onclick="tutFull4StartFirefight('enemy')">NPO 선공 넘기기</button>
           </div>
         `}
       </div>`;
   } else if (f.phase === 'finished') {
-    const winTxt = sc.myTotal > sc.enTotal ? '🏆 플레이어 승리!' : (sc.myTotal < sc.enTotal ? '💀 NPO 승리!' : '⚖️ 무승부!');
+    const winTxt = sc.myTotal > sc.enTotal ? '플레이어 승리!' : (sc.myTotal < sc.enTotal ? 'NPO 승리!' : '무승부!');
     phasePanelHtml = `
       <div class="primary-lock-card space-y-2 text-center">
         <div style="font-size:18px;font-weight:900;color:#6ee7b7;">${winTxt}</div>
@@ -2656,11 +2660,11 @@ function renderTutorialFull4Tp(root) {
           <div>• <b>Crit Op (확보):</b> ${f.myCrit} VP</div>
           <div>• <b>Tac Op (봉쇄):</b> ${f.myTac} VP</div>
           <div>• <b>Kill Op (처치):</b> ${sc.myKill} VP</div>
-          <div style="color:#e9d5ff;">• <b>🔓 Primary Op 공개 (${esc(prNames[f.primaryOp] || f.primaryOp)}):</b> +${sc.primBonus} VP 가산!</div>
+          <div style="color:#e9d5ff;">• <b>Primary Op 공개 (${esc(prNames[f.primaryOp] || f.primaryOp)}):</b> +${sc.primBonus} VP 가산!</div>
         </div>
         <div class="grid-2 mt-2">
           <button class="btn btn-orange" onclick="initTutorialFull4Tp();renderTutorialView();">↺ 다시 4 TP 도전</button>
-          <button class="btn btn-emerald" onclick="exitTutorialMode()">⚔️ 실전 운드표 시작</button>
+          <button class="btn btn-emerald" onclick="exitTutorialMode()">실전 운드표 시작</button>
         </div>
       </div>`;
   } else {
@@ -2668,10 +2672,10 @@ function renderTutorialFull4Tp(root) {
     phasePanelHtml = `
       <div class="card space-y-2" style="padding:12px;">
         <div class="flex items-center justify-between gap-2">
-          <span style="font-weight:900;font-size:13px;color:#fff;">⚔️ TP ${f.tp} 화력 페이즈 · 요원 조종</span>
+          <span style="font-weight:900;font-size:13px;color:#fff;">TP ${f.tp} 화력 페이즈 · 요원 조종</span>
           <span class="ap-pip-row">${pips}</span>
         </div>
-        <div class="flex items-center justify-between gap-2" style="background:var(--deep);border:1px solid var(--border);border-radius:9px;padding:6px 8px;"><span style="font-size:11px;color:#fde68a;">⚡ 화력 플로이: <b>긴급 엄폐</b> (다음 NPO 피해 -1)${f.stratFocusOn?' · 📜집중사격중':''}</span><button class="btn btn-xs ${f.ffCoverActive?'btn-emerald':'btn-ghost-orange'} shrink-0" style="min-height:26px;" ${f.ffCoverUsed||f.myCp<1?'disabled':''} onclick="tutFull4UseFirefightCover()">${f.ffCoverActive?'✓ 대기 중':(f.ffCoverUsed?'TP 사용됨':'발동 (-1 CP)')}</button></div>
+        <div class="flex items-center justify-between gap-2" style="background:var(--deep);border:1px solid var(--border);border-radius:9px;padding:6px 8px;"><span style="font-size:11px;color:#fde68a;">화력 플로이: <b>긴급 엄폐</b> (다음 NPO 피해 -1)${f.stratFocusOn?' · 집중사격중':''}</span><button class="btn btn-xs ${f.ffCoverActive?'btn-emerald':'btn-ghost-orange'} shrink-0" style="min-height:26px;" ${f.ffCoverUsed||f.myCp<1?'disabled':''} onclick="tutFull4UseFirefightCover()">${f.ffCoverActive?'✓ 대기 중':(f.ffCoverUsed?'TP 사용됨':'발동 (-1 CP)')}</button></div>
         <div class="grid-2">
           ${tut.models.filter(m => m.team === 'my').map(m => `
             <button class="btn btn-xs ${m.id===tut.selectedId?'btn-cyan':''}" ${m.hp<=0?'disabled':''} onclick="tut.selectedId='${m.id}';tut.moveMode='';tut.combatBox=null;renderTutorialView();">
@@ -2680,22 +2684,22 @@ function renderTutorialFull4Tp(root) {
         </div>
         ${!myAllDone ? `
           <div class="grid-4">
-            <button class="btn btn-xs ${tut.moveMode==='reposition'?'btn-cyan':''}" ${!atk.ready||atk.ap<1?'disabled':''} onclick="tutStartMove('reposition')">🏃 재배치</button>
-            <button class="btn btn-xs ${tut.moveMode==='dash'?'btn-cyan':''}" ${!atk.ready||atk.ap<1?'disabled':''} onclick="tutStartMove('dash')">💨 대시</button>
-            <button class="btn btn-xs ${tut.moveMode==='charge'?'btn-orange':''}" ${!atk.ready||atk.ap<1||atk.order==='conceal'?'disabled':''} onclick="tutStartMove('charge')">⚡ 돌격</button>
-            <button class="btn btn-xs ${atk.order==='engage'?'btn-orange':'btn-ghost-cyan'}" onclick="tutToggleOrder('${atk.id}')">${atk.order==='engage'?'⚔️교전':'🛡️은신'}</button>
+            <button class="btn btn-xs ${tut.moveMode==='reposition'?'btn-cyan':''}" ${!atk.ready||atk.ap<1?'disabled':''} onclick="tutStartMove('reposition')">재배치</button>
+            <button class="btn btn-xs ${tut.moveMode==='dash'?'btn-cyan':''}" ${!atk.ready||atk.ap<1?'disabled':''} onclick="tutStartMove('dash')">대시</button>
+            <button class="btn btn-xs ${tut.moveMode==='charge'?'btn-orange':''}" ${!atk.ready||atk.ap<1||atk.order==='conceal'?'disabled':''} onclick="tutStartMove('charge')">돌격</button>
+            <button class="btn btn-xs ${atk.order==='engage'?'btn-orange':'btn-ghost-cyan'}" onclick="tutToggleOrder('${atk.id}')">${atk.order==='engage'?'교전':'은신'}</button>
           </div>
           ${renderMoveCalcBoxHtml(atk, tut.moveMode, tut.lastMoveCalc)}
           <div class="grid-3">
-            <button class="btn btn-xs btn-cyan" ${!atk.ready||atk.ap<1?'disabled':''} onclick="tutOpenAttack('ranged')">🔫 사격</button>
-            <button class="btn btn-xs btn-orange" ${!atk.ready||atk.ap<1?'disabled':''} onclick="tutOpenAttack('melee')">⚔️ 근접</button>
-            <button class="btn btn-xs btn-emerald" ${!atk.ready||atk.ap<1?'disabled':''} onclick="tutFull4CaptureSecure()">📍 확보</button>
+            <button class="btn btn-xs btn-cyan" ${!atk.ready||atk.ap<1?'disabled':''} onclick="tutOpenAttack('ranged')">사격</button>
+            <button class="btn btn-xs btn-orange" ${!atk.ready||atk.ap<1?'disabled':''} onclick="tutOpenAttack('melee')">근접</button>
+            <button class="btn btn-xs btn-emerald" ${!atk.ready||atk.ap<1?'disabled':''} onclick="tutFull4CaptureSecure()">확보</button>
           </div>
           ${tut.combatBox ? renderTutorialCombatBoxHtml('') : ''}
           <button class="btn btn-sm btn-emerald w-full" ${!atk.ready?'disabled':''} onclick="tutFull4EndActivation()">✓ ${esc(atk.name)} 턴 종료 (→ NPO 자동 대응)</button>
         ` : `
           <button class="btn btn-orange w-full tut-pulse" style="min-height:46px;" onclick="tutFull4ScoreAndAdvanceTp()">
-            ${f.tp < 4 ? `🏁 TP ${f.tp} 점수 정산 &amp; TP ${f.tp + 1} 전략 페이즈로 →` : '🏆 TP 4 최종 정산 &amp; Primary Op 공개!'}
+            ${f.tp < 4 ? `TP ${f.tp} 점수 정산 &amp; TP ${f.tp + 1} 전략 페이즈로 →` : 'TP 4 최종 정산 &amp; Primary Op 공개!'}
           </button>
         `}
       </div>`;
@@ -2710,7 +2714,7 @@ function renderTutorialFull4Tp(root) {
       <div class="space-y-3">
         ${phasePanelHtml}
         <div class="card space-y-1" style="padding:10px;max-height:165px;overflow-y:auto;">
-          <div class="mono" style="font-size:10px;color:var(--muted);font-weight:800;">📜 4 TP 전투·정산·NPO 이유 로그</div>
+          <div class="mono" style="font-size:10px;color:var(--muted);font-weight:800;">4 TP 전투·정산·NPO 이유 로그</div>
           ${f.logs.slice(0, 12).map(l => `<div style="font-size:11px;color:#cbd5e1;border-bottom:1px dashed rgba(54,67,89,0.4);padding:2px 0;">${esc(l)}</div>`).join('')}
         </div>
       </div>
