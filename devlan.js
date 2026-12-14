@@ -1,5 +1,5 @@
 /* ============================================================================
-   KILL TEAM 3RD (KT24) v6.11 - 테러 온 데블란 PvE 전용 모듈 (devlan.js)
+   KILL TEAM 3RD (KT24) v6.12 - 테러 온 데블란 PvE 전용 모듈 (devlan.js)
    미션 01~09 허브 / SVG 전술 맵 / 초기 배치 주사위 / 1~13 덱 / 레드 테러 전용 팝업
    * 선행 로드 필수: data.js, app.js *
    ============================================================================ */
@@ -71,7 +71,7 @@ function getDevlanMission(id = state.devlan.missionId) {
 }
 
 
-// 미션 01~09 전술 미니맵 SVG 생성기 (공식 Volkus 기호 ↔ 대체 배치 모드 지원 · v6.11)
+// 미션 01~09 전술 미니맵 SVG 생성기 (공식 Volkus 기호 ↔ 대체 배치 모드 지원 · v6.12)
 function setDevlanTerrainMode(useAlt) {
   if (!state.devlan) state.devlan = defaultState().devlan;
   state.devlan.altTerrainMode = !!useAlt;
@@ -97,7 +97,7 @@ function openDevlanTerrainTip(missionId, pieceId, ev) {
         <div>• <b>게임 룰 역할:</b> ${esc(roleInfo.ruleRole)}</div>
       </div>
       <div class="op-section-box space-y-1">
-        <div style="font-weight:900;color:var(--orange);">🧱 MDF / 보유 지형 대체 방법</div>
+        <div style="font-weight:900;color:var(--orange);">🧱 보유 지형 대체 방법</div>
         <div>${esc(roleInfo.substitute)}</div>
       </div>
       <div class="op-section-box space-y-1" style="border-color:rgba(16,185,129,0.5);">
@@ -270,7 +270,7 @@ function renderDevlanMapSvg(missionId) {
     <div class="devlan-map-wrap space-y-2">
       <div class="pack-seg">
         <button type="button" class="${!isAlt ? 'active-2024' : ''}" onclick="setDevlanTerrainMode(false)">🗺️ 공식 기호 (A~D)</button>
-        <button type="button" class="${isAlt ? 'active-2025' : ''}" onclick="setDevlanTerrainMode(true)">🧱 대체 배치 모드 (MDF)</button>
+        <button type="button" class="${isAlt ? 'active-2025' : ''}" onclick="setDevlanTerrainMode(true)">🧱 대체 배치 모드</button>
       </div>
       <svg viewBox="0 0 300 220" xmlns="http://www.w3.org/2000/svg">
         <rect x="0" y="0" width="300" height="220" fill="#0d131f"/>
@@ -294,7 +294,7 @@ function renderDevlanMapSvg(missionId) {
       ${isAlt && altLayout ? `
         <div class="devlan-alt-summary">
           <div style="font-weight:900;color:#fde68a;font-size:11px;">🧱 필요 지형 요약: ${esc(altLayout.needSummary)}</div>
-          <div style="font-size:10px;color:#cbd5e1;margin-top:2px;">💡 맵 위의 각 지형 도형을 터치하면 MDF 대체 규격과 배치 팁이 바로 열립니다.</div>
+          <div style="font-size:10px;color:#cbd5e1;margin-top:2px;">💡 맵 위의 각 지형 도형을 터치하면 대체 규격과 배치 팁이 바로 열립니다.</div>
         </div>
       ` : ''}
     </div>`;
@@ -312,6 +312,10 @@ function selectDevlanMission(id) {
   state.devlan.missionId = id;
   saveState();
   renderDevlanHub();
+  const briefEl = document.getElementById('dv-briefing');
+  if (!briefEl) return;
+  if (isUnfolded()) { briefEl.scrollTop = 0; }
+  else { briefEl.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 }
 
 function renderDevlanHub() {
@@ -322,6 +326,8 @@ function renderDevlanHub() {
     : `<span style="color:var(--orange);">⚠️ 아직 내 킬팀이 편성되지 않았습니다</span>`;
 
   const selM = getDevlanMission();
+  const startBtn = document.getElementById('btn-start-devlan');
+  if (startBtn) { startBtn.textContent = `🦂 M${selM.code}. ${selM.name} 시작 (NPO 자동 배치 & 운드표) →`; }
   document.getElementById('dv-mission-list').innerHTML = DEVLAN_MISSIONS.map(m => `
     <button class="mission-card-btn ${m.id === selM.id ? 'selected' : ''}" onclick="selectDevlanMission(${m.id})">
       <div class="flex items-center justify-between gap-2">

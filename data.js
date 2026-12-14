@@ -1,5 +1,5 @@
 /* ============================================================================
-   KILL TEAM 3RD (KT24) v6.11 - 데이터 모듈 (data.js)
+   KILL TEAM 3RD (KT24) v6.12 - 데이터 모듈 (data.js)
    무기 / 팩션 / SVG 엠블럼 / 데블란 미션 01~09 / 특성·무기 사전 / 9개 킬팀 전투 특성
    ============================================================================ */
 
@@ -1700,18 +1700,20 @@ const FACTION_COMBAT_ABILITIES = [
   {
     id: 'mw_path_damnation', factionId: 'murderwing', phase: 'damage', mode: 'any',
     name: '☠️ 카오스 로드: 저주의 길 (Path to Damnation)',
-    effect: '1D6 도박 판정을 굴려 2 이상이면 받는 피해를 절반(최대 -3) 경감, 1이면 자해 +1 피해를 입습니다.',
-    restriction: '카오스 로드 본인 · 턴당 1회 · 1D6 실패 시 자해 위험',
+    effect: '1D6을 굴려 현재 저주 포인트보다 높으면 받는 피해를 절반(최대 -3) 경감하고 저주 포인트 +1! 이하이면 자해 +1 피해.',
+    restriction: '카오스 로드 본인 · 턴당 1회 · 저주 포인트가 쌓일수록 성공 확률이 낮아지는 도박 판정',
     maxPerTp: 1,
     match: (ctx) => ctx.op && ctx.op.name.includes('카오스 로드') && ctx.dmg > 1,
     apply: (ctx) => {
       markTpUsed(ctx.team, 'mw_path_damnation');
+      const pts = ctx.team.damnationPts || 1;
       const r = rollD6();
-      if (r >= 2) {
+      if (r > pts) {
         const cut = Math.min(3, Math.ceil(ctx.dmg / 2));
-        ctx.reduceDmg(cut, `☠️ 저주의 길 성공 (1D6=${r})! 피해 -${cut} 경감`);
+        ctx.team.damnationPts = Math.min(6, pts + 1);
+        ctx.reduceDmg(cut, `☠️ 저주의 길 성공 (1D6=${r} > 저주 ${pts}pt)! 피해 -${cut} 경감 · 저주 ${ctx.team.damnationPts}pt로 상승`);
       } else {
-        ctx.reduceDmg(-1, `💀 저주의 길 실패 (1D6=1)! 어둠의 대가로 피해 +1`);
+        ctx.reduceDmg(-1, `💀 저주의 길 실패 (1D6=${r} ≤ 저주 ${pts}pt)! 어둠의 대가로 피해 +1`);
       }
     }
   },
@@ -1895,14 +1897,65 @@ const FACTION_COMBAT_ABILITIES = [
   {
     id: 'leg_nurgle_vigour', factionId: 'legionaries', phase: 'damage', mode: 'any',
     name: '☣️ 너글의 낙인: 역겨운 활력',
-    effect: '일반 피해 3 이상을 받을 때 1D6 5+ 시 피해를 1 경감합니다. (어노인티드 악마 해방과 중복 불가)',
-    restriction: '너글 낙인 리저너리 · 일반 피해 3 이상 시',
+    effect: '일반 피해 3 이상을 받을 때 1D6 5+ 시 피해를 1 경감합니다. (너글 낙인 요원 전용)',
+    restriction: '너글 낙인 지정 리저너리 · 피해 3 이상 시',
     maxPerTp: null,
-    match: (ctx) => ctx.dmg >= 3,
+    match: (ctx) => ctx.op && ctx.op.chaosMark === 'nurgle' && ctx.dmg >= 3,
     apply: (ctx) => {
       const r = rollD6();
       if (r >= 5) ctx.reduceDmg(1, `☣️ 역겨운 활력 1D6=${r} (5+ 성공)! 피해 -1`);
       else toast(`☣️ 역겨운 활력 1D6=${r} (실패)`);
+    }
+  },
+  {
+    id: 'leg_khorne_severe', factionId: 'legionaries', phase: 'attack', mode: 'melee',
+    name: '🩸 코른의 낙인: 피의 광기 (Severe)',
+    effect: '근접 공격에서 치명타가 없을 때 일반 성공 1개를 치명타(Critical)로 승격합니다.',
+    restriction: '코른 낙인 지정 리저너리 · 근접 공격 시',
+    maxPerTp: null,
+    match: (ctx) => ctx.op && ctx.op.chaosMark === 'khorne' && combat && !combat.atkDice.some(d => !d.discarded && d.res === 'crit') && combat.atkDice.some(d => !d.discarded && d.res === 'hit'),
+    apply: () => {
+      const hit = combat && combat.atkDice.find(d => !d.discarded && d.res === 'hit');
+      if (hit) { hit.res = 'crit'; hit.promotedRes = 'crit'; hit.rerolled = true; toast('🩸 코른의 낙인 발동! 일반 1개 → 치명타 승격'); }
+    }
+  },
+  {
+    id: 'leg_tzeentch_severe', factionId: 'legionaries', phase: 'attack', mode: 'ranged',
+    name: '🔮 젠취의 낙인: 운명의 불꽃 (Severe)',
+    effect: '사격 공격에서 치명타가 없을 때 일반 성공 1개를 치명타(Critical)로 승격합니다.',
+    restriction: '젠취 낙인 지정 리저너리 · 사격 공격 시',
+    maxPerTp: null,
+    match: (ctx) => ctx.op && ctx.op.chaosMark === 'tzeentch' && combat && !combat.atkDice.some(d => !d.discarded && d.res === 'crit') && combat.atkDice.some(d => !d.discarded && d.res === 'hit'),
+    apply: () => {
+      const hit = combat && combat.atkDice.find(d => !d.discarded && d.res === 'hit');
+      if (hit) { hit.res = 'crit'; hit.promotedRes = 'crit'; hit.rerolled = true; if (combat.defRolled) calcShootingDamage(); toast('🔮 젠취의 낙인 발동! 일반 1개 → 치명타 승격'); }
+    }
+  },
+  {
+    id: 'leg_undivided_reroll', factionId: 'legionaries', phase: 'attack', mode: 'any',
+    name: '✴️ 언디바이디드: 카오스의 가호 (리롤 1)',
+    effect: '공격 굴림에서 실패한 주사위 1개를 무료로 리롤합니다.',
+    restriction: '언디바이디드 낙인 지정 리저너리 · 공격 시',
+    maxPerTp: null,
+    match: (ctx) => ctx.op && ctx.op.chaosMark === 'undivided' && combat && combat.atkDice.some(d => !d.auto && d.res === 'miss'),
+    apply: () => {
+      const idx = combat ? combat.atkDice.findIndex(d => !d.auto && d.res === 'miss') : -1;
+      if (idx >= 0) { rerollAttackDie(idx); toast('✴️ 언디바이디드 가호 발동! 실패 주사위 1개 리롤'); }
+    }
+  },
+  {
+    id: 'ci_reliquary_ignore', factionId: 'celestian_insidiants', phase: 'damage', mode: 'any',
+    name: '⛪ 성유물: 신앙의 가호 (TP당 1주사위 무시)',
+    effect: '공격 성공 주사위 1개(치명타 또는 일반 명중 1회분)의 피해를 완전히 무시합니다. (26.12 패치)',
+    restriction: '셀레스티안 인시디언트 팀 전체 공유 · TP당 1회 제한',
+    maxPerTp: 1,
+    match: (ctx) => ctx.dmg > 0,
+    apply: (ctx) => {
+      markTpUsed(ctx.team, 'ci_reliquary_ignore');
+      const blk = ctx.dmgInfo
+        ? (ctx.dmgInfo.critHits > 0 ? ctx.dmgInfo.critDmgVal : ctx.dmgInfo.normDmgVal)
+        : Math.min(ctx.dmg, 4);
+      ctx.reduceDmg(blk, `⛪ 성유물 발동! 공격 1주사위(-${blk} DMG) 완전 무시`);
     }
   },
   {
@@ -2881,7 +2934,7 @@ const DEVLAN_STORIES = {
   }
 };
 
-// 대체 배치 모드용 지형 역할 사전 (공식 Volkus 기호 A/B/C/D/I → 일반 MDF/자작 지형 대체 가이드)
+// 대체 배치 모드용 지형 역할 사전 (공식 Volkus 기호 A/B/C/D/I → 일반/자작 지형 대체 가이드)
 const DEVLAN_ALT_ROLES = {
   stronghold: {
     code: '고지대 건물',
@@ -2891,7 +2944,7 @@ const DEVLAN_ALT_ROLES = {
     stroke: '#22d3ee',
     sizeGuide: '가로 5~6" × 세로 4~5" · 높이 3"↑ (2층 바닥 필수)',
     ruleRole: '고지대(Vantage) + 중엄폐(Heavy) 거점',
-    substitute: 'MDF 2층 폐허 건물, 옥상이 있는 상자형 구조물, 또는 2층 발판이 달린 아치형 건물 1개로 완벽 대체 가능합니다.',
+    substitute: '2층 폐허 건물, 옥상이 있는 상자형 구조물, 또는 2층 발판이 달린 아치형 건물 1개로 완벽 대체 가능합니다.',
     tip: '올라가면 Accurate 1 보너스를 얻는 핵심 거점입니다. 계단이나 사다리 방향이 중앙을 향하게 놓으면 실전 플레이가 매끄럽습니다.'
   },
   lwall: {
@@ -2902,7 +2955,7 @@ const DEVLAN_ALT_ROLES = {
     stroke: '#f59e0b',
     sizeGuide: '한 변 4~5" × 다른 변 3~4" · 높이 2.5~3" (창문/폐허벽)',
     ruleRole: '중엄폐(Heavy) + 시야 방해(Obscured) 차단벽',
-    substitute: 'MDF L자 폐허 벽, ㄱ자 코너 벽, 또는 직선 벽 2개를 직각으로 붙여 대체하세요.',
+    substitute: 'L자 폐허 벽, ㄱ자 코너 벽, 또는 직선 벽 2개를 직각으로 붙여 대체하세요.',
     tip: '길게 뚫린 사격선(LOS)을 끊어주는 역할입니다. 아군과 적 사이 중앙 시야를 적당히 가려주도록 모서리를 대각선이나 직각으로 배치하세요.'
   },
   scatter: {
