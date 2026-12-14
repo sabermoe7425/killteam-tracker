@@ -57,7 +57,7 @@ function focusHighlightedNpo() {
     cardEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
     toast(`🎯 강조 표시된 ${getDevlanTargetLabel(state.devlan.activeTargetType)} 중 이동할 유닛을 터치하세요!`);
   } else {
-    toast('현재 대기 중인 강조 대상 NPO가 없습니다.');
+    toast('현재 준비 상태인 강조 대상 NPO가 없습니다.');
   }
 }
 
@@ -122,7 +122,7 @@ function renderAltTerrainPieceSvg(missionId, p) {
         <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="${role.fill}" stroke="${role.stroke}" stroke-width="1.8"/>
         <rect x="${x+pad}" y="${y+pad}" width="${Math.max(10, w-pad*2)}" height="${Math.max(10, h-pad*2)}" rx="2" fill="#06b6d4" fill-opacity="0.18" stroke="#67e8f9" stroke-width="1" stroke-dasharray="3 2"/>
         <line x1="${x+w/2-6}" y1="${y+h-3}" x2="${x+w/2+6}" y2="${y+h-3}" stroke="#fde68a" stroke-width="2"/>
-        <text x="${x+w/2}" y="${y+h/2-1}" fill="#a5f3fc" font-size="8.5" font-weight="900" text-anchor="middle">⬆️ 고지대</text>
+        <text x="${x+w/2}" y="${y+h/2-1}" fill="#a5f3fc" font-size="8.5" font-weight="900" text-anchor="middle">⬆️ 고지</text>
         <text x="${x+w/2}" y="${y+h/2+9}" fill="#e2e8f0" font-size="7.5" font-weight="700" text-anchor="middle">2층(${p.official})</text>
       </g>`;
   } else if (p.shape && p.shape.startsWith('l_')) {
@@ -150,7 +150,7 @@ function renderAltTerrainPieceSvg(missionId, p) {
     return `
       <g ${clickAttr}>
         <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${role.fill}" stroke="${role.stroke}" stroke-width="1.4" stroke-dasharray="4 2"/>
-        <text x="${x+w/2}" y="${y+h/2+3}" fill="#6ee7b7" font-size="7" font-weight="900" text-anchor="middle">경엄폐</text>
+        <text x="${x+w/2}" y="${y+h/2+3}" fill="#6ee7b7" font-size="7" font-weight="900" text-anchor="middle">저밀도 엄폐</text>
       </g>`;
   }
 }
@@ -168,7 +168,7 @@ function renderDevlanMapSvg(missionId) {
     <circle cx="${x}" cy="${y}" r="3.5" fill="#fb923c"/>`;
   const escapeEdge = () => `
     <line x1="296" y1="8" x2="296" y2="212" stroke="#10b981" stroke-width="4" stroke-dasharray="6 4"/>
-    <text x="284" y="114" fill="#10b981" font-size="9" font-weight="900" text-anchor="middle" transform="rotate(-90 284 114)">ESCAPE ➔</text>`;
+    <text x="284" y="114" fill="#10b981" font-size="9" font-weight="900" text-anchor="middle" transform="rotate(-90 284 114)">탈출선 ➔</text>`;
 
   let zones = '';
   let terrain = '';
@@ -205,7 +205,7 @@ function renderDevlanMapSvg(missionId) {
     zones = `
       <rect x="8" y="152" width="60" height="60" fill="#f59e0b" fill-opacity="0.32" stroke="#f59e0b" stroke-width="1.4"/>
       <rect x="8" y="8" width="284" height="102" fill="#64748b" fill-opacity="0.24" stroke="#94a3b8" stroke-width="1"/>
-      <text x="150" y="20" fill="#cbd5e1" font-size="9" font-weight="800" text-anchor="middle">NPO DROP ZONE (상단)</text>`;
+      <text x="150" y="20" fill="#cbd5e1" font-size="9" font-weight="800" text-anchor="middle">비플레이어 드롭존 (상단)</text>`;
     terrain = bRect(232,12,56,64,'A') + bRect(114,72,72,74,'B') + bRect(224,132,48,60,'C') + bRect(34,54,38,48,'D');
     extras = objMark(48,54) + objMark(150,36) + objMark(258,52) + objMark(150,110) + objMark(150,186) + objMark(262,158);
   } else if (missionId === 5) {
@@ -284,10 +284,10 @@ function renderDevlanMapSvg(missionId) {
         <span><i class="map-dot" style="background:#f59e0b;"></i>플레이어 배치</span>
         <span><i class="map-dot" style="background:#64748b;"></i>NPO 드롭존(번호)</span>
         ${isAlt ? `
-          <span><i class="map-dot" style="background:#06b6d4;"></i>고지대 2층</span>
-          <span><i class="map-dot" style="background:#f59e0b;"></i>L자 중엄폐</span>
-          <span><i class="map-dot" style="background:#10b981;"></i>경엄폐</span>
-        ` : `<span><i class="map-dot" style="background:#2c3a35;border:1px solid #64748b;"></i>Volkus 지형</span>`}
+          <span><i class="map-dot" style="background:#06b6d4;"></i>고지 2층</span>
+          <span><i class="map-dot" style="background:#f59e0b;"></i>L자 고밀도 엄폐</span>
+          <span><i class="map-dot" style="background:#10b981;"></i>저밀도 엄폐</span>
+        ` : `<span><i class="map-dot" style="background:#2c3a35;border:1px solid #64748b;"></i>볼쿠스 지형</span>`}
         ${(missionId===2||missionId===4)?`<span><i class="map-dot" style="background:#f97316;border-radius:999px;"></i>목표물</span>`:''}
         ${(missionId===1||missionId===3)?`<span><i class="map-dot" style="background:#10b981;"></i>탈출선</span>`:''}
       </div>
@@ -354,7 +354,7 @@ function renderDevlanHub() {
       <div class="devlan-prologue-card space-y-2">
         <button type="button" class="flex items-center justify-between gap-2 w-full text-left" style="background:transparent;padding:0;color:inherit;" onclick="state.devlan.prologueOpen=!state.devlan.prologueOpen;saveState();renderDevlanHub();">
           <div style="min-width:0;">
-            <div class="mono" style="font-size:9.5px;color:#fca5a5;font-weight:800;">CAMPAIGN PROLOGUE // 배경 스토리</div>
+            <div class="mono" style="font-size:9.5px;color:#fca5a5;font-weight:800;">캠페인 서막 // 배경 스토리</div>
             <div style="font-weight:900;font-size:13.5px;color:#fff;margin-top:1px;" class="truncate">📖 ${esc(prologue.title)}</div>
           </div>
           <span class="badge badge-soft-red shrink-0">${pOpen ? '접기 ▲' : '읽기 ▼'}</span>
@@ -366,7 +366,7 @@ function renderDevlanHub() {
   document.getElementById('dv-briefing').innerHTML = `
     <div class="card space-y-2" style="border-color:rgba(239,68,68,0.5);">
       <div class="flex items-center justify-between">
-        <span style="font-weight:900;font-size:15px;color:#fca5a5;">MISSION ${selM.code}: ${esc(selM.name)}</span>
+        <span style="font-weight:900;font-size:15px;color:#fca5a5;">미션 ${selM.code}: ${esc(selM.name)}</span>
         <span class="badge badge-orange">드롭존 ${selM.dropZones}곳</span>
       </div>
       ${story ? `
@@ -382,12 +382,12 @@ function renderDevlanHub() {
         <div style="font-size:11px;line-height:1.45;">${esc(selM.setupSummary)}</div>
       </div>
       <div style="font-size:11px;color:#cbd5e1;line-height:1.45;">
-        <div><b>⚡ 전략 페이즈/특수:</b> ${esc(selM.stratGambit)}</div>
-        <div class="mt-1"><b>🎯 미션 액션:</b> ${esc(selM.missionAction)}</div>
+        <div><b>⚡ 전략 단계/특수:</b> ${esc(selM.stratGambit)}</div>
+        <div class="mt-1"><b>🎯 미션 행동:</b> ${esc(selM.missionAction)}</div>
         <div class="mt-1" style="color:var(--emerald);"><b>🏆 승리 조건:</b> ${esc(selM.victory)}</div>
       </div>
       <div style="border-top:1px solid var(--border);padding-top:8px;">
-        <div class="mono" style="font-size:10px;color:var(--muted);font-weight:800;margin-bottom:4px;">🃏 NPO 활성화 카드 테이블 (1~13)</div>
+        <div class="mono" style="font-size:10px;color:var(--muted);font-weight:800;margin-bottom:4px;">🃏 NPO 운용 카드 테이블 (1~13)</div>
         ${selM.cardTable.map(r => `
           <div style="font-size:11px;padding:3px 0;border-bottom:1px solid rgba(38,48,66,0.5);">
             <span class="badge mono" style="margin-right:4px;">${r.min === r.max ? r.min : `${r.min}-${r.max}`}</span>
@@ -402,7 +402,7 @@ function renderDevlanHub() {
 function makeRedTerrorOp() {
   return {
     id: uid('rt'),
-    name: '레드 테러 (Red Terror)',
+    name: '레드 테러',
     role: '보스 NPO',
     maxWounds: 30,
     currentWounds: 30,
@@ -417,7 +417,7 @@ function makeRedTerrorOp() {
     dropped: false,
     inspiring: false,
     aiType: '돌격형',
-    memo: '통제범위 가로1"/세로6" · 3" 미만 엄폐/시야방해 무시',
+    memo: '장악범위 가로1"/세로6" · 3" 미만 엄폐/시야방해 무시',
     isRedTerror: true,
     rtMode: 'hunt',
     rtUnderground: true,
@@ -461,7 +461,7 @@ function makeTermagantOp(num = '') {
 function makeRipperSwarmOp() {
   return {
     id: uid('rp'),
-    name: '리퍼 스웜 (Ripper Swarm)',
+    name: '리퍼 스웜',
     role: '돌격형 NPO',
     maxWounds: 10,
     currentWounds: 10,
@@ -476,7 +476,7 @@ function makeRipperSwarmOp() {
     dropped: false,
     inspiring: false,
     aiType: '돌격형',
-    memo: 'Hidden Horrors: 은신+엄폐 시 2" 밖 타겟 불가',
+    memo: '숨겨진 공포: 은폐+엄폐 시 2" 밖 대상 불가',
     isRipper: true,
     counteracted: false, limitedUsed: {}, markerColor: '', markerTag: '', statusTags: { cover:false, vantage:false, aura:false, guard:false, stunned:false, poisoned:false, carrying:false },
     triggers: { fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['🤖 돌격형','Hidden Horrors'], customAlert:'', customCond:'' },
@@ -567,7 +567,7 @@ function renderDevlanSetupModal() {
   let diceSection = '';
 
   if (m.id === 2 || m.id === 5) {
-    const label = m.id === 2 ? '각 NPO 드롭존(목표물 3곳) 터마건트 D3 굴림' : '드롭존 1~3 고지대별 터마건트 D3 굴림';
+    const label = m.id === 2 ? '각 NPO 드롭존(목표물 3곳) 터마건트 D3 굴림' : '드롭존 1~3 고지별 터마건트 D3 굴림';
     diceSection = `
       <div class="card space-y-2" style="padding:12px;">
         <div class="flex items-center justify-between gap-2">
@@ -817,12 +817,12 @@ function drawDevlanCard(isForced = false) {
       dv.lastSpawnNote = `터마건트 ${added}마리 자동 추가 (드롭존 ${dz}번)`;
       dv.lastResult = {
         title: `🚨 1번 카드 등장! 터마건트 ${added}마리 습격!`,
-        desc: `랜덤 드롭존 [${dz}번 구역] 2" 내에 터마건트 ${added}마리가 NPO 로스터에 자동 추가되었습니다! 1마리를 즉시 활성화(Balanced)하세요.`
+        desc: `랜덤 드롭존 [${dz}번 구역] 2" 내에 터마건트 ${added}마리가 NPO 로스터에 자동 추가되었습니다! 1마리를 즉시 운용(균형)하세요.`
       };
     } else {
       dv.lastResult = {
-        title: '⏭️ 활성화 스킵 (미션 01)',
-        desc: '1번 카드가 아직 나오지 않았습니다. 이번 NPO 활성화는 건너뛰고 플레이어 턴으로 넘어갑니다.'
+        title: '⏭️ 운용 스킵 (미션 01)',
+        desc: '1번 카드가 아직 나오지 않았습니다. 이번 NPO 운용는 건너뛰고 플레이어 턴으로 넘어갑니다.'
       };
     }
   } else {
@@ -891,14 +891,14 @@ function drawDevlanCard(isForced = false) {
     targetType = 'red_terror';
     actsNeeded = 1;
     if (resTitle.includes('광폭화')) cardBuff = '🔥 광폭화 (APL+1 · 근접 2회)';
-    else if (resTitle.includes('잠복 전환')) cardBuff = '🕳️ LURK 전환';
+    else if (resTitle.includes('잠복 전환')) cardBuff = '🕳️ 잠복 전환';
   } else if (resTitle.includes('터마건트/리퍼 스웜')) {
     targetType = 'term_or_ripper';
     actsNeeded = 1;
   } else if (resTitle.includes('2명 연속')) {
     targetType = 'termagant';
     actsNeeded = 2;
-  } else if (resTitle.includes('습격') || resTitle.includes('활성화')) {
+  } else if (resTitle.includes('습격') || resTitle.includes('운용')) {
     targetType = 'termagant';
     actsNeeded = 1;
     if (m.id === 1) cardBuff = '⚡ Fleshborer Balanced';
@@ -946,22 +946,22 @@ function openRtUndergroundActivationPopup(rtId) {
   if (!rt) return;
   const tokens = rt.rtRegenTokens || 0;
   if (tokens > 0) {
-    document.getElementById('tr-title').textContent = '♻️ 레드 테러 지하 재생 (Regeneration)';
+    document.getElementById('tr-title').textContent = '♻️ 레드 테러 지하 재생';
     document.getElementById('tr-body').innerHTML = `
       <div style="font-size:13px;line-height:1.5;">
-        레드 테러가 <b>지하 대기 중</b>에 활성화되었습니다!<br>
-        현재 재생 토큰이 <b>${tokens}개</b> 남아 있으므로, 토큰 1개를 소모하고 <b>이번 활성화를 즉시 종료</b>합니다.
+        레드 테러가 <b>지하 대기 중</b>에 운용되었습니다!<br>
+        현재 재생 토큰이 <b>${tokens}개</b> 남아 있으므로, 토큰 1개를 소모하고 <b>이번 운용을 즉시 종료</b>합니다.
       </div>
       <div class="grid-2">
         <button class="btn" onclick="closeTriggerModal()">닫기</button>
         <button class="btn btn-orange" onclick="consumeRedTerrorRegen('${rt.id}', true);closeTriggerModal();">♻️ 토큰 1개 소모 &amp; 종료</button>
       </div>`;
   } else {
-    document.getElementById('tr-title').textContent = '🌋 레드 테러 지상 출현 (Emerge)!';
+    document.getElementById('tr-title').textContent = '🌋 레드 테러 지상 출현!';
     document.getElementById('tr-body').innerHTML = `
       <div style="font-size:13px;line-height:1.5;">
-        레드 테러가 지하에서 활성화되었으며 <b>남은 재생 토큰이 0개</b>입니다!<br>
-        즉시 <b>HUNT(사냥) 모드</b>로 전환하고 <b>지상 출현(Emerge)</b> 액션을 수행합니다. (이번 활성화 이동력 -2")
+        레드 테러가 지하에서 운용되었으며 <b>남은 재생 토큰이 0개</b>입니다!<br>
+        즉시 <b>사냥 모드</b>로 전환하고 <b>지상 출현</b> 행동을 수행합니다. (이번 운용 이동력 -2")
       </div>
       <div class="cond-check-box">
         <div class="cond-check-title">📍 출현 위치 확인</div>
@@ -969,7 +969,7 @@ function openRtUndergroundActivationPopup(rtId) {
       </div>
       <div class="grid-2">
         <button class="btn" onclick="closeTriggerModal()">나중에 처리</button>
-        <button class="btn btn-red" onclick="emergeRedTerrorNow('${rt.id}')">🌋 HUNT 전환 &amp; 지상 출현</button>
+        <button class="btn btn-red" onclick="emergeRedTerrorNow('${rt.id}')">🌋 사냥 전환 &amp; 지상 출현</button>
       </div>`;
   }
   document.getElementById('modal-trigger').classList.remove('hidden');
@@ -986,7 +986,7 @@ function emergeRedTerrorNow(rtId) {
   if (opControlCtx) renderOpControlModal();
   closeTriggerModal();
   if (m.id === 5) openM5CorneredPopup();
-  else toast('🌋 레드 테러 HUNT 전환 & 지상 출현! (이동력 -2")');
+  else toast('🌋 레드 테러 사냥 전환 & 지상 출현! (이동력 -2")');
 }
 
 function reshuffleDevlanDeck(silent = false) {
@@ -1020,9 +1020,9 @@ function drawDevlanSideCard() {
       8: '생체 데이터 없음: 이번 전투 중 1회 NPO 카드를 무시하고 다시 뽑기 가능',
       9: '🔥 소굴(Lair) 확정! 수색 덱 다음 카드 1장 확인 후 위/아래 배치',
       10: '흔적 발견: 즉시 +D3 CP 획득!',
-      11: '🔥 소굴(Lair) 확정! 리퍼 스웜 1마리 통제 범위 내 자동 소환 + 즉시 무료 근접(Fight)!',
+      11: '🔥 소굴(Lair) 확정! 리퍼 스웜 1마리 장악 범위 내 자동 소환 + 즉시 무료 근접(근접전)!',
       12: '생체산 파열: 수색한 모델에 D3+1 피해!',
-      13: '🔥 소굴(Lair) 확정! 수색한 모델 다음 활성화 끝까지 APL -1'
+      13: '🔥 소굴(Lair) 확정! 수색한 모델 다음 운용 끝까지 APL -1'
     };
     if (c === 11) {
       spawnDevlanUnit('ripper', 1, true);
@@ -1045,11 +1045,11 @@ function drawDevlanSideCard() {
       const cnt = spawnDevlanUnit('termagant', rollD3(), true);
       dv.lastSpawnNote = `터마건트 +${cnt} 자동 소환`;
       dv.lastCard = c;
-      dv.lastResult = { title: `⚠️ 매복 결과 [${c}번]`, desc: `수색한 드롭존 바닥에 터마건트 ${cnt}마리가 자동 추가되었습니다! (대기+은신)` };
+      dv.lastResult = { title: `⚠️ 매복 결과 [${c}번]`, desc: `수색한 드롭존 바닥에 터마건트 ${cnt}마리가 자동 추가되었습니다! (대기+은폐)` };
     }
   } else if (m.specialDeck && m.specialDeck.type === 'sense') {
     dv.lastCard = c;
-    dv.lastResult = { title: `👁️ 감지 카드 [${c}번] 합류`, desc: '전투 소음으로 레드 테러 카드 1장이 버린 더미에 추가되었습니다. (다음 셔플 시 활성화 덱에 포함)' };
+    dv.lastResult = { title: `👁️ 감지 카드 [${c}번] 합류`, desc: '전투 소음으로 레드 테러 카드 1장이 버린 더미에 추가되었습니다. (다음 셔플 시 운용 덱에 포함)' };
   }
   saveState();
   renderDevlanDeckModal();
@@ -1117,7 +1117,7 @@ function toggleRedTerrorMode(id) {
   saveState();
   renderTracker();
   if (opControlCtx) renderOpControlModal();
-  toast(rt.rtMode === 'hunt' ? '🦂 레드 테러: HUNT(사냥) 모드' : '🕳️ 레드 테러: LURK(잠복) 모드');
+  toast(rt.rtMode === 'hunt' ? '🦂 레드 테러: 사냥 모드' : '🕳️ 레드 테러: 잠복 모드');
 }
 
 
@@ -1160,11 +1160,11 @@ function advanceToNextDevlanMission(healAliveOps = false) {
   if (!nextId) {
     const finalBanner = outcome === 'win'
       ? (curM.id === 7
-          ? '🏆 영광스러운 캠페인 승리 (GLORIOUS CAMPAIGN VICTORY)!'
+          ? '🏆 영광스러운 캠페인 승리!'
           : (curM.id === 9
-              ? '🛡️ 명예로운 패배 (HONOURABLE CAMPAIGN DEFEAT · TP 5 생존)'
-              : '🎖️ 명예로운 캠페인 승리 (HONOURABLE CAMPAIGN VICTORY)!'))
-      : '💀 분전 끝의 캠페인 패배 (SPIRITED CAMPAIGN DEFEAT)';
+              ? '🛡️ 명예로운 패배 (전환점 5 생존)'
+              : '🎖️ 명예로운 캠페인 승리!'))
+      : '💀 분전 끝의 캠페인 패배';
     closeDevlanDeckModal();
     openConfirm('캠페인 결과', `${finalBanner}\n\n미션 선택 허브로 돌아가 새 캠페인을 시작할까요?`, () => {
       state.devlan.branchOutcome = null;
@@ -1231,7 +1231,7 @@ function buildDevlanBranchSectionHtml() {
       nextGuideHtml = `
         <div class="rule-alert-cyan mt-2 space-y-2">
           <div style="font-size:12px;font-weight:800;color:#fff;">
-            ${outcome === 'win' ? '🟢 승리 분기 →' : '🔴 패배 분기 →'} <b>MISSION ${nextM.code}: ${esc(nextM.name)}</b>
+            ${outcome === 'win' ? '🟢 승리 분기 →' : '🔴 패배 분기 →'} <b>미션 ${nextM.code}: ${esc(nextM.name)}</b>
           </div>
           ${epiHtml}
           <div style="font-size:11px;color:#cbd5e1;">생존 아군 로스터를 유지한 채 다음 미션의 초기 배치(주사위/맵)와 덱을 세팅합니다.</div>
@@ -1316,7 +1316,7 @@ function toggleRedTerrorUnderground(id) {
       openM5CorneredPopup();
       return;
     }
-    toast('🦂 지상 출현 (Emerge)! 이번 활성화 이동력 -2"');
+    toast('🦂 지상 출현! 이번 운용 이동력 -2"');
   }
   saveState();
   renderTracker();
@@ -1389,7 +1389,7 @@ function removeM7CardAndClose(cardNum) {
 function openM5CorneredPopup() {
   document.getElementById('tr-title').textContent = '🦂 궁지 (M05) · 지상 출현 2D6 체크';
   document.getElementById('tr-body').innerHTML = `
-    <div style="font-size:13px;line-height:1.5;">레드 테러가 지상 출현(Emerge)했습니다! (이번 활성화 이동력 -2")<br>2D6을 굴려 그 인치 이내에 플레이어 모델이 있으면 이번 활성화 <b>APL -1</b>!</div>
+    <div style="font-size:13px;line-height:1.5;">레드 테러가 지상 출현했습니다! (이번 운용 이동력 -2")<br>2D6을 굴려 그 인치 이내에 플레이어 모델이 있으면 이번 운용 <b>APL -1</b>!</div>
     <div id="m5-dice-area"></div>
     <div id="m5-btn-area">
       <button class="btn btn-orange w-full" onclick="rollM5Cornered()">🎲 2D6 거리 체크 굴리기</button>
@@ -1442,7 +1442,7 @@ function consumeRedTerrorRegen(id, endActivation = false) {
     }
   } else if (rt.rtUnderground && rt.rtMode === 'lurk') {
     rt.rtMode = 'hunt';
-    toast('🦂 재생 완료! 레드 테러가 HUNT 모드로 전환합니다!');
+    toast('🦂 재생 완료! 레드 테러가 사냥 모드로 전환합니다!');
   }
   saveState();
   renderTracker();
@@ -1494,13 +1494,13 @@ function renderDevlanDeckModal() {
   const rtOp = state.teams.enemy.operatives.find(o => o.isRedTerror && o.currentWounds > 0);
   const devlanWhyTxt = targetType === 'red_terror'
     ? (rtOp && rtOp.rtMode === 'lurk'
-        ? '레드 테러 현재 LURK(잠복) 모드 → 선공 교전 금지, 시야 이탈 후 지하 잠복 & 재생 토큰 확보 최우선'
-        : '레드 테러 HUNT(사냥) 모드 → 최단 돌격 후 근접(Swallow Whole 치명 즉사) 우선 · 3" 내 집게 꼬리(Seek)')
+        ? '레드 테러 현재 잠복 모드 → 주도권 교전 금지, 시야 이탈 후 지하 잠복 & 재생 토큰 확보 최우선'
+        : '레드 테러 사냥 모드 → 최단 돌격 후 근접(통째로 삼키기 치명 즉사) 우선 · 3" 내 집게 꼬리(색적)')
     : (targetType === 'term_or_ripper'
-        ? '터마건트(사격형: 사선+엄폐 사격 우선) 또는 리퍼 스웜(돌격형: 1" 돌격·Hidden Horrors 은신 활용) 선택 활성화'
+        ? '터마건트(사격형: 사선+엄폐 사격 우선) 또는 리퍼 스웜(돌격형: 1" 돌격·숨겨진 공포 은폐 활용) 선택 운용'
         : (targetType === 'termagant'
-            ? '터마건트(사격형 Marksman) → 유효 타겟 사격(Fleshborer) 최우선, 사격 후 엄폐 지형으로 이동'
-            : '카드 1장을 뽑으면 앱이 활성화 대상과 증원 수량을 자동 결정하고, 테이블 이동·거리 측정은 플레이어가 수동 진행합니다.'));
+            ? '터마건트(사격형 사격형) → 유효 대상 사격(플레시보러) 최우선, 사격 후 엄폐 지형으로 이동'
+            : '카드 1장을 뽑으면 앱이 운용 대상과 증원 수량을 자동 결정하고, 테이블 이동·거리 측정은 플레이어가 수동 진행합니다.'));
   const devlanNpoExplainHtml = `
     <div class="npo-reason-box space-y-2">
       <div class="flex items-center justify-between gap-2">
@@ -1509,8 +1509,8 @@ function renderDevlanDeckModal() {
       </div>
       <div style="font-size:11px;color:#fde68a;"><b>행동 이유:</b> ${esc(devlanWhyTxt)}</div>
       <div style="font-size:10.5px;color:#cbd5e1;line-height:1.45;">
-        <span style="color:var(--cyan);font-weight:800;">🤖 앱 자동:</span> 1~13 덱 드로우 · 증원 주사위 · 방어/근접 AI 판정 · 활성화 대상 강조<br>
-        <span style="color:var(--orange);font-weight:800;">✋ 테이블 수동:</span> 실제 미니어처 배치/이동 · 거리·LOS·엄폐 판정
+        <span style="color:var(--cyan);font-weight:800;">🤖 앱 자동:</span> 1~13 덱 드로우 · 증원 주사위 · 방어/근접 AI 판정 · 운용 대상 강조<br>
+        <span style="color:var(--orange);font-weight:800;">✋ 테이블 수동:</span> 실제 미니어처 배치/이동 · 거리·시야·엄폐 판정
       </div>
     </div>`;
 
@@ -1530,7 +1530,7 @@ function renderDevlanDeckModal() {
             ${dv.lastSpawnNote ? `<div class="badge badge-emerald mt-2">✅ ${esc(dv.lastSpawnNote)}</div>` : ''}
           </div>
         </div>
-      ` : `<div class="text-center" style="padding:14px 0;color:var(--muted);font-size:12px;">[🃏 NPO 카드 뽑기]를 눌러 NPO 활성화를 결정하세요.</div>`}
+      ` : `<div class="text-center" style="padding:14px 0;color:var(--muted);font-size:12px;">[🃏 NPO 카드 뽑기]를 눌러 NPO 운용을 결정하세요.</div>`}
       <div class="grid-2 mt-2">
         ${dv.m02RetiredRedraw && devlanDrawLock
           ? `<button class="btn btn-orange" onclick="unlockM02RetiredRedraw()">🔄 M02 퇴장 규칙: 1장 다시 뽑기</button>`
@@ -1572,7 +1572,7 @@ function renderDevlanDeckModal() {
       </div>
       ${showDeckMap ? renderDevlanMapSvg(m.id) : ''}
       <div>• <b>전략:</b> ${esc(m.stratGambit)}</div>
-      <div>• <b>액션:</b> ${esc(m.missionAction)}</div>
+      <div>• <b>행동:</b> ${esc(m.missionAction)}</div>
       <div style="color:var(--emerald);">• <b>승리:</b> ${esc(m.victory)}</div>
       <button class="btn btn-xs w-full mt-2" onclick="closeDevlanDeckModal();goToView('devlan');">🗺️ 다른 미션 선택 / 캠페인 분기 보기</button>
     </div>
@@ -1588,11 +1588,11 @@ function openSwallowWholePopup(rtId, targetId, estRemWounds) {
   const rt = getOp(rtId, 'enemy');
   const target = getOp(targetId, 'my');
   if (!rt || !target) return;
-  document.getElementById('tr-title').textContent = '🩸 통째로 삼키기 (Swallow Whole)!';
+  document.getElementById('tr-title').textContent = '🩸 통째로 삼키기!';
   document.getElementById('tr-body').innerHTML = `
     <div style="font-size:13px;line-height:1.5;">
-      레드 테러가 치명타로 타격했습니다!<br>
-      1D6을 굴려 <b>${esc(target.name)}</b>의 남은 체력(예상 <b class="mono" style="color:var(--orange);">${estRemWounds}W</b>)보다 <b>높으면</b> 즉시 전투불능 + 레드 테러 체력 회복!
+      레드 테러가 결정적 성공으로 타격했습니다!<br>
+      1D6을 굴려 <b>${esc(target.name)}</b>의 남은 체력(예상 <b class="mono" style="color:var(--orange);">${estRemWounds}W</b>)보다 <b>높으면</b> 즉시 무력화 + 레드 테러 체력 회복!
     </div>
     <div id="sw-dice-area"></div>
     <div id="sw-btn-area"><button class="btn btn-red w-full" onclick="rollSwallowWhole('${rt.id}','${target.id}',${estRemWounds})">🎲 통째로 삼키기 1D6 굴리기</button></div>`;
@@ -1629,20 +1629,20 @@ function checkDevlanPredatorLurk(fallenName) {
   if (m.id !== 2 && m.id !== 3) return;
   const rt = state.teams.enemy.operatives.find(o => o.isRedTerror && !o.rtUnderground && !o.rtRetired && o.rtMode === 'hunt');
   if (!rt) return;
-  const ruleTitle = m.id === 2 ? '때를 기다리다 (Biding Its Time · M02)' : '변덕스러운 포식자 (Capricious Predator · M03)';
+  const ruleTitle = m.id === 2 ? '때를 기다리다 (M02)' : '변덕스러운 포식자 (M03)';
   const extraHint = m.id === 2 ? '<br><span style="color:var(--orange);">※ M02 특수: 이후 레드 테러가 지하로 잠복하면 이번 전투에서 영구 퇴장합니다!</span>' : '';
   document.getElementById('tr-title').textContent = `🦂 ${ruleTitle}`;
   document.getElementById('tr-body').innerHTML = `
-    <div style="font-size:13px;line-height:1.5;"><b>${esc(fallenName)}</b>이(가) 전투불능이 되었습니다.<br>만약 <b>레드 테러</b>의 공격으로 쓰러졌다면, 레드 테러는 즉시 <b>LURK(잠복/후퇴) 모드</b>로 전환합니다!${extraHint}</div>
+    <div style="font-size:13px;line-height:1.5;"><b>${esc(fallenName)}</b>이(가) 무력화가 되었습니다.<br>만약 <b>레드 테러</b>의 공격으로 쓰러졌다면, 레드 테러는 즉시 <b>잠복(잠복/후퇴) 모드</b>로 전환합니다!${extraHint}</div>
     <div class="grid-2">
       <button class="btn" onclick="closeTriggerModal()">터마건트/기타 처치</button>
-      <button class="btn btn-orange" onclick="setRtLurkFromPredator('${rt.id}')">🕳️ 레드 테러 LURK 전환</button>
+      <button class="btn btn-orange" onclick="setRtLurkFromPredator('${rt.id}')">🕳️ 레드 테러 잠복 전환</button>
     </div>`;
   document.getElementById('modal-trigger').classList.remove('hidden');
 }
 
 function setRtLurkFromPredator(rtId) {
   const rt = getOp(rtId, 'enemy');
-  if (rt) { rt.rtMode = 'lurk'; saveState(); renderTracker(); toast('🕳️ 레드 테러 LURK 모드로 전환됨!'); }
+  if (rt) { rt.rtMode = 'lurk'; saveState(); renderTracker(); toast('🕳️ 레드 테러 잠복 모드로 전환됨!'); }
   closeTriggerModal();
 }

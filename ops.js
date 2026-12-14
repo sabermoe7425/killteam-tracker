@@ -1,15 +1,12 @@
 /* ============================================================================
    KILL TEAM 3RD (KT24) v6.12 - 미션·점수·장비·NPO 가이드 모듈 (ops.js)
-   Approved Ops (2024/2025/2026) / Kill Op 점수판 / 공용 장비·섬광탄 / 맵 마커 / NPO AI 가이드
+   2026 인가 작전 / Kill Op 점수판 / 공용 장비·섬광탄 / 맵 마커 / NPO AI 가이드
    * 선행 로드 필수: data.js, app.js *
    ============================================================================ */
 
 
 function getActiveOpsPack() {
-  const pid = (state && state.mission && state.mission.pack) || '2026';
-  return (typeof APPROVED_OPS_PACKS !== 'undefined' && APPROVED_OPS_PACKS[pid])
-    ? APPROVED_OPS_PACKS[pid]
-    : APPROVED_OPS_PACKS['2026'];
+  return APPROVED_OPS_PACKS['2026'];
 }
 
 function getActiveCritOp() {
@@ -71,7 +68,7 @@ function getTeamMissionActionCount(teamKey, tp = state.tp) {
 }
 
 function evaluateCritCondition(teamKey, cond, critOp, tp = state.tp) {
-  if (!critOp) return { met: false, reason: '먼저 Crit Op 미션을 선택하세요.' };
+  if (!critOp) return { met: false, reason: '먼저 핵심 임무 미션을 선택하세요.' };
   const minTp = critOp.minTp || 2;
   if (tp < minTp) {
     return { met: false, reason: `TP ${minTp}부터 점수 획득 가능 (TP ${tp} 불가)` };
@@ -107,8 +104,8 @@ function evaluateCritCondition(teamKey, cond, critOp, tp = state.tp) {
         : { met: false, reason: `상대보다 많이 확보 필요 (현재 ${mySec} vs ${oppSec})` };
     case 'action_min':
       return myActCnt >= (chk.min || 1)
-        ? { met: true, reason: `TP ${tp} 미션 액션 ${myActCnt}회 수행 완료` }
-        : { met: false, reason: `TP ${tp} 미션 액션 ${myActCnt}/${chk.min || 1}회 (미션 액션 먼저 기록)` };
+        ? { met: true, reason: `TP ${tp} 미션 행동 ${myActCnt}회 수행 완료` }
+        : { met: false, reason: `TP ${tp} 미션 행동 ${myActCnt}/${chk.min || 1}회 (미션 행동 먼저 기록)` };
     case 'tx_ctrl_min':
       return myTxCtrl >= (chk.min || 1)
         ? { met: true, reason: `송신 중 점령 ${myTxCtrl}개 충족` }
@@ -135,7 +132,7 @@ function evaluateCritCondition(teamKey, cond, critOp, tp = state.tp) {
         : { met: false, reason: `목표물 2개 이상 또는 상대보다 많이 점령 필요 (${myCtrl} vs ${oppCtrl})` };
     case 'stake_ctrl': {
       const stId = state.mission && state.mission.stakeTarget && state.mission.stakeTarget[teamKey];
-      if (!stId) return { met: false, reason: '전략 페이즈에서 선포(Stake Claim) 목표물을 먼저 지정하세요.' };
+      if (!stId) return { met: false, reason: '전략 단계에서 선포(Stake Claim) 목표물을 먼저 지정하세요.' };
       const stObj = objs.find(o => o.id === stId);
       return (stObj && stObj.owner === teamKey)
         ? { met: true, reason: `선포 목표물 #${stId} 점령 완료` }
@@ -156,8 +153,8 @@ function evaluateCritCondition(teamKey, cond, critOp, tp = state.tp) {
     }
     case 'action_and_ctrl':
       return (myActCnt >= (chk.minAction || 1) && myCtrl >= (chk.minCtrl || 1))
-        ? { met: true, reason: `액션 ${myActCnt}회 & 점령 ${myCtrl}개 충족` }
-        : { met: false, reason: `미션 액션(${myActCnt}/${chk.minAction||1}) 및 점령(${myCtrl}/${chk.minCtrl||1}) 모두 충족 필요` };
+        ? { met: true, reason: `행동 ${myActCnt}회 & 점령 ${myCtrl}개 충족` }
+        : { met: false, reason: `미션 행동(${myActCnt}/${chk.minAction||1}) 및 점령(${myCtrl}/${chk.minCtrl||1}) 모두 충족 필요` };
     case 'active_ctrl_min':
       return myActCtrl >= (chk.min || 1)
         ? { met: true, reason: `활성 목표물 ${myActCtrl}개 점령` }
@@ -168,8 +165,8 @@ function evaluateCritCondition(teamKey, cond, critOp, tp = state.tp) {
         : { met: false, reason: `상대보다 많은 활성 목표물 점령 필요 (${myActCtrl} vs ${oppActCtrl})` };
     case 'tx_or_action_min':
       return (myTxCtrl >= (chk.min || 1) || myActCnt >= (chk.min || 1))
-        ? { met: true, reason: `정렬 점령 ${myTxCtrl}개 · 정렬 액션 ${myActCnt}회` }
-        : { met: false, reason: `정렬된 목표물 점령 또는 Align 액션 수행 필요` };
+        ? { met: true, reason: `정렬 점령 ${myTxCtrl}개 · 정렬 행동 ${myActCnt}회` }
+        : { met: false, reason: `정렬된 목표물 점령 또는 정렬 행동 수행 필요` };
     case 'sacred_or_desecrate':
       return ((mySec >= 1 && myCtrl >= 1) || myActCnt >= 1)
         ? { met: true, reason: `아군 성별 유지 ${mySec}개 · 모독(Desecrate) ${myActCnt}회` }
@@ -205,9 +202,9 @@ function evaluateCritCondition(teamKey, cond, critOp, tp = state.tp) {
 
 function getWeaponLimit(wrStr) {
   const s = String(wrStr || '').toLowerCase();
-  const lm = s.match(/limited\s*(\d+)/);
+  const lm = s.match(/(?:한도|limited)\s*(\d+)/);
   if (lm) return parseInt(lm[1], 10);
-  if (s.includes('concealed position')) return 1;
+  if (s.includes('은폐 초탄') || s.includes('concealed position')) return 1;
   return 0;
 }
 
@@ -325,32 +322,10 @@ function switchTokenHubTab(tab) {
   renderTokenHub();
 }
 
-function setMissionPack(packId) {
-  if (!APPROVED_OPS_PACKS[packId]) return;
-  if (state.mission.pack === packId) return;
-  const hasProgress = !!(state.mission.critOpId || state.teams.my.scores.tacOpId || state.teams.enemy.scores.tacOpId);
-  const doSwitch = () => {
-    pushUndo(`미션 버전 변경 (${packId})`);
-    state.mission = defaultMissionState();
-    state.mission.pack = packId;
-    ['my', 'enemy'].forEach(k => {
-      const sc = state.teams[k].scores || defaultTeamScores();
-      sc.crit = 0; sc.tac = 0;
-      sc.tacOpId = ''; sc.tacArchetype = ''; sc.tacRevealed = false; sc.tacProgress = {};
-      sc.tacTrack = { kills: 0, objectives: 0, positions: 0, actions: 0, note: '' };
-      state.teams[k].scores = sc;
-    });
-    syncTeamVpTotals();
-    saveState();
-    renderTokenHub();
-    renderTracker();
-    toast(`📘 ${APPROVED_OPS_PACKS[packId].name} 버전으로 전환되었습니다!`);
-  };
-  if (hasProgress) {
-    openConfirm('미션 버전 변경', `${APPROVED_OPS_PACKS[packId].name} 버전으로 전환하면 현재 선택된 Crit Op / Tac Op 진행 기록이 초기화됩니다. 계속할까요?`, doSwitch);
-  } else {
-    doSwitch();
-  }
+function setMissionPack() {
+  if (state && state.mission) state.mission.pack = '2026';
+  saveState();
+  renderTokenHub();
 }
 
 function selectCritOp(critId) {
@@ -358,7 +333,7 @@ function selectCritOp(critId) {
   const found = pack.critOps.find(c => c.id === critId);
   if (!found) return;
   if (state.mission.critOpId === critId) return;
-  pushUndo(`Crit Op 선택 (${found.name})`);
+  pushUndo(`핵심 임무 선택 (${found.name})`);
   state.mission.critOpId = critId;
   state.mission.critClaimed = { my: {}, enemy: {} };
   state.mission.critActionCounts = { my: {}, enemy: {} };
@@ -375,7 +350,7 @@ function selectCritOp(critId) {
   saveState();
   renderTokenHub();
   renderTracker();
-  toast(`🎯 Crit Op 미션 선택: ${found.name}`);
+  toast(`🎯 핵심 임무 미션 선택: ${found.name}`);
 }
 
 function setObjectiveSecured(objId, who) {
@@ -428,7 +403,7 @@ function adjustMissionActionCount(teamKey, delta) {
 
 function toggleCritConditionClaim(teamKey, condId) {
   const critOp = getActiveCritOp();
-  if (!critOp) { toastWarn('⚠️ 먼저 Crit Op 미션을 선택해 주세요.'); return; }
+  if (!critOp) { toastWarn('⚠️ 먼저 핵심 임무 미션을 선택해 주세요.'); return; }
   const cond = critOp.conditions.find(c => c.id === condId);
   if (!cond) return;
 
@@ -444,7 +419,7 @@ function toggleCritConditionClaim(teamKey, condId) {
     saveState();
     renderTokenHub();
     renderTracker();
-    toast(`↩️ TP ${state.tp} Crit Op 점수 체크 해제`);
+    toast(`↩️ TP ${state.tp} 핵심 임무 점수 체크 해제`);
     return;
   }
 
@@ -457,7 +432,7 @@ function toggleCritConditionClaim(teamKey, condId) {
 
   const prevTotal = getTeamScoreBreakdown(teamKey).crit;
   if (prevTotal >= (critOp.maxTotal || 6)) {
-    toastWarn(`⚠️ Crit Op 최대 점수(${critOp.maxTotal || 6} VP)에 이미 도달했습니다.`);
+    toastWarn(`⚠️ 핵심 임무 최대 점수(${critOp.maxTotal || 6} VP)에 이미 도달했습니다.`);
     return;
   }
   pushUndo(`${teamKey==='my'?'내 팀':'상대'} Crit Op +${cond.vp} VP`);
@@ -504,7 +479,7 @@ function selectTacOp(teamKey, tacId) {
   saveState();
   renderTokenHub();
   renderTracker();
-  toast(`🃏 ${teamKey==='my'?'내 킬팀':'상대 팀'} Tac Op 선택 완료 (비공개 유지 중)`);
+  toast(`🃏 ${teamKey==='my'?'내 킬팀':'상대 팀'} 전술 임무 선택 완료 (비공개 유지 중)`);
 }
 
 function toggleTacRevealed(teamKey) {
@@ -512,10 +487,10 @@ function toggleTacRevealed(teamKey) {
   if (!t || !t.scores || !t.scores.tacOpId) return;
   t.scores.tacRevealed = !t.scores.tacRevealed;
   const tac = getTeamTacOp(teamKey);
-  if (t.scores.tacRevealed && tac) addBattleLog(`🃏 [${teamKey==='my'?'내 팀':'상대'}] Tac Op 공개: ${tac.name}`);
+  if (t.scores.tacRevealed && tac) addBattleLog(`🃏 [${teamKey==='my'?'내 팀':'상대'}] 전술 임무 공개: ${tac.name}`);
   saveState();
   renderTokenHub();
-  toast(t.scores.tacRevealed ? '🔓 Tac Op 공개 처리됨' : '🔒 Tac Op 비공개로 전환됨');
+  toast(t.scores.tacRevealed ? '🔓 전술 임무 공개 처리됨' : '🔒 전술 임무 비공개로 전환됨');
 }
 
 function adjustTacTrack(teamKey, field, delta) {
@@ -538,9 +513,9 @@ function updateTacTrackNote(teamKey, val) {
 function toggleTacConditionClaim(teamKey, condId) {
   const t = state.teams[teamKey];
   const tac = getTeamTacOp(teamKey);
-  if (!t || !tac) { toastWarn('먼저 Tac Op를 선택하세요.'); return; }
+  if (!t || !tac) { toastWarn('먼저 전술 임무를 선택하세요.'); return; }
   if (state.tp < 2) {
-    toastWarn('🚫 대부분의 Tac Op는 TP 2~4 종료 시 점수를 획득합니다. (TP 1 점수 불가)');
+    toastWarn('🚫 대부분의 전술 임무는 TP 2~4 종료 시 점수를 획득합니다. (TP 1 점수 불가)');
     return;
   }
   const tpKey = String(state.tp);
@@ -555,13 +530,13 @@ function toggleTacConditionClaim(teamKey, condId) {
     saveState();
     renderTokenHub();
     renderTracker();
-    toast(`↩️ TP ${state.tp} Tac Op 달성 체크 해제`);
+    toast(`↩️ TP ${state.tp} 전술 임무 달성 체크 해제`);
     return;
   }
 
   const prevTac = getTeamScoreBreakdown(teamKey).tac;
   if (prevTac >= (tac.maxTotal || 6)) {
-    toastWarn(`⚠️ Tac Op 최대 점수(${tac.maxTotal || 6} VP)에 이미 도달했습니다.`);
+    toastWarn(`⚠️ 전술 임무 최대 점수(${tac.maxTotal || 6} VP)에 이미 도달했습니다.`);
     return;
   }
 
@@ -569,14 +544,14 @@ function toggleTacConditionClaim(teamKey, condId) {
   const sBreakLive = getTeamScoreBreakdown(teamKey);
   const curObjCtrl = ((state.board && state.board.objectives) || []).filter(o => o.owner === teamKey).length;
   if (cond && cond.minKills && sBreakLive.deadCount < cond.minKills) {
-    toastWarn(`🚫 Tac Op 조건 미충족: 적 처치 ${sBreakLive.deadCount}/${cond.minKills}명 (먼저 적을 처치하세요)`);
+    toastWarn(`🚫 전술 임무 조건 미충족: 적 처치 ${sBreakLive.deadCount}/${cond.minKills}명 (먼저 적을 처치하세요)`);
     return;
   }
   if (cond && cond.minObj && curObjCtrl < cond.minObj) {
-    toastWarn(`🚫 Tac Op 조건 미충족: 목표물 점령 ${curObjCtrl}/${cond.minObj}개 (먼저 목표물을 점령하세요)`);
+    toastWarn(`🚫 전술 임무 조건 미충족: 목표물 점령 ${curObjCtrl}/${cond.minObj}개 (먼저 목표물을 점령하세요)`);
     return;
   }
-  pushUndo(`${teamKey==='my'?'내 팀':'상대'} Tac Op 달성`);
+  pushUndo(`${teamKey==='my'?'내 팀':'상대'} 전술 임무 달성`);
   claims[condId] = true;
   if (!t.scores.tacRevealed) t.scores.tacRevealed = true;
   recalcTeamMissionScores(teamKey);
@@ -585,7 +560,7 @@ function toggleTacConditionClaim(teamKey, condId) {
   saveState();
   renderTokenHub();
   renderTracker();
-  toast(`🃏 Tac Op 달성! +${cond ? cond.vp : 1} VP 자동 반영 (총 ${t.scores.tac}/6 VP)`);
+  toast(`🃏 전술 임무 달성! +${cond ? cond.vp : 1} VP 자동 반영 (총 ${t.scores.tac}/6 VP)`);
 }
 
 // Primary Op: 선택 → 비공개 잠금 → TP 4 최종 공개 정산
@@ -594,7 +569,7 @@ function selectTeamPrimaryOp(teamKey, opType) {
   if (!t) return;
   if (!t.scores) t.scores = defaultTeamScores();
   if (t.scores.primaryLocked) {
-    toastWarn('🔒 Primary Op가 이미 잠겨 있어 임의로 변경할 수 없습니다!');
+    toastWarn('🔒 주요 작전가 이미 잠겨 있어 임의로 변경할 수 없습니다!');
     return;
   }
   t.scores.primary = opType;
@@ -612,14 +587,14 @@ function lockTeamPrimaryOp(teamKey) {
     t.scores.primaryLocked = true;
     t.scores.primaryRevealed = false;
     syncTeamVpTotals();
-    addBattleLog(`🔒 [${teamKey==='my'?'내 팀':'상대'}] Primary Op 비공개 선택 잠금 완료`);
+    addBattleLog(`🔒 [${teamKey==='my'?'내 팀':'상대'}] 주요 작전 비공개 선택 잠금 완료`);
     saveState();
     renderTokenHub();
     renderTracker();
-    toast(`🔒 ${teamKey==='my'?'내 킬팀':'상대 팀'} Primary Op 비공개 잠금 완료! (게임 종료 시 공개)`);
+    toast(`🔒 ${teamKey==='my'?'내 킬팀':'상대 팀'} 주요 작전 비공개 잠금 완료! (게임 종료 시 공개)`);
   };
   if (state.tp > 1) {
-    openConfirm('Primary Op 늦은 잠금 확인', '공식 룰상 Primary Op는 TP 1 시작 전에 비공개로 선택·잠금합니다. 지금 잠글까요?', doLock);
+    openConfirm('주요 작전 늦은 잠금 확인', '공식 룰상 주요 작전는 TP 1 시작 전에 비공개로 선택·잠금합니다. 지금 잠글까요?', doLock);
   } else {
     doLock();
   }
@@ -633,21 +608,21 @@ function revealTeamPrimaryOp(teamKey) {
     syncTeamVpTotals();
     const s = getTeamScoreBreakdown(teamKey);
     const nm = { crit:'Crit Op', tac:'Tac Op', kill:'Kill Op' }[s.primary] || s.primary;
-    addBattleLog(`🔓 [${teamKey==='my'?'내 팀':'상대'}] Primary Op 공개: ${nm} (+${s.primaryBonus} VP)`);
+    addBattleLog(`🔓 [${teamKey==='my'?'내 팀':'상대'}] 주요 작전 공개: ${nm} (+${s.primaryBonus} VP)`);
     saveState();
     renderTokenHub();
     renderTracker();
-    toast(`🔓 Primary Op 공개: ${nm} (+${s.primaryBonus} VP 가산!)`);
+    toast(`🔓 주요 작전 공개: ${nm} (+${s.primaryBonus} VP 가산!)`);
   };
   if (state.tp < 4) {
-    openConfirm('조기 공개 확인', `현재 TP ${state.tp}입니다. 공식 룰상 Primary Op는 TP 4 종료 후 최종 정산 시 공개합니다. 지금 공개할까요?`, doReveal);
+    openConfirm('조기 공개 확인', `현재 TP ${state.tp}입니다. 공식 룰상 주요 작전는 TP 4 종료 후 최종 정산 시 공개합니다. 지금 공개할까요?`, doReveal);
   } else {
     doReveal();
   }
 }
 
 function unlockTeamPrimaryOp(teamKey) {
-  openConfirm('Primary Op 잠금 해제 (오류 정정용)', '게임 규칙상 확정된 Primary Op는 변경할 수 없습니다. 입력 실수 정정 목적으로만 잠금을 해제할까요?', () => {
+  openConfirm('주요 작전 잠금 해제 (오류 정정용)', '게임 규칙상 확정된 주요 작전는 변경할 수 없습니다. 입력 실수 정정 목적으로만 잠금을 해제할까요?', () => {
     const t = state.teams[teamKey];
     if (!t || !t.scores) return;
     t.scores.primaryLocked = false;
@@ -656,7 +631,7 @@ function unlockTeamPrimaryOp(teamKey) {
     saveState();
     renderTokenHub();
     renderTracker();
-    toast('🔓 Primary Op 잠금이 해제되었습니다.');
+    toast('🔓 주요 작전 잠금이 해제되었습니다.');
   });
 }
 
@@ -680,7 +655,7 @@ function adjustTeamStartingCount(teamKey, delta) {
   saveState();
   renderTokenHub();
   renderTracker();
-  toast(`🔒 ${t.label} Kill Op 기준 인원: ${t.startingCount}명 고정`);
+  toast(`🔒 ${t.label} 처치 임무 기준 인원: ${t.startingCount}명 고정`);
 }
 
 function adjustEquipCount(teamKey, eqId, delta) {
@@ -735,12 +710,12 @@ function renderStunGrenadeModal() {
   const { oppTeam, targetId, isValidTarget } = stunGrenadeCtx;
   const aliveOpp = (state.teams[oppTeam] && state.teams[oppTeam].operatives || []).filter(o => o.currentWounds > 0);
   const need = isValidTarget ? 2 : 3;
-  document.getElementById('tr-title').textContent = '⚡ 섬광탄 (Stun Grenade · 26.12 패치)';
+  document.getElementById('tr-title').textContent = '⚡ 섬광탄 (26.12 패치)';
   document.getElementById('tr-body').innerHTML = `
     <div class="rule-alert-cyan" style="font-size:11.5px;line-height:1.45;">
       <b>📘 2026년 12월 공식 밸런스 패치 반영:</b><br>
-      • 투척자의 <b>유효 타겟(Valid Target)</b>: <b>2+</b> 시 기절(APL -1)<br>
-      • 유효 타겟이 아닌 대상(2" 반경 스플래시 등): <b>3+</b> 시 기절(APL -1)
+      • 투척자의 <b>유효 대상(유효 대상)</b>: <b>2+</b> 시 혼미(APL -1)<br>
+      • 유효 대상이 아닌 대상(2" 반경 스플래시 등): <b>3+</b> 시 혼미(APL -1)
     </div>
     <div class="space-y-2">
       <div>
@@ -750,8 +725,8 @@ function renderStunGrenadeModal() {
         </select>
       </div>
       <div class="grid-2">
-        <button type="button" class="btn btn-sm ${isValidTarget?'btn-emerald':''}" onclick="stunGrenadeCtx.isValidTarget=true;renderStunGrenadeModal();">🎯 유효 타겟 (2+)</button>
-        <button type="button" class="btn btn-sm ${!isValidTarget?'btn-orange':''}" onclick="stunGrenadeCtx.isValidTarget=false;renderStunGrenadeModal();">🌫️ 비유효 타겟 (3+)</button>
+        <button type="button" class="btn btn-sm ${isValidTarget?'btn-emerald':''}" onclick="stunGrenadeCtx.isValidTarget=true;renderStunGrenadeModal();">🎯 유효 대상 (2+)</button>
+        <button type="button" class="btn btn-sm ${!isValidTarget?'btn-orange':''}" onclick="stunGrenadeCtx.isValidTarget=false;renderStunGrenadeModal();">🌫️ 비유효 대상 (3+)</button>
       </div>
     </div>
     <div id="stun-dice-area"></div>
@@ -770,7 +745,7 @@ function rollStunGrenadeTest(need) {
     ensureOpStatusFields(target);
     target.statusTags.stunned = true;
     target.remAp = Math.min(getMaxAp(target), getRemAp(target));
-    addBattleLog(`⚡ 섬광탄(${need}+) 1D6=${d} 성공! [${target.name}] 기절(APL -1) 부여`);
+    addBattleLog(`⚡ 섬광탄(${need}+) 1D6=${d} 성공! [${target.name}] 혼미(APL -1) 부여`);
     saveState();
     renderTracker();
   } else {
@@ -780,7 +755,7 @@ function rollStunGrenadeTest(need) {
   document.getElementById('stun-dice-area').innerHTML = `
     <div class="dice-row"><div class="die ${ok?'die-crit':'die-miss'} die-anim"><span>${d}</span><span class="die-tag">${need}+ 판정</span></div></div>
     <div class="rule-alert text-center" style="font-size:12.5px;font-weight:800;${ok?'border-color:var(--emerald);background:var(--emerald-bg);color:#a7f3d0;':''}">
-      ${ok ? `💫 스턴 성공! [${esc(target?target.name:'대상')}]에게 기절(APL -1) 자동 적용됨` : `🛡️ 스턴 저항 (${d} < ${need}) — 기절 미적용`}
+      ${ok ? `💫 스턴 성공! [${esc(target?target.name:'대상')}]에게 혼미(APL -1) 자동 적용됨` : `🛡️ 스턴 저항 (${d} < ${need}) — 혼미 미적용`}
     </div>`;
   document.getElementById('stun-btn-area').innerHTML = `
     <button class="btn btn-cyan" onclick="renderStunGrenadeModal()">다른 대상 추가 판정</button>
@@ -919,17 +894,12 @@ function renderMissionTabHtml() {
   const tpKey = String(state.tp);
   const objs = (state.board && state.board.objectives) ? state.board.objectives : [];
 
-  // 1) 미션 버전 선택 (Approved Ops 2024 vs 2026)
+  // 1) 최신 2026 인가 작전 단일 팩 안내
   const packHtml = `
-    <div class="card space-y-2" style="padding:10px;">
+    <div class="card space-y-1" style="padding:10px;border-color:rgba(16,185,129,0.5);">
       <div class="flex items-center justify-between gap-2">
-        <span class="mono" style="font-size:10.5px;color:var(--emerald);font-weight:800;">📚 1. 미션 팩 버전 선택</span>
-        <span class="badge ${pack.id==='2026'?'badge-emerald':'badge-cyan'}">${esc(pack.badge)}</span>
-      </div>
-      <div class="pack-seg pack-seg-3">
-        <button type="button" class="${pack.id==='2024'?'active-2024':''}" onclick="setMissionPack('2024')">📘 2024</button>
-        <button type="button" class="${pack.id==='2025'?'active-2025':''}" onclick="setMissionPack('2025')">📙 2025</button>
-        <button type="button" class="${pack.id==='2026'?'active-2026':''}" onclick="setMissionPack('2026')">📗 2026 공식</button>
+        <span class="mono" style="font-size:10.5px;color:var(--emerald);font-weight:800;">📚 ${esc(pack.name)}</span>
+        <span class="badge badge-emerald">${esc(pack.badge)}</span>
       </div>
       <div style="font-size:10.5px;color:var(--muted);">${esc(pack.desc)}</div>
     </div>`;
@@ -940,8 +910,8 @@ function renderMissionTabHtml() {
   if (!critOp) {
     critDetailHtml = `
       <div class="cond-check-box" style="margin-top:6px;">
-        <div class="cond-check-title">⚠️ 먼저 이번 게임의 Crit Op 미션을 선택하세요</div>
-        <div style="font-size:11px;color:#fde68a;">미션을 선택해야 목표물 점령 · 미션 액션 · TP별 점수 획득 조건이 활성화됩니다.</div>
+        <div class="cond-check-title">⚠️ 먼저 이번 게임의 핵심 임무 미션을 선택하세요</div>
+        <div style="font-size:11px;color:#fde68a;">미션을 선택해야 목표물 점령 · 미션 행동 · TP별 점수 획득 조건이 운용됩니다.</div>
       </div>`;
   } else {
     const isSecure = critOp.id.startsWith('secure') || critOp.id.startsWith('sacred_ground');
@@ -995,7 +965,7 @@ function renderMissionTabHtml() {
         <!-- ② 미션 액션 -->
         <div class="op-section-box space-y-1">
           <div class="flex items-center justify-between gap-2">
-            <span class="mono" style="font-size:10px;color:var(--orange);font-weight:800;">② 미션 액션 ${critOp.missionAction ? `(${critOp.missionAction.ap} AP)` : '(전략 갬빗)'}</span>
+            <span class="mono" style="font-size:10px;color:var(--orange);font-weight:800;">② 미션 행동 ${critOp.missionAction ? `(${critOp.missionAction.ap} AP)` : '(전략 포석)'}</span>
             ${critOp.missionAction ? `
               <div class="flex items-center gap-1">
                 <span class="mono" style="font-size:10.5px;color:#fde68a;">TP ${state.tp} 수행: <b>${actCnt}회</b></span>
@@ -1007,7 +977,7 @@ function renderMissionTabHtml() {
             <div style="font-size:11.5px;font-weight:800;color:#fff;">🎯 ${esc(critOp.missionAction.name)}</div>
             <div style="font-size:10.5px;color:#fca5a5;">제한: ${esc(critOp.missionAction.restriction)}</div>
             <div style="font-size:10.5px;color:#cbd5e1;">효과: ${esc(critOp.missionAction.effect)}</div>
-          ` : `<div style="font-size:11px;color:#fde68a;">⚡ ${esc(critOp.strategyGambit || '별도 미션 액션 없음 (목표물 점령으로 수행)')}</div>`}
+          ` : `<div style="font-size:11px;color:#fde68a;">⚡ ${esc(critOp.strategyGambit || '별도 미션 행동 없음 (목표물 점령으로 수행)')}</div>`}
         </div>
 
         <!-- ③ 점수 획득 조건 (충족 시에만 지급!) -->
@@ -1037,11 +1007,11 @@ function renderMissionTabHtml() {
   const critCardHtml = `
     <div class="card space-y-2" style="padding:10px;border-color:rgba(6,182,212,0.5);">
       <div class="flex items-center justify-between gap-2">
-        <span class="mono" style="font-size:10.5px;color:var(--cyan);font-weight:800;">🎯 2. Crit Op 미션 (${esc(pack.short)})</span>
+        <span class="mono" style="font-size:10.5px;color:var(--cyan);font-weight:800;">🎯 2. 핵심 임무 미션 (${esc(pack.short)})</span>
         <span class="badge mono">TP ${state.tp}</span>
       </div>
       <select onchange="selectCritOp(this.value)" style="min-height:38px;font-size:12.5px;font-weight:800;">
-        <option value="">-- 먼저 Crit Op 미션을 선택하세요 --</option>
+        <option value="">-- 먼저 핵심 임무 미션을 선택하세요 --</option>
         ${pack.critOps.map(c => `<option value="${c.id}" ${critOp&&critOp.id===c.id?'selected':''}>${c.code}. ${esc(c.name)}</option>`).join('')}
       </select>
       ${critDetailHtml}
@@ -1068,7 +1038,7 @@ function renderMissionTabHtml() {
         }).join('')}
       </div>
       <select onchange="selectTacOp('${tk}',this.value)" style="min-height:36px;font-size:12px;">
-        <option value="">-- Tac Op 카드 선택 (${esc(TAC_OP_ARCHETYPES[curArch].name)}) --</option>
+        <option value="">-- 전술 임무 카드 선택 (${esc(TAC_OP_ARCHETYPES[curArch].name)}) --</option>
         ${archTacOps.map(x => `<option value="${x.id}" ${curTac&&curTac.id===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}
       </select>
       ${curTac ? `
@@ -1086,7 +1056,7 @@ function renderMissionTabHtml() {
               ['kills', '☠️ 처치', sBreak.deadCount],
               ['objectives', '📍 목표물', objs.filter(o=>o.owner===tk).length],
               ['positions', '🧭 위치', trk.positions],
-              ['actions', '⚡ 액션', trk.actions]
+              ['actions', '⚡ 행동', trk.actions]
             ].map(([fKey, lbl, liveHint]) => `
               <div class="tac-track-cell">
                 <div style="font-size:9.5px;color:var(--muted);">${lbl}</div>
@@ -1152,10 +1122,10 @@ function renderMissionTabHtml() {
             <button type="button" class="btn btn-xs ${sc.primary===code?'btn-orange':''}" style="min-height:34px;" onclick="selectTeamPrimaryOp('${tk}','${code}')">${nm}</button>
           `).join('')}
         </div>
-        <button class="btn btn-sm btn-emerald w-full" ${!sc.primary?'disabled':''} onclick="lockTeamPrimaryOp('${tk}')">🔒 선택한 Primary Op 비공개 확정 &amp; 잠금</button>
+        <button class="btn btn-sm btn-emerald w-full" ${!sc.primary?'disabled':''} onclick="lockTeamPrimaryOp('${tk}')">🔒 선택한 주요 작전 비공개 확정 &amp; 잠금</button>
       ` : (!sc.primaryRevealed ? `
         <div class="op-section-box text-center space-y-2">
-          <div style="font-size:12px;font-weight:900;color:#e9d5ff;">🔒 Primary Op가 비공개로 잠겨 있습니다</div>
+          <div style="font-size:12px;font-weight:900;color:#e9d5ff;">🔒 주요 작전가 비공개로 잠겨 있습니다</div>
           <div style="font-size:10.5px;color:var(--muted);">게임 진행 중에는 임의로 변경할 수 없으며, TP 4 종료 후 공개 시 보너스 VP가 자동 가산됩니다.</div>
           <div class="grid-2">
             <button class="btn btn-xs btn-orange" onclick="revealTeamPrimaryOp('${tk}')">🔓 최종 공개 &amp; 보너스 정산</button>
@@ -1229,12 +1199,12 @@ function renderTokenHub() {
               <span style="font-size:11px;font-weight:800;color:var(--orange);">Tac Op</span>
               <span class="mono" style="font-weight:900;color:#fff;">${s.tac} / 6</span>
             </div>
-            <div style="font-size:9.5px;color:var(--muted);" class="truncate">${tac ? (tSc.tacRevealed ? esc(tac.name) : '🔒 비공개 선택됨') : 'Tac Op 미선택'}</div>
+            <div style="font-size:9.5px;color:var(--muted);" class="truncate">${tac ? (tSc.tacRevealed ? esc(tac.name) : '🔒 비공개 선택됨') : '전술 임무 미선택'}</div>
           </div>
         </div>
         <div class="flex items-center justify-between gap-2" style="background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.4);border-radius:9px;padding:6px 9px;font-size:11px;">
           <div class="flex-1" style="min-width:0;">
-            <b style="color:var(--emerald);">☠️ Kill Op 자동: ${s.kill} VP</b>
+            <b style="color:var(--emerald);">☠️ 처치 임무 자동: ${s.kill} VP</b>
             <div style="font-size:10px;color:#cbd5e1;">적 처치 ${s.deadCount}/${s.enemyTotal} 🔒최초인원고정 (등급 ${s.killGrade}${s.killAdv?' +우세1':''})${s.nextKillNeed!==null?` · 다음 ${s.nextKillNeed}처치`:' · 최고 등급!'}</div>
           </div>
           <div class="flex items-center gap-1 shrink-0" title="상대 최초 인원 기준 수동 보정">
@@ -1330,7 +1300,7 @@ function renderTokenHub() {
 
       <div class="card space-y-2" style="padding:10px;border-color:rgba(6,182,212,0.45);">
         <div class="mono" style="font-size:10px;color:var(--orange);font-weight:800;">🎨 테이블탑 모델 식별 색상·번호 일괄 배정</div>
-        <div style="font-size:11px;color:var(--muted);">오더 토큰 없이 전장 모델과 앱 카드를 1초 만에 매칭할 수 있도록 팀 전체에 고유 색상 점과 번호(1~N)를 한 번에 배정합니다.</div>
+        <div style="font-size:11px;color:var(--muted);">명령 토큰 없이 전장 모델과 앱 카드를 1초 만에 매칭할 수 있도록 팀 전체에 고유 색상 점과 번호(1~N)를 한 번에 배정합니다.</div>
         <div class="grid-2">
           <button class="btn btn-xs btn-cyan" onclick="autoAssignModelMarkers('${tk}')">🎨 색상·번호 자동 배정</button>
           <button class="btn btn-xs" onclick="clearModelMarkers('${tk}')">초기화</button>
@@ -1347,7 +1317,7 @@ function renderTokenHub() {
     body.innerHTML = `
       <div class="card space-y-2" style="padding:10px;">
         <div class="flex items-center justify-between">
-          <span class="mono" style="font-size:11px;color:var(--orange);font-weight:800;">🎯 목표물 (Objective) 점령 현황</span>
+          <span class="mono" style="font-size:11px;color:var(--orange);font-weight:800;">🎯 목표물 점령 현황</span>
           <button class="btn btn-xs btn-ghost-cyan" onclick="addBoardObjective()">+ 목표물</button>
         </div>
         <div class="space-y-2">
@@ -1383,12 +1353,12 @@ function renderTokenHub() {
               <div class="flex items-center justify-between gap-2">
                 <div>
                   <div style="font-weight:800;font-size:12px;color:#fff;">🌫️ ${esc(s.label)} <span class="badge mono">TP ${s.tpPlaced} 투척</span></div>
-                  ${expired ? `<div style="font-size:10px;color:#fca5a5;font-weight:800;margin-top:2px;">⚠️ 이전 TP 연막 — 이번 TP 준비 단계 소멸 대상!</div>` : `<div style="font-size:10px;color:var(--muted);margin-top:2px;">반경 1" 시야 방해(Obscured) 활성 중</div>`}
+                  ${expired ? `<div style="font-size:10px;color:#fca5a5;font-weight:800;margin-top:2px;">⚠️ 이전 TP 연막 — 이번 TP 준비 단계 소멸 대상!</div>` : `<div style="font-size:10px;color:var(--muted);margin-top:2px;">반경 1" 차폐 활성 중</div>`}
                 </div>
                 <button class="btn btn-xs btn-ghost-red shrink-0" onclick="removeSmokeZone('${s.id}')">제거</button>
               </div>
             </div>`;
-        }).join('') : `<div style="font-size:11px;color:var(--dim);text-align:center;padding:6px;">활성화된 연막 구역이 없습니다. (공용 장비에서 연막탄 사용 시 자동 등록)</div>`}
+        }).join('') : `<div style="font-size:11px;color:var(--dim);text-align:center;padding:6px;">운용된 연막 구역이 없습니다. (공용 장비에서 연막탄 사용 시 자동 등록)</div>`}
       </div>
 
       <div class="card space-y-2" style="padding:10px;">
@@ -1443,116 +1413,116 @@ function detectNpoArchetype(op) {
 
 function getNpoArchetypeMeta(arch) {
   const map = {
-    marksman: { id:'marksman', name:'사격형 (Marksman)', icon:'🎯', color:'#06b6d4', rule:'엄폐·고지대를 확보하며 유효 타겟 사격(Shoot)을 최우선으로 합니다.' },
-    brawler: { id:'brawler', name:'돌격형 (Brawler)', icon:'🪓', color:'#ef4444', rule:'최단 경로로 돌격(Charge)하여 근접(Fight)으로 플레이어를 압박합니다.' },
-    red_terror_hunt: { id:'red_terror_hunt', name:'레드 테러 (HUNT)', icon:'🦂', color:'#f59e0b', rule:'가장 가까운/취약한 플레이어를 사냥하며 Swallow Whole 치명타를 노립니다.' },
-    red_terror_lurk: { id:'red_terror_lurk', name:'레드 테러 (LURK)', icon:'🕳️', color:'#a855f7', rule:'선공 교전을 피하고 지하 잠복(Underground)과 재생 토큰 회복을 최우선으로 합니다.' }
+    marksman: { id:'marksman', name:'사격형', icon:'🎯', color:'#06b6d4', rule:'엄폐·고지를 확보하며 유효 대상 사격을 최우선으로 합니다.' },
+    brawler: { id:'brawler', name:'돌격형', icon:'🪓', color:'#ef4444', rule:'최단 경로로 돌격하여 근접(근접전)으로 플레이어를 압박합니다.' },
+    red_terror_hunt: { id:'red_terror_hunt', name:'레드 테러 (사냥)', icon:'🦂', color:'#f59e0b', rule:'가장 가까운/취약한 플레이어를 사냥하며 통째로 삼키기 결정적 성공을 노립니다.' },
+    red_terror_lurk: { id:'red_terror_lurk', name:'레드 테러 (잠복)', icon:'🕳️', color:'#a855f7', rule:'주도권 교전을 피하고 지하 잠복(Underground)과 재생 토큰 회복을 최우선으로 합니다.' }
   };
   return map[arch] || map.marksman;
 }
 
 function evaluateNpoBehavior(arch, sit, op = null) {
   const meta = getNpoArchetypeMeta(arch);
-  const injNote = sit.isInjured ? ' (⚠️ 부상 상태: 재배치/돌격 이동력 -2" · 명중 요구치 +1 악화)' : '';
+  const injNote = sit.isInjured ? ' (⚠️ 부상 상태: 재배치/돌격 이동력 -2" · 명중 수치 +1 악화)' : '';
   const effMove = Math.max(2, (parseInt(String((op && op.m) || '6"').match(/\d+/)?.[0] || '6', 10)) - (sit.isInjured ? 2 : 0));
 
   if (arch === 'red_terror_lurk') {
     if (sit.inEngagement) {
       return {
-        order: '은신(Conceal) 유지',
-        plan: ['1) 후퇴(Fall Back · 2AP) 또는 지하 잠복 가능 위치로 이탈', '2) 잠복(Burrow)으로 지하 이동 + 재생 토큰 확보'],
-        why: `현재 LURK(잠복/후퇴) 모드입니다. 공식 규칙상 LURK 상태의 레드 테러는 선공 사격/근접을 하지 않으며, 통제 범위(가로 1"/세로 6")에서 벗어나 지하로 숨어 재생하는 것을 최우선으로 합니다.${injNote}`,
-        priorityStep: 'LURK 1순위: 교전 회피 → 지하 잠복'
+        order: '은폐 유지',
+        plan: ['1) 후퇴(후퇴 · 2AP) 또는 지하 잠복 가능 위치로 이탈', '2) 잠복(Burrow)으로 지하 이동 + 재생 토큰 확보'],
+        why: `현재 잠복(잠복/후퇴) 모드입니다. 공식 규칙상 잠복 상태의 레드 테러는 주도권 사격/근접을 하지 않으며, 장악 범위(가로 1"/세로 6")에서 벗어나 지하로 숨어 재생하는 것을 최우선으로 합니다.${injNote}`,
+        priorityStep: '잠복 1순위: 교전 회피 → 지하 잠복'
       };
     }
     return {
-      order: '은신(Conceal) 유지',
+      order: '은폐 유지',
       plan: [`1) 재배치(${effMove}")로 플레이어 시야 밖/엄폐 뒤 이동`, '2) 지하 잠복(1AP) 수행 → 땅굴 마커 배치 & 재생 토큰 +1'],
-      why: `LURK 모드는 생존 본능이 발동해 사냥을 중단하고 회복하는 단계입니다. 전장에 남아 맞기보다 지하로 잠복해 재생 토큰을 쌓은 뒤 다시 HUNT로 기습하는 것이 NPO 최우선 규칙입니다.${injNote}`,
-      priorityStep: 'LURK 1순위: 시야 이탈 → 지하 잠복 & 재생'
+      why: `잠복 모드는 생존 본능이 발동해 사냥을 중단하고 회복하는 단계입니다. 전장에 남아 맞기보다 지하로 잠복해 재생 토큰을 쌓은 뒤 다시 HUNT로 기습하는 것이 NPO 최우선 규칙입니다.${injNote}`,
+      priorityStep: '잠복 1순위: 시야 이탈 → 지하 잠복 & 재생'
     };
   }
 
   if (arch === 'red_terror_hunt') {
     if (sit.inEngagement) {
       return {
-        order: '교전(Engage)',
-        plan: ['1) 근접(Fight · 1AP) — 사이드 탈론 & 아귀(6A 3+ 4/6 · Swallow Whole*)', '2) 처치 후 여유 AP가 있으면 가장 가까운 다음 플레이어 쪽으로 재배치/돌격'],
-        why: `HUNT 모드의 레드 테러는 이미 통제 범위(가로 1"/세로 6")에 적이 있으므로 즉시 근접전으로 Swallow Whole(치명타 즉사+회복)을 노립니다.${injNote}`,
-        priorityStep: 'HUNT 1순위: 통제 범위 내 즉시 근접(Fight)'
+        order: '교전',
+        plan: ['1) 근접(근접전 · 1AP) — 사이드 탈론 & 아귀(6A 3+ 4/6 · 통째로 삼키기*)', '2) 처치 후 여유 AP가 있으면 가장 가까운 다음 플레이어 쪽으로 재배치/돌격'],
+        why: `사냥 모드의 레드 테러는 이미 장악 범위(가로 1"/세로 6")에 적이 있으므로 즉시 근접전으로 통째로 삼키기(결정적 성공 즉사+회복)을 노립니다.${injNote}`,
+        priorityStep: '사냥 1순위: 장악 범위 내 즉시 근접(근접전)'
       };
     }
     if (sit.canReachCharge) {
       return {
-        order: '교전(Engage)',
-        plan: [`1) 돌격(Charge · ${effMove + 2}")으로 가장 가까운 플레이어 통제 범위 진입`, '2) 근접(Fight · 1AP) 즉시 실행 (스캔 마커 보유자 최우선 표적)'],
+        order: '교전',
+        plan: [`1) 돌격(돌격 · ${effMove + 2}")으로 가장 가까운 플레이어 장악 범위 진입`, '2) 근접(근접전 · 1AP) 즉시 실행 (스캔 마커 보유자 최우선 표적)'],
         why: `돌격 사거리(${effMove + 2}") 안에 플레이어가 있으므로 최단 경로 돌격 후 근접 공격을 가합니다. 미션 03 등에서는 스캔 마커를 든 모델이 최우선 표적입니다.${injNote}`,
-        priorityStep: 'HUNT 2순위: 사거리 내 돌격 → 근접'
+        priorityStep: '사냥 2순위: 사거리 내 돌격 → 근접'
       };
     }
     return {
-      order: '교전(Engage)',
-      plan: [`1) 재배치(${effMove}") + 대시(3")로 가장 가까운 플레이어에게 최대 접근`, '2) 3" 이내 접근 시 집게 꼬리(Pincer Tail · Seek) 사격 가능'],
-      why: `현재 돌격 거리가 닿지 않으므로 최대 이동(${effMove}"+3")으로 다음 활성화에 돌격할 거리를 좁히며, 3" 내에 들어오면 은신을 무시하는 집게 꼬리(Seek)로 압박합니다.${injNote}`,
-      priorityStep: 'HUNT 3순위: 최대 접근 (+3" 내 집게 꼬리)'
+      order: '교전',
+      plan: [`1) 재배치(${effMove}") + 질주(3")로 가장 가까운 플레이어에게 최대 접근`, '2) 3" 이내 접근 시 집게 꼬리(집게 꼬리 · 색적) 사격 가능'],
+      why: `현재 돌격 거리가 닿지 않으므로 최대 이동(${effMove}"+3")으로 다음 운용에 돌격할 거리를 좁히며, 3" 내에 들어오면 은폐를 무시하는 집게 꼬리(색적)로 압박합니다.${injNote}`,
+      priorityStep: '사냥 3순위: 최대 접근 (+3" 내 집게 꼬리)'
     };
   }
 
   if (arch === 'brawler') {
     if (sit.inEngagement) {
       return {
-        order: '교전(Engage)',
-        plan: ['1) 근접(Fight · 1AP) 즉시 실행 (앱이 타격/패리 자동 선택)', '2) 적을 처치했다면 남은 AP로 다음 적 또는 목표물 향해 재배치/대시'],
-        why: `돌격형(Brawler) NPO는 근접 교전(1" 이내) 중일 때 후퇴하지 않고 즉시 근접전(Fight)을 벌여 플레이어에게 피해를 누적시키는 것이 1순위 행동입니다.${injNote}`,
-        priorityStep: 'Brawler 1순위: 근접 교전 중 즉시 Fight'
+        order: '교전',
+        plan: ['1) 근접(근접전 · 1AP) 즉시 실행 (앱이 타격/막기 자동 선택)', '2) 적을 처치했다면 남은 AP로 다음 적 또는 목표물 향해 재배치/질주'],
+        why: `돌격형(돌격형) NPO는 근접 교전(1" 이내) 중일 때 후퇴하지 않고 즉시 근접전을 벌여 플레이어에게 피해를 누적시키는 것이 1순위 행동입니다.${injNote}`,
+        priorityStep: '돌격형 1순위: 근접 교전 중 즉시 근접전'
       };
     }
     if (sit.canReachCharge) {
       return {
-        order: '교전(Engage)',
-        plan: [`1) 돌격(Charge · ${effMove + 2}")으로 가장 가까운 플레이어 1" 통제 범위 진입`, '2) 근접(Fight · 1AP) 실행 (가장 가까운 적 · 체력 낮은 적 우선)'],
+        order: '교전',
+        plan: [`1) 돌격(돌격 · ${effMove + 2}")으로 가장 가까운 플레이어 1" 장악 범위 진입`, '2) 근접(근접전 · 1AP) 실행 (가장 가까운 적 · 체력 낮은 적 우선)'],
         why: `돌격 사거리(${effMove + 2}") 안에 적이 있으므로 사격보다 돌격+근접 연계를 우선합니다. 근접전으로 묶어 플레이어의 사격과 목표물 점령을 동시에 방해하기 때문입니다.${injNote}`,
-        priorityStep: 'Brawler 2순위: 돌격(Charge) → 근접(Fight)'
+        priorityStep: '돌격형 2순위: 돌격 → 근접(근접전)'
       };
     }
     if (sit.hasValidTarget) {
       return {
-        order: '교전(Engage)',
-        plan: [`1) 재배치(${effMove}")로 가장 가까운 플레이어 방향 전진 (가능하면 엄폐 경유)`, '2) 보조 화기 사격(Shoot · 1AP) 또는 대시(3")로 거리 단축'],
-        why: `돌격 거리가 닿지 않아 먼저 전진해야 합니다. 전진 후 유효 사격 타겟이 보이면 보조 화기로 견제하고, 다음 턴 확실한 돌격 각을 만듭니다.${injNote}`,
-        priorityStep: 'Brawler 3순위: 전진 재배치 → 견제 사격/대시'
+        order: '교전',
+        plan: [`1) 재배치(${effMove}")로 가장 가까운 플레이어 방향 전진 (가능하면 엄폐 경유)`, '2) 보조 화기 사격(사격 · 1AP) 또는 질주(3")로 거리 단축'],
+        why: `돌격 거리가 닿지 않아 먼저 전진해야 합니다. 전진 후 유효 사격 대상이 보이면 보조 화기로 견제하고, 다음 턴 확실한 돌격 각을 만듭니다.${injNote}`,
+        priorityStep: '돌격형 3순위: 전진 재배치 → 견제 사격/질주'
       };
     }
     return {
-      order: sit.hasCoverAhead ? '은신(Conceal) 또는 교전' : '교전(Engage)',
-      plan: [`1) 재배치(${effMove}") + 대시(3")로 ${sit.nearObjective ? '목표물 및 ' : ''}플레이어 쪽 최단 접근`, '2) 전방 엄폐 지형 뒤에 정지해 다음 턴 돌격 대기'],
-      why: `현재 돌격도 사격도 불가능하므로 재배치+대시(2AP)로 거리를 최대로 좁히되, 이동 중 엄폐 뒤에 멈춰 아군 사격 피해를 최소화합니다.${injNote}`,
-      priorityStep: 'Brawler 4순위: 엄폐 경유 최대 접근'
+      order: sit.hasCoverAhead ? '은폐 또는 교전' : '교전',
+      plan: [`1) 재배치(${effMove}") + 질주(3")로 ${sit.nearObjective ? '목표물 및 ' : ''}플레이어 쪽 최단 접근`, '2) 전방 엄폐 지형 뒤에 정지해 다음 턴 돌격 대기'],
+      why: `현재 돌격도 사격도 불가능하므로 재배치+질주(2AP)로 거리를 최대로 좁히되, 이동 중 엄폐 뒤에 멈춰 아군 사격 피해를 최소화합니다.${injNote}`,
+      priorityStep: '돌격형 4순위: 엄폐 경유 최대 접근'
     };
   }
 
   // Marksman (사격형)
   if (sit.inEngagement) {
     return {
-      order: '교전(Engage)',
-      plan: ['1) 근접 피해로 처치 가능하면 근접(Fight · 1AP)', '2) 근접이 불리하면 후퇴(Fall Back · 2AP)로 1" 밖 엄폐 지점으로 이탈'],
-      why: `사격형(Marksman)은 근접전보다 사격에 특화되어 있습니다. 적 체력이 매우 낮아 마무리할 수 있을 때만 근접하고, 그렇지 않으면 후퇴(2AP)해 다음 턴 사격 각을 확보합니다.${injNote}`,
-      priorityStep: 'Marksman 1순위: 근접 이탈(Fall Back) 또는 마무리'
+      order: '교전',
+      plan: ['1) 근접 피해로 처치 가능하면 근접(근접전 · 1AP)', '2) 근접이 불리하면 후퇴(후퇴 · 2AP)로 1" 밖 엄폐 지점으로 이탈'],
+      why: `사격형(사격형)은 근접전보다 사격에 특화되어 있습니다. 적 체력이 매우 낮아 마무리할 수 있을 때만 근접하고, 그렇지 않으면 후퇴(2AP)해 다음 턴 사격 각을 확보합니다.${injNote}`,
+      priorityStep: '사격형 1순위: 근접 이탈(후퇴) 또는 마무리'
     };
   }
   if (sit.hasValidTarget) {
     return {
-      order: '교전(Engage)',
-      plan: ['1) 유효 사격 타겟(가장 가까운/부상 적은 적 우선)에게 사격(Shoot · 1AP)', `2) 남은 1AP로 ${sit.hasCoverAhead ? '가장 가까운 엄폐/고지대 뒤로 대시(3")/재배치' : (sit.nearObjective ? '목표물 2" 내 진입' : '사거리 유지 재배치')}`],
-      why: `사격형(Marksman)은 현재 위치에서 유효 타겟을 쏠 수 있다면 교전(Engage) 오더로 사격을 최우선 실행합니다. 사격 후 남은 AP로 엄폐 뒤에 숨거나 목표물을 점령해 생존·득점을 동시에 챙깁니다.${injNote}`,
-      priorityStep: 'Marksman 1순위: 사격(Shoot) → 엄폐/목표물 이동'
+      order: '교전',
+      plan: ['1) 유효 사격 대상(가장 가까운/부상 적은 적 우선)에게 사격(사격 · 1AP)', `2) 남은 1AP로 ${sit.hasCoverAhead ? '가장 가까운 엄폐/고지 뒤로 질주(3")/재배치' : (sit.nearObjective ? '목표물 2" 내 진입' : '사거리 유지 재배치')}`],
+      why: `사격형(사격형)은 현재 위치에서 유효 대상을 쏠 수 있다면 교전 명령으로 사격을 최우선 실행합니다. 사격 후 남은 AP로 엄폐 뒤에 숨거나 목표물을 점령해 생존·득점을 동시에 챙깁니다.${injNote}`,
+      priorityStep: '사격형 1순위: 사격 → 엄폐/목표물 이동'
     };
   }
   return {
-    order: sit.hasCoverAhead ? '교전(Engage) 또는 은신' : '교전(Engage)',
-    plan: [`1) 재배치(${effMove}")로 유효 사선(LOS)이 열리는 엄폐·고지대 지점으로 이동`, '2) 사선이 열리면 즉시 사격(Shoot · 1AP) / 안 열리면 대시(3")로 목표물·엄폐 확보'],
-    why: `현재 위치에서 유효 타겟이 없으므로 먼저 시야(LOS)가 확보되는 엄폐 지점으로 이동합니다. 사격형 NPO는 개활지로 무작정 돌진하지 않고 사선과 엄폐를 동시에 만족하는 지점을 우선 선택합니다.${injNote}`,
-    priorityStep: 'Marksman 2순위: 사선+엄폐 확보 이동 → 사격'
+    order: sit.hasCoverAhead ? '교전 또는 은폐' : '교전',
+    plan: [`1) 재배치(${effMove}")로 유효 사선(시야)이 열리는 엄폐·고지 지점으로 이동`, '2) 사선이 열리면 즉시 사격(사격 · 1AP) / 안 열리면 질주(3")로 목표물·엄폐 확보'],
+    why: `현재 위치에서 유효 대상이 없으므로 먼저 시야가 확보되는 엄폐 지점으로 이동합니다. 사격형 NPO는 개활지로 무작정 돌진하지 않고 사선과 엄폐를 동시에 만족하는 지점을 우선 선택합니다.${injNote}`,
+    priorityStep: '사격형 2순위: 사선+엄폐 확보 이동 → 사격'
   };
 }
 
@@ -1560,21 +1530,21 @@ function buildNpoAutoManualHtml(isDevlan = false) {
   return `
     <div class="npo-split-grid">
       <div class="npo-auto-box">
-        <div class="mono" style="font-size:10px;color:var(--cyan);font-weight:900;margin-bottom:4px;">🤖 앱이 자동 처리 (AUTO)</div>
+        <div class="mono" style="font-size:10px;color:var(--cyan);font-weight:900;margin-bottom:4px;">🤖 앱이 자동 처리</div>
         <div style="color:#cbd5e1;">
           • 방어 주사위 굴림 &amp; 엄폐·관통 상쇄 계산<br>
-          • 근접전 타격(Strike)/패리(Parry) AI 결정 + 이유 해설<br>
-          • 체력·부상·기절·Kill Op 점수 자동 갱신<br>
-          ${isDevlan ? '• 데블란 1~13 덱 드로우 · 증원 주사위 · 대상 강조' : '• 교대 턴 전환 &amp; 대기 요원 상태 관리'}
+          • 근접전 타격/막기 AI 결정 + 이유 해설<br>
+          • 체력·부상·혼미·처치 임무 점수 자동 갱신<br>
+          ${isDevlan ? '• 데블란 1~13 덱 드로우 · 증원 주사위 · 대상 강조' : '• 교대 턴 전환 &amp; 준비 요원 상태 관리'}
         </div>
       </div>
       <div class="npo-manual-box">
-        <div class="mono" style="font-size:10px;color:var(--orange);font-weight:900;margin-bottom:4px;">✋ 플레이어가 수동 처리 (MANUAL)</div>
+        <div class="mono" style="font-size:10px;color:var(--orange);font-weight:900;margin-bottom:4px;">✋ 플레이어가 수동 처리</div>
         <div style="color:#fde68a;">
           • 실제 테이블 위 미니어처 이동 및 엄폐 배치<br>
-          • 자(인치)로 거리·1" 통제 범위·2" 목표물 실측<br>
-          • 눈높이 시야선(LOS)·경/중엄폐·시야 방해 판정<br>
-          • 아래 NPO 추천에 따라 조종 창에서 액션 클릭
+          • 자(인치)로 거리·1" 장악 범위·2" 목표물 실측<br>
+          • 눈높이 시야선(시야)·경/고밀도 엄폐·차폐 판정<br>
+          • 아래 NPO 추천에 따라 조종 창에서 행동 클릭
         </div>
       </div>
     </div>`;
@@ -1601,7 +1571,7 @@ function buildOpControlNpoInlineHtml(op) {
       <div style="font-size:11px;color:#fff;"><b>추천:</b> ${esc(quickRes.priorityStep)}</div>
       <div style="font-size:10.5px;color:#cbd5e1;">
         <span style="color:var(--cyan);font-weight:800;">🤖 자동:</span> 방어·근접AI·피해계산 ·
-        <span style="color:var(--orange);font-weight:800;">✋ 수동:</span> 테이블 이동·거리·LOS 확인
+        <span style="color:var(--orange);font-weight:800;">✋ 수동:</span> 테이블 이동·거리·시야 확인
       </div>
     </div>`;
 }
@@ -1676,7 +1646,7 @@ function renderNpoGuideModal() {
       <div class="mono" style="font-size:10px;color:var(--orange);font-weight:800;">2. 현재 테이블 상황 체크 (터치 시 추천·이유 즉시 갱신)</div>
       <div class="tactical-chips">
         <button type="button" class="t-chip ${npoGuideState.sit.inEngagement?'active-orange':''}" onclick="toggleNpoGuideSit('inEngagement')">⚔️ 1" 근접 교전 중</button>
-        <button type="button" class="t-chip ${npoGuideState.sit.hasValidTarget?'active-cyan':''}" onclick="toggleNpoGuideSit('hasValidTarget')">🎯 유효 사격 타겟 있음</button>
+        <button type="button" class="t-chip ${npoGuideState.sit.hasValidTarget?'active-cyan':''}" onclick="toggleNpoGuideSit('hasValidTarget')">🎯 유효 사격 대상 있음</button>
         <button type="button" class="t-chip ${npoGuideState.sit.canReachCharge?'active-orange':''}" onclick="toggleNpoGuideSit('canReachCharge')">⚡ 돌격 사거리(M+2") 내 적</button>
         <button type="button" class="t-chip ${npoGuideState.sit.hasCoverAhead?'active-cyan':''}" onclick="toggleNpoGuideSit('hasCoverAhead')">🛡️ 주변 엄폐 지형 있음</button>
         <button type="button" class="t-chip ${npoGuideState.sit.nearObjective?'active-purple':''}" onclick="toggleNpoGuideSit('nearObjective')">📍 목표물 근처</button>
@@ -1689,7 +1659,7 @@ function renderNpoGuideModal() {
         <span style="font-weight:900;font-size:13px;color:#fff;">🧠 추천 행동 &amp; 결정 이유 해설</span>
         <span class="badge badge-purple">${esc(res.priorityStep)}</span>
       </div>
-      <div style="font-size:11.5px;color:#fde68a;"><b>권장 오더:</b> ${esc(res.order)}</div>
+      <div style="font-size:11.5px;color:#fde68a;"><b>권장 명령:</b> ${esc(res.order)}</div>
       <div class="op-section-box space-y-1" style="font-size:11.5px;color:#fff;">
         ${res.plan.map(p => `<div>• <b>${esc(p)}</b></div>`).join('')}
       </div>

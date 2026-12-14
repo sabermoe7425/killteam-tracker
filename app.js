@@ -244,8 +244,8 @@ function defaultTeamEquip() {
   return [
     { id: 'frag', name: '프래그 수류탄', icon: '💥', count: 2, max: 2, desc: 'Range 6", Blast 2", 4A 4+ 2/4' },
     { id: 'krak', name: '크랙 수류탄', icon: '🎯', count: 2, max: 2, desc: 'Range 6", Piercing 1, 4A 4+ 4/5' },
-    { id: 'smoke', name: '연막탄 (Smoke)', icon: '💨', count: 2, max: 2, isSmoke: true, desc: '사용 시 반경 1" 연막 구역 자동 등록 (다음 TP 소멸 체크)' },
-    { id: 'stun', name: '섬광탄 (Stun)', icon: '⚡', count: 2, max: 2, isStun: true, desc: 'Range 6", 유효 타겟 2+ / 그 외 3+ 시 기절(APL -1) [26.12 패치]' }
+    { id: 'smoke', name: '연막탄', icon: '💨', count: 2, max: 2, isSmoke: true, desc: '사용 시 반경 1" 연막 구역 자동 등록 (다음 TP 소멸 체크)' },
+    { id: 'stun', name: '섬광탄', icon: '⚡', count: 2, max: 2, isStun: true, desc: '사거리 6", 유효 대상 2+ / 그 외 3+ 시 혼미(APL -1) [26.12 패치]' }
   ];
 }
 
@@ -718,7 +718,7 @@ function registerOfflineServiceWorker() {
     updateOfflinePillUi();
     return;
   }
-  navigator.serviceWorker.register('./sw.js?v=6.12')
+  navigator.serviceWorker.register('./sw.js?v=6.13')
     .then((reg) => {
       swRegistration = reg;
       updateOfflinePillUi();
@@ -937,7 +937,7 @@ function buildTurnBarHtml() {
     const myReady = state.teams.my.operatives.filter(o => o.currentWounds > 0 && o.ready).length;
     const msg = state.ga2Chain
       ? '⚡ 내 킬팀 GA2 연속 차례 (트루퍼 1명 더)'
-      : (myReady > 0 ? '🛡️ 내 킬팀 차례 — 요원 1명 터치해 조종' : '⚡ 내 차례 (대기 0명 · 교전 요원 반격 또는 넘기기)');
+      : (myReady > 0 ? '🛡️ 내 킬팀 차례 — 요원 1명 터치해 조종' : '⚡ 내 차례 (준비 0명 · 교전 요원 반격 또는 넘기기)');
     return `
       <div class="turn-bar turn-my">
         <span class="truncate">${msg}</span>
@@ -966,8 +966,8 @@ function buildTurnBarHtml() {
   } else {
     return `
       <div class="turn-bar turn-free">
-        <span class="truncate">⚖️ 교대 턴 대기 — 전략 페이즈에서 선공을 정하거나 요원을 터치하세요</span>
-        <button class="btn btn-xs btn-ghost-cyan shrink-0" style="min-height:26px;padding:2px 8px;" onclick="openStrategyPhaseModal(false)">🎲 선공</button>
+        <span class="truncate">⚖️ 교대 턴 대기 — 전략 단계에서 주도권을 정하거나 요원을 터치하세요</span>
+        <button class="btn btn-xs btn-ghost-cyan shrink-0" style="min-height:26px;padding:2px 8px;" onclick="openStrategyPhaseModal(false)">🎲 주도권</button>
       </div>`;
   }
 }
@@ -1006,7 +1006,8 @@ function normalizeState(p) {
   if (typeof p.devlan.activeCardBuff !== 'string') p.devlan.activeCardBuff = '';
   if (!Array.isArray(p.snapshots) || p.snapshots.length !== 3) p.snapshots = [null, null, null];
   if (!p.mission) p.mission = defaultMissionState();
-  if (!p.mission.pack || !['2024', '2025', '2026'].includes(p.mission.pack)) p.mission.pack = '2026';
+  p.mission.pack = '2026';
+  if (p.mission.critOpId && typeof APPROVED_OPS_PACKS !== 'undefined' && APPROVED_OPS_PACKS['2026'] && !APPROVED_OPS_PACKS['2026'].critOps.some(c => c.id === p.mission.critOpId)) p.mission.critOpId = '';
   if (typeof p.mission.critOpId !== 'string') p.mission.critOpId = '';
   if (!p.mission.critClaimed) p.mission.critClaimed = { my: {}, enemy: {} };
   if (!p.mission.critClaimed.my) p.mission.critClaimed.my = {};
@@ -1041,11 +1042,13 @@ function normalizeState(p) {
     p.teams[k].equip.forEach(eq => {
       if (eq && eq.id === 'stun') {
         eq.isStun = true;
-        eq.desc = 'Range 6", 유효 타겟 2+ / 그 외 3+ 시 기절(APL -1) [26.12 패치]';
+        eq.desc = '사거리 6", 유효 대상 2+ / 그 외 3+ 시 혼미(APL -1) [26.12 패치]';
       }
     });
     if (typeof p.teams[k].prescience !== 'number') p.teams[k].prescience = p.teams[k].factionId === 'nemesis_claw' ? 2 : 0;
     if (typeof p.teams[k].ruleOptionLocked !== 'boolean') p.teams[k].ruleOptionLocked = false;
+    const _optMap = { '명사수':'명사수', '강인함':'강인함', '결투가':'결투가', '조준':'조준', '돌격':'돌격', '엄폐':'엄폐', '고정':'고정', "Light 'Em Up (Severe)":'화력 집중 (중상)', '신속 기동 (이동+1")':'신속 기동 (이동+1")', '냉철한 의지 (피해-1)':'냉철한 의지 (피해-1)', '카디아를 위하여 (근접+1)':'카디아를 위하여 (근접+1)', 'Lethal 5+':'살상 5+', 'Piercing Crits 1':'결정적 관통 1', 'Rending':'파쇄', 'Severe':'중상', 'Devastating 1':'궤멸 1', 'Blast 1"':'폭발 1"' };
+    if (p.teams[k].ruleOption && _optMap[p.teams[k].ruleOption]) p.teams[k].ruleOption = _optMap[p.teams[k].ruleOption];
     if (typeof p.teams[k].fieldcraft !== 'number') p.teams[k].fieldcraft = p.teams[k].factionId === 'spectre_squad' ? 2 : 0;
     if (typeof p.teams[k].damnationPts !== 'number') p.teams[k].damnationPts = 1;
     if (typeof p.teams[k].startingCount !== 'number') p.teams[k].startingCount = countKillOpEligible(p.teams[k].operatives);
@@ -1394,16 +1397,16 @@ function renderFactions() {
   const isNewMatch = state.matchFlow === 'new_match';
   if (subEl && titleEl) {
     if (isNewMatch && state.pickerTarget === 'my') {
-      subEl.textContent = 'STEP 1/2 // MY FACTION';
+      subEl.textContent = '1/2단계 // 내 킬팀';
       titleEl.textContent = '나의 킬팀 선택';
     } else if (isNewMatch && state.pickerTarget === 'enemy') {
-      subEl.textContent = 'STEP 2/2 // OPPONENT OR NPO';
+      subEl.textContent = '2/2단계 // 상대 킬팀·비플레이어 요원';
       titleEl.textContent = '상대 킬팀 / NPO 선택';
     } else if (state.matchFlow === 'devlan') {
-      subEl.textContent = 'TERROR ON DEVLAN // MY TEAM';
+      subEl.textContent = '테러 온 데블란 // 내 킬팀';
       titleEl.textContent = '데블란 투입 킬팀 선택';
     } else {
-      subEl.textContent = 'STEP 1 // FACTION SELECT';
+      subEl.textContent = '1단계 // 킬팀 선택';
       titleEl.textContent = state.pickerTarget === 'my' ? '내 킬팀 선택' : '상대 킬팀 / NPO 선택';
     }
   }
@@ -1614,7 +1617,7 @@ function toggleDraftUnique(key) {
     if (getDraftTotal() >= f.maxSize) { toast(`최대 ${f.maxSize}명까지 선택 가능합니다.`); return; }
     if (tpl && tpl.gravis) {
       const hasGravis = f.pool.some(p => p.gravis && draft.counts[p.key] > 0);
-      if (hasGravis) { toast('⚠️ GRAVIS 모델은 팀에 최대 1명만 편성할 수 있습니다.'); return; }
+      if (hasGravis) { toast('⚠️ 그라비스 모델은 팀에 최대 1명만 편성할 수 있습니다.'); return; }
     }
     if (tpl && tpl.specLimit) {
       const specCnt = f.pool.filter(p => p.specLimit && draft.counts[p.key] > 0).length;
@@ -1675,7 +1678,7 @@ function renderRoster() {
         <div class="roster-briefing-card space-y-2">
           <button type="button" class="flex items-center justify-between gap-2 w-full text-left" style="background:transparent;padding:0;color:inherit;" onclick="toggleRosterBriefing()">
             <div style="min-width:0;">
-              <div class="mono" style="font-size:9.5px;color:var(--cyan);font-weight:800;">TACTICAL BRIEFING // 팩션 전술 가이드</div>
+              <div class="mono" style="font-size:9.5px;color:var(--cyan);font-weight:800;">전술 브리핑 // 팩션 운영 가이드</div>
               <div style="font-size:12px;font-weight:800;color:#fff;margin-top:2px;" class="truncate">${esc(g.concept)}</div>
             </div>
             <span class="badge badge-cyan shrink-0">${rosterBriefingOpen ? '접기 ▲' : '전술 보기 ▼'}</span>
@@ -1864,7 +1867,7 @@ function finishDeployNavigation(k, f, ops) {
     goToView('tracker');
     const bothReady = state.teams.my.operatives.length > 0 && state.teams.enemy.operatives.length > 0;
     if (maybeTriggerTp1StrategyPhase()) {
-      toast(`⚔️ 양 팀 편성 완료! 전투 준비 후 TP 1 선공을 시작하세요.`);
+      toast(`⚔️ 양 팀 편성 완료! 전투 준비 후 TP 1 주도권을 시작하세요.`);
     } else if (!bothReady) {
       const otherLabel = k === 'my' ? '상대 킬팀(또는 NPO)' : '내 킬팀';
       toast(`${f.name} (${ops.length}명) 투입 완료! ${otherLabel}도 편성하면 전투 준비가 자동으로 열립니다.`);
@@ -2357,7 +2360,7 @@ function renderSaveSlotsModal() {
     return `
       <div class="card space-y-2" style="padding:12px;">
         <div class="flex items-center justify-between gap-2">
-          <span class="mono" style="font-size:11px;font-weight:900;color:var(--orange);">SAVE SLOT #${idx + 1}</span>
+          <span class="mono" style="font-size:11px;font-weight:900;color:var(--orange);">저장 슬롯 #${idx + 1}</span>
           <span class="mono" style="font-size:10px;color:var(--dim);">${snap ? esc(snap.savedAt) : '비어 있음'}</span>
         </div>
         ${snap ? `
@@ -2488,7 +2491,7 @@ function openUndoScopeModal() {
       onClick: () => { if (lastAct) undoLastAction(); else toast('되돌릴 직전 행동이 없습니다.'); }
     });
     btns.push({
-      label: `↺ [${op.name}] 이번 활성화 전체 취소 (시작 시점 AP·무장 복구)`,
+      label: `↺ [${op.name}] 이번 운용 전체 취소 (시작 시점 AP·무장 복구)`,
       cls: 'btn-ghost-orange',
       onClick: () => {
         if (op.actSnapshot) cancelOpActivationAndClose(ctx.teamKey, op.id);
@@ -2519,7 +2522,7 @@ function openUndoScopeModal() {
 
   openChoiceModal(
     '↩️ 행동 취소 · 상태 복구 범위 선택',
-    '• 직전 행동 취소: 방금 수행한 이동/공격 1개만 AP 복구\n• 활성화 전체 취소: 이 요원의 이번 턴 전체 초기화\n• 이전 게임 상태 복구: 피해·턴 전환 포함 전장 전체 1단계 복구',
+    '• 직전 행동 취소: 방금 수행한 이동/공격 1개만 AP 복구\n• 운용 전체 취소: 이 요원의 이번 턴 전체 초기화\n• 이전 게임 상태 복구: 피해·턴 전환 포함 전장 전체 1단계 복구',
     btns
   );
 }
@@ -2576,7 +2579,7 @@ function toggleSortReadyFirst() {
   saveState();
   if (!document.getElementById('modal-menu').classList.contains('hidden')) openMenuModal();
   renderTracker();
-  toast(state.sortReadyFirst ? '⇅ 대기 요원 상단 자동 정렬 켜짐' : '⇅ 원래 편성 순서로 표시');
+  toast(state.sortReadyFirst ? '⇅ 준비 요원 상단 자동 정렬 켜짐' : '⇅ 원래 편성 순서로 표시');
 }
 
 function toggleCompactCards() {
@@ -2617,7 +2620,7 @@ async function toggleWakeLock() {
   wakeLockWanted = !wakeLockWanted;
   if (wakeLockWanted) {
     const ok = await acquireWakeLock();
-    if (!ok) { wakeLockWanted = false; toastWarn('⚠️ 화면 꺼짐 방지를 활성화할 수 없습니다.'); }
+    if (!ok) { wakeLockWanted = false; toastWarn('⚠️ 화면 꺼짐 방지를 운용할 수 없습니다.'); }
     else toast('☀️ 화면 꺼짐 방지 켜짐 (게임 중 화면이 꺼지지 않습니다)');
   } else {
     if (wakeLockSentinel) { try { await wakeLockSentinel.release(); } catch (e) {} wakeLockSentinel = null; }
@@ -2674,14 +2677,14 @@ function buildBattleSummaryText() {
     if (t.ruleOption) extra.push(t.ruleOption);
     const opsTxt = (t.operatives || []).map(o => {
       const dead = o.currentWounds <= 0;
-      const ord = o.order === 'engage' ? '교전' : '은신';
-      const st = dead ? '전투불능' : (isOpInProgress(o, k) ? `행동중(${getRemAp(o)}AP)` : (o.ready ? `대기(${getRemAp(o)}AP)` : '완료'));
+      const ord = o.order === 'engage' ? '교전' : '은폐';
+      const st = dead ? '무력화' : (isOpInProgress(o, k) ? `행동중(${getRemAp(o)}AP)` : (o.ready ? `준비(${getRemAp(o)}AP)` : '소진'));
       const tags = [];
       if (o.statusTags) {
         if (o.statusTags.cover) tags.push('엄폐');
-        if (o.statusTags.vantage) tags.push('고지대');
-        if (o.statusTags.guard) tags.push('경계');
-        if (o.statusTags.stunned) tags.push('기절');
+        if (o.statusTags.vantage) tags.push('고지');
+        if (o.statusTags.guard) tags.push('엄호');
+        if (o.statusTags.stunned) tags.push('혼미');
         if (o.statusTags.poisoned) tags.push('독성');
         if (o.statusTags.carrying) tags.push('마커');
       }
