@@ -1,5 +1,5 @@
 /* ============================================================================
-   KILL TEAM 3RD (KT24) v6.14 - 테러 온 데블란 PvE 전용 모듈 (devlan.js)
+   KILL TEAM 3RD (KT24) v6.28 - 테러 온 데블란 PvE 전용 모듈 (devlan.js)
    미션 01~09 공식 규칙 교정 / 전투 상단 전체 지도 & NPO 자동 배치 / 1~13 덱 / 미션 전용 시스템
    * 선행 로드 필수: data.js, app.js *
    ============================================================================ */
@@ -39,6 +39,8 @@ function ensureDevlanStateFields(dv) {
   if (!Array.isArray(dv.m8Beacons)) dv.m8Beacons = [];
   if (!Array.isArray(dv.m9DefianceUsedOpIds)) dv.m9DefianceUsedOpIds = [];
   if (!Array.isArray(dv.m9DefianceHistory)) dv.m9DefianceHistory = [];
+  if (typeof dv.lastDiceRoll === 'undefined') dv.lastDiceRoll = null;
+  if (typeof dv.highlightDz === 'undefined') dv.highlightDz = null;
 }
 
 // 미션별 NPO 드롭존 대략적 좌표 범위 (300 x 220 SVG 좌표계)
@@ -120,6 +122,296 @@ function assignDevlanMapCoords(op, missionId, dzNum) {
   op.mapZone = pickedKey;
   op.mapX = Math.round(Math.max(10, Math.min(290, box.x + stepX * (col + 1) + jitterX)));
   op.mapY = Math.round(Math.max(10, Math.min(210, box.y + stepY * (row + 1) + jitterY)));
+}
+
+// 미션별 플레이어(아군) 배치 구역 좌표 범위 (M06: 공식 1~4구역 / 기타 미션: 배치 구역 내 1~6 주사위 섹터)
+const DEVLAN_PLAYER_DZ_BOUNDS = {
+  1: {
+    1: { x: 30, y: 26, w: 28, h: 28 },
+    2: { x: 30, y: 54, w: 28, h: 28 },
+    3: { x: 30, y: 82, w: 28, h: 28 },
+    4: { x: 30, y: 110, w: 28, h: 28 },
+    5: { x: 30, y: 138, w: 28, h: 28 },
+    6: { x: 30, y: 166, w: 28, h: 28 }
+  },
+  2: {
+    1: { x: 10, y: 12, w: 22, h: 32 },
+    2: { x: 10, y: 45, w: 22, h: 32 },
+    3: { x: 10, y: 78, w: 22, h: 32 },
+    4: { x: 10, y: 111, w: 22, h: 32 },
+    5: { x: 10, y: 144, w: 22, h: 32 },
+    6: { x: 10, y: 177, w: 22, h: 32 }
+  },
+  3: {
+    1: { x: 10, y: 12, w: 22, h: 32 },
+    2: { x: 10, y: 45, w: 22, h: 32 },
+    3: { x: 10, y: 78, w: 22, h: 32 },
+    4: { x: 10, y: 111, w: 22, h: 32 },
+    5: { x: 10, y: 144, w: 22, h: 32 },
+    6: { x: 10, y: 177, w: 22, h: 32 }
+  },
+  4: {
+    1: { x: 10, y: 155, w: 28, h: 18 },
+    2: { x: 38, y: 155, w: 28, h: 18 },
+    3: { x: 10, y: 173, w: 28, h: 18 },
+    4: { x: 38, y: 173, w: 28, h: 18 },
+    5: { x: 10, y: 191, w: 28, h: 18 },
+    6: { x: 38, y: 191, w: 28, h: 18 }
+  },
+  5: {
+    1: { x: 12, y: 112, w: 44, h: 46 },
+    2: { x: 58, y: 112, w: 44, h: 46 },
+    3: { x: 104, y: 112, w: 42, h: 46 },
+    4: { x: 12, y: 160, w: 44, h: 48 },
+    5: { x: 58, y: 160, w: 44, h: 48 },
+    6: { x: 104, y: 160, w: 42, h: 48 }
+  },
+  6: {
+    1: { x: 48, y: 48, w: 96, h: 58 },
+    2: { x: 154, y: 48, w: 96, h: 58 },
+    3: { x: 154, y: 114, w: 96, h: 58 },
+    4: { x: 48, y: 114, w: 96, h: 58 }
+  },
+  7: {
+    1: { x: 12, y: 116, w: 52, h: 46 },
+    2: { x: 12, y: 164, w: 54, h: 44 },
+    3: { x: 70, y: 178, w: 78, h: 30 },
+    4: { x: 152, y: 178, w: 78, h: 30 },
+    5: { x: 234, y: 164, w: 54, h: 44 },
+    6: { x: 236, y: 116, w: 52, h: 46 }
+  },
+  8: {
+    1: { x: 12, y: 14, w: 56, h: 62 },
+    2: { x: 70, y: 14, w: 56, h: 62 },
+    3: { x: 12, y: 78, w: 56, h: 64 },
+    4: { x: 70, y: 78, w: 56, h: 64 },
+    5: { x: 12, y: 144, w: 56, h: 62 },
+    6: { x: 70, y: 144, w: 56, h: 62 }
+  },
+  9: {
+    1: { x: 88, y: 76, w: 40, h: 32 },
+    2: { x: 130, y: 76, w: 40, h: 32 },
+    3: { x: 172, y: 76, w: 40, h: 32 },
+    4: { x: 88, y: 110, w: 40, h: 34 },
+    5: { x: 130, y: 110, w: 40, h: 34 },
+    6: { x: 172, y: 110, w: 40, h: 34 }
+  }
+};
+
+function assignDevlanAllyMapCoords(op, missionId, zoneNum, peersOverride = null) {
+  if (!op) return;
+  const pMap = DEVLAN_PLAYER_DZ_BOUNDS[missionId] || DEVLAN_PLAYER_DZ_BOUNDS[1];
+  const zoneKeys = Object.keys(pMap);
+  const pickedKey = pMap[zoneNum] ? Number(zoneNum) : Number(zoneKeys[0] || 1);
+  const box = pMap[pickedKey];
+  const peers = Array.isArray(peersOverride)
+    ? peersOverride
+    : ((state && state.teams && state.teams.my && state.teams.my.operatives) || []);
+  const existingInZone = peers.filter(o => o && o.id !== op.id && (typeof o.currentWounds !== 'number' || o.currentWounds > 0) && o.mapZone === pickedKey);
+  const idx = existingInZone.length;
+  const isHorizontal = box.w >= box.h;
+  const cols = isHorizontal ? Math.max(2, Math.min(5, Math.ceil(box.w / 20))) : Math.max(1, Math.min(2, Math.ceil(box.w / 16)));
+  const rows = isHorizontal ? Math.max(1, Math.min(3, Math.ceil(box.h / 18))) : Math.max(2, Math.min(5, Math.ceil(box.h / 20)));
+  const col = idx % cols;
+  const row = Math.floor(idx / cols) % rows;
+  const stepX = cols > 1 ? box.w / (cols + 1) : box.w / 2;
+  const stepY = rows > 1 ? box.h / (rows + 1) : box.h / 2;
+  const jitterX = ((idx * 5) % 5) - 2;
+  const jitterY = ((idx * 9) % 5) - 2;
+  op.mapZone = pickedKey;
+  op.mapX = Math.round(Math.max(10, Math.min(290, box.x + stepX * (col + 1) + jitterX)));
+  op.mapY = Math.round(Math.max(10, Math.min(210, box.y + stepY * (row + 1) + jitterY)));
+}
+
+// 주사위 배치 시각화 애니메이션 엔진 (스킵 없이 실제 주사위가 굴러지며 구역 확정)
+let devlanDiceAnimTimer = null;
+
+function clearDevlanDiceAnimTimer() {
+  if (devlanDiceAnimTimer) {
+    clearTimeout(devlanDiceAnimTimer);
+    devlanDiceAnimTimer = null;
+  }
+}
+
+function animateDevlanDiceRoll(targetMode, title, finalDice, onComplete) {
+  clearDevlanDiceAnimTimer();
+  const safeDice = Array.isArray(finalDice) ? finalDice : [];
+  let step = 0;
+  const totalSteps = 3;
+
+  const applyFrame = (isFinal) => {
+    const frameDice = safeDice.map(d => {
+      if (isFinal) return { ...d, displayVal: d.val, rolling: false };
+      const maxS = d.sides || 6;
+      const rnd = Math.floor(Math.random() * maxS) + 1;
+      return { ...d, displayVal: rnd, rolling: true };
+    });
+    const payload = {
+      id: Date.now() + Math.random(),
+      title,
+      rolling: !isFinal,
+      dice: frameDice
+    };
+
+    if (targetMode === 'setup') {
+      if (!devlanSetup) return;
+      devlanSetup.diceAnim = payload;
+      if (isFinal && typeof onComplete === 'function') onComplete();
+      renderDevlanSetupModal();
+    } else {
+      if (!state || !state.devlan) return;
+      state.devlan.lastDiceRoll = payload;
+      if (isFinal && typeof onComplete === 'function') onComplete();
+      if (isFinal) saveState();
+      renderTracker();
+      const deckModal = document.getElementById('modal-devlan-deck');
+      if (deckModal && !deckModal.classList.contains('hidden')) renderDevlanDeckModal();
+    }
+  };
+
+  const tick = () => {
+    step += 1;
+    if (step <= totalSteps) {
+      applyFrame(false);
+      devlanDiceAnimTimer = setTimeout(tick, 85);
+    } else {
+      devlanDiceAnimTimer = null;
+      applyFrame(true);
+    }
+  };
+  tick();
+}
+
+function renderDevlanDiceTrayHtml(rollObj, compact = false) {
+  if (!rollObj || !Array.isArray(rollObj.dice) || !rollObj.dice.length) return '';
+  const isRolling = !!rollObj.rolling;
+  return `
+    <div class="card space-y-2" style="padding:${compact ? '8px 10px' : '9px 11px'};border-color:${isRolling ? 'rgba(245,158,11,0.75)' : 'rgba(6,182,212,0.5)'};background:rgba(15,23,42,0.88);">
+      <div class="flex items-center justify-between gap-2">
+        <span class="mono" style="font-size:10.5px;font-weight:900;color:${isRolling ? '#fde68a' : 'var(--cyan)'};">
+          ${isRolling ? '🎲 주사위 굴리는 중...' : esc(rollObj.title || '🎲 최근 배치 주사위 결과')}
+        </span>
+        ${!compact ? `<button type="button" class="btn btn-xs" style="min-height:22px;padding:1px 6px;" onclick="clearDevlanDiceLog()">✕</button>` : ''}
+      </div>
+      <div class="flex gap-1" style="flex-wrap:wrap;align-items:center;">
+        ${rollObj.dice.map(d => {
+          const val = (typeof d.displayVal !== 'undefined') ? d.displayVal : d.val;
+          const dieCls = d.team === 'ally' ? 'die-hit' : (d.team === 'count' ? 'die-auto' : 'die-crit');
+          const subTxt = d.zoneLabel || (d.zone ? `${d.zone}구역` : (d.tag || ''));
+          return `
+            <div class="flex items-center gap-1" style="background:rgba(30,41,59,0.9);border:1px solid ${d.team==='ally'?'rgba(6,182,212,0.45)':'rgba(249,115,22,0.45)'};border-radius:8px;padding:3px 6px;">
+              <div class="die ${dieCls} ${isRolling ? 'die-anim' : ''}" style="width:26px;height:26px;font-size:12px;border-radius:6px;flex-shrink:0;">
+                <span>${esc(String(val))}</span>
+              </div>
+              <div style="line-height:1.15;">
+                <div style="font-size:10px;font-weight:800;color:#f8fafc;">${esc(d.label || '')}</div>
+                ${subTxt ? `<div class="mono" style="font-size:9.5px;color:${d.team==='ally'?'#67e8f9':'#fdba74'};font-weight:800;">${isRolling ? '판정 중…' : esc(subTxt)}</div>` : ''}
+              </div>
+            </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+}
+
+function clearDevlanDiceLog() {
+  if (!state || !state.devlan) return;
+  state.devlan.lastDiceRoll = null;
+  state.devlan.highlightDz = null;
+  saveState();
+  renderTracker();
+}
+
+function rollDevlanAlliesOnMap() {
+  if (!state || state.appMode !== 'devlan' || !state.devlan) return;
+  const m = getDevlanMission();
+  const dv = state.devlan;
+  ensureDevlanStateFields(dv);
+  const myOps = (state.teams.my && state.teams.my.operatives) || [];
+  const activeAllies = myOps.filter(o => o.currentWounds > 0 && !dv.escapedAllyIds.includes(o.id));
+  if (!activeAllies.length) {
+    toastWarn('전장에 배치할 생존 아군 요원이 없습니다.');
+    return;
+  }
+  const isM6 = (m.id === 6);
+  const rolled = activeAllies.map((op, idx) => {
+    let r = rollD6();
+    if (isM6) {
+      while (r > 4) r = rollD6();
+    }
+    return {
+      opId: op.id,
+      label: `A${idx + 1} ${op.name}`,
+      val: r,
+      sides: isM6 ? 4 : 6,
+      zone: r,
+      zoneLabel: isM6 ? `플레이어 ${r}구역` : `배치 섹터 ${r}`,
+      team: 'ally'
+    };
+  });
+
+  const title = isM6
+    ? '🎲 M06 아군 분산 배치 주사위 (1~4구역 · 5-6 재굴림)'
+    : `🎲 M${m.code} 아군 배치 위치 주사위 (1D6 · 상단 지도 표시)`;
+
+  animateDevlanDiceRoll('battle', title, rolled, () => {
+    // 좌표 초기화 후 순차 배치 (구역별 겹침 방지)
+    activeAllies.forEach(o => { o.mapZone = null; });
+    rolled.forEach(item => {
+      const op = getOp(item.opId, 'my');
+      if (!op) return;
+      assignDevlanAllyMapCoords(op, m.id, item.zone, activeAllies);
+      if (isM6) {
+        getM6OpState(op.id).zone = item.zone;
+      }
+    });
+    dv.highlightDz = null;
+    addBattleLog(`🎲 [아군 배치 주사위] ${rolled.map(r => `${r.label}→${r.zone}구역`).join(', ')}`);
+    toast(`🎲 아군 ${rolled.length}명 주사위 배치 완료! 상단 지도에서 A1~A${rolled.length} 위치를 확인하세요.`);
+    if (isM6) checkDevlanAutoOutcome('m6_zone');
+  });
+}
+
+function rollDevlanTermagantZoneDice() {
+  if (!state || state.appMode !== 'devlan' || !state.devlan) return;
+  const m = getDevlanMission();
+  const dv = state.devlan;
+  ensureDevlanStateFields(dv);
+  const aliveTerms = (state.teams.enemy && state.teams.enemy.operatives || []).filter(o => o.isTermagant && o.currentWounds > 0);
+
+  if (aliveTerms.length > 0 && m.dropZones > 1) {
+    const rolled = aliveTerms.map((op, idx) => {
+      const r = Math.floor(Math.random() * m.dropZones) + 1;
+      const mNum = String(op.name || '').match(/#(\d+)/);
+      const shortLbl = mNum ? `T${mNum[1]}` : `T${idx + 1}`;
+      return {
+        opId: op.id,
+        label: shortLbl,
+        val: r,
+        sides: m.dropZones,
+        zone: r,
+        zoneLabel: `드롭존 ${r}번`,
+        team: 'enemy'
+      };
+    });
+    animateDevlanDiceRoll('battle', `🎲 터마건트 ${aliveTerms.length}기 드롭존 주사위 (1~${m.dropZones})`, rolled, () => {
+      aliveTerms.forEach(o => { o.mapZone = null; });
+      rolled.forEach(item => {
+        const op = getOp(item.opId, 'enemy');
+        if (op) assignDevlanMapCoords(op, m.id, item.zone);
+      });
+      dv.highlightDz = rolled.length ? rolled[rolled.length - 1].zone : null;
+      addBattleLog(`🎲 [터마건트 배치 주사위] ${rolled.map(r => `${r.label}→${r.zone}구역`).join(', ')}`);
+      toast(`🎲 터마건트 ${aliveTerms.length}기 주사위 배치 완료!`);
+    });
+  } else {
+    const r = Math.floor(Math.random() * m.dropZones) + 1;
+    animateDevlanDiceRoll('battle', `🎲 NPO 드롭존 주사위 (1~${m.dropZones})`, [
+      { label: 'NPO 드롭존', val: r, sides: m.dropZones, zone: r, zoneLabel: `${r}번 구역`, team: 'enemy' }
+    ], () => {
+      dv.highlightDz = r;
+      toast(`🎲 NPO 드롭존 주사위 결과: [ ${r}번 구역 ]`);
+    });
+  }
 }
 
 // 테러 온 데블란 NPO 활성화 대상 강조 헬퍼
@@ -326,6 +618,38 @@ function renderDevlanLiveOverlaySvg(missionId) {
     });
   }
 
+  // 최근 주사위로 당첨된 NPO 드롭존 강조 테두리
+  if (dv.highlightDz && DEVLAN_DZ_BOUNDS[missionId] && DEVLAN_DZ_BOUNDS[missionId][dv.highlightDz]) {
+    const hb = DEVLAN_DZ_BOUNDS[missionId][dv.highlightDz];
+    out += `<rect x="${hb.x - 2}" y="${hb.y - 2}" width="${hb.w + 4}" height="${hb.h + 4}" rx="4" fill="rgba(250,204,21,0.14)" stroke="#fde047" stroke-width="1.8" stroke-dasharray="4 2"/>`;
+  }
+
+  // 살아 있는 아군 요원(도주 제외) 상단 지도 토큰 표시 (v6.28)
+  const myOps = (state.teams && state.teams.my && state.teams.my.operatives) || [];
+  let allyDispIdx = 0;
+  myOps.forEach((op) => {
+    if (!op || op.currentWounds <= 0) return;
+    if (Array.isArray(dv.escapedAllyIds) && dv.escapedAllyIds.includes(op.id)) return;
+    allyDispIdx += 1;
+    if (missionId === 6 && dv.m6OpZones && dv.m6OpZones[op.id] && dv.m6OpZones[op.id].zone >= 1 && dv.m6OpZones[op.id].zone <= 4) {
+      if (op.mapZone !== dv.m6OpZones[op.id].zone || typeof op.mapX !== 'number' || typeof op.mapY !== 'number') {
+        assignDevlanAllyMapCoords(op, missionId, dv.m6OpZones[op.id].zone, myOps);
+      }
+    } else if (typeof op.mapX !== 'number' || typeof op.mapY !== 'number') {
+      const defZone = ((allyDispIdx - 1) % (missionId === 6 ? 4 : 6)) + 1;
+      assignDevlanAllyMapCoords(op, missionId, op.mapZone || defZone, myOps);
+    }
+    const fill = op.ready ? '#0891b2' : '#1e3a5f';
+    const stroke = op.order === 'engage' ? '#fbbf24' : '#67e8f9';
+    const shortTag = `A${allyDispIdx}`;
+    out += `
+      <g onclick="openOpControlModal('${op.id}','my')" style="cursor:pointer;">
+        <title>${esc(op.name)} (${missionId === 6 ? `플레이어 ${op.mapZone || 1}구역` : `아군 섹터 ${op.mapZone || 1}`})</title>
+        <circle cx="${op.mapX}" cy="${op.mapY}" r="6.8" fill="${fill}" stroke="${stroke}" stroke-width="1.6"/>
+        <text x="${op.mapX}" y="${op.mapY + 2.5}" fill="#ffffff" font-size="6.2" font-weight="900" text-anchor="middle">${shortTag}</text>
+      </g>`;
+  });
+
   // 살아 있는 NPO 유닛 자동 배치 토큰 표시
   const enemyOps = (state.teams && state.teams.enemy && state.teams.enemy.operatives) || [];
   enemyOps.forEach((op, idx) => {
@@ -347,6 +671,7 @@ function renderDevlanLiveOverlaySvg(missionId) {
     }
     out += `
       <g onclick="openOpControlModal('${op.id}','enemy')" style="cursor:pointer;">
+        <title>${esc(op.name)} (드롭존 ${op.mapZone || 1}번)</title>
         ${hl ? `<circle cx="${op.mapX}" cy="${op.mapY}" r="${r+3.5}" fill="none" stroke="#fef08a" stroke-width="1.8" stroke-dasharray="3 2"/>` : ''}
         <circle cx="${op.mapX}" cy="${op.mapY}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${hl?2:1.3}"/>
         <text x="${op.mapX}" y="${op.mapY+2.6}" fill="#ffffff" font-size="${op.isRedTerror?'7.2':'6.2'}" font-weight="900" text-anchor="middle">${shortTag}</text>
@@ -356,7 +681,53 @@ function renderDevlanLiveOverlaySvg(missionId) {
   return out;
 }
 
-function renderDevlanMapSvg(missionId, withLiveTokens = false) {
+// 초기 배치(세팅 모달) 주사위 결과 실시간 미리보기 오버레이 (아군 + 터마건트)
+function renderDevlanSetupPreviewOverlaySvg(missionId, previewData) {
+  if (!previewData) return '';
+  let out = '';
+  if (Array.isArray(previewData.allies) && previewData.allies.length) {
+    const tempAllies = [];
+    previewData.allies.forEach((a, idx) => {
+      const dummy = { id: `pv_a_${idx}`, name: a.name || `A${idx+1}`, mapZone: null };
+      assignDevlanAllyMapCoords(dummy, missionId, a.zone, tempAllies);
+      tempAllies.push(dummy);
+      out += `
+        <g>
+          <title>${esc(dummy.name)} (${a.zone}구역)</title>
+          <circle cx="${dummy.mapX}" cy="${dummy.mapY}" r="6.8" fill="#0891b2" stroke="#67e8f9" stroke-width="1.6"/>
+          <text x="${dummy.mapX}" y="${dummy.mapY + 2.5}" fill="#ffffff" font-size="6.2" font-weight="900" text-anchor="middle">A${idx+1}</text>
+        </g>`;
+    });
+  }
+  if (Array.isArray(previewData.termagants) && previewData.termagants.length) {
+    const tempEnemies = [];
+    previewData.termagants.forEach((t, idx) => {
+      const dummy = { id: `pv_t_${idx}`, name: t.label || `T${idx+1}`, currentWounds: 7, mapZone: null };
+      const mMap = DEVLAN_DZ_BOUNDS[missionId] || DEVLAN_DZ_BOUNDS[1];
+      const box = mMap[t.zone] || mMap[1];
+      const existing = tempEnemies.filter(o => o.mapZone === t.zone).length;
+      const isH = box.w >= box.h;
+      const cols = isH ? Math.max(2, Math.min(6, Math.ceil(box.w / 22))) : Math.max(1, Math.min(2, Math.ceil(box.w / 18)));
+      const rows = isH ? Math.max(1, Math.min(3, Math.ceil(box.h / 18))) : Math.max(2, Math.min(6, Math.ceil(box.h / 22)));
+      const col = existing % cols, row = Math.floor(existing / cols) % rows;
+      const stepX = cols > 1 ? box.w / (cols + 1) : box.w / 2;
+      const stepY = rows > 1 ? box.h / (rows + 1) : box.h / 2;
+      dummy.mapZone = t.zone;
+      dummy.mapX = Math.round(Math.max(10, Math.min(290, box.x + stepX * (col + 1))));
+      dummy.mapY = Math.round(Math.max(10, Math.min(210, box.y + stepY * (row + 1))));
+      tempEnemies.push(dummy);
+      out += `
+        <g>
+          <title>${esc(dummy.name)} (드롭존 ${t.zone}번)</title>
+          <circle cx="${dummy.mapX}" cy="${dummy.mapY}" r="6.5" fill="#ea580c" stroke="#fef08a" stroke-width="1.3"/>
+          <text x="${dummy.mapX}" y="${dummy.mapY + 2.5}" fill="#ffffff" font-size="6.1" font-weight="900" text-anchor="middle">${esc(t.label || `T${idx+1}`)}</text>
+        </g>`;
+    });
+  }
+  return out;
+}
+
+function renderDevlanMapSvg(missionId, withLiveTokens = false, previewData = null) {
   const isAlt = !!(state.devlan && state.devlan.altTerrainMode);
   const bRect = (x, y, w, h, label) => `
     <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="#2c3a35" stroke="#64748b" stroke-width="1.4"/>
@@ -467,7 +838,7 @@ function renderDevlanMapSvg(missionId, withLiveTokens = false) {
     terrain = altLayout.pieces.map(p => renderAltTerrainPieceSvg(missionId, p)).join('');
   }
 
-  const liveOverlay = withLiveTokens ? renderDevlanLiveOverlaySvg(missionId) : '';
+  const liveOverlay = withLiveTokens ? renderDevlanLiveOverlaySvg(missionId) : (previewData ? renderDevlanSetupPreviewOverlaySvg(missionId, previewData) : '');
 
   return `
     <div class="devlan-map-wrap space-y-2">
@@ -487,10 +858,11 @@ function renderDevlanMapSvg(missionId, withLiveTokens = false) {
       <div class="map-legend">
         <span><i class="map-dot" style="background:#f59e0b;"></i>플레이어 배치</span>
         <span><i class="map-dot" style="background:#64748b;"></i>NPO 드롭존(번호)</span>
-        ${withLiveTokens ? `
+        ${(withLiveTokens || previewData) ? `
+          <span><i class="map-dot" style="background:#06b6d4;border-radius:999px;"></i>아군(A#)</span>
           <span><i class="map-dot" style="background:#ea580c;border-radius:999px;"></i>터마건트(T#)</span>
-          <span><i class="map-dot" style="background:#9333ea;border-radius:999px;"></i>리퍼(R)</span>
-          <span><i class="map-dot" style="background:#dc2626;border-radius:999px;"></i>레드 테러(RT)</span>
+          ${withLiveTokens ? `<span><i class="map-dot" style="background:#9333ea;border-radius:999px;"></i>리퍼(R)</span>
+          <span><i class="map-dot" style="background:#dc2626;border-radius:999px;"></i>레드 테러(RT)</span>` : ''}
         ` : ''}
         ${isAlt ? `
           <span><i class="map-dot" style="background:#06b6d4;"></i>고지 2층</span>
@@ -515,15 +887,17 @@ function renderDevlanTopMapPanelHtml() {
   const m = getDevlanMission();
   const dv = state.devlan;
   ensureDevlanStateFields(dv);
+  const aliveAlly = (state.teams.my.operatives || []).filter(o => o.currentWounds > 0 && !dv.escapedAllyIds.includes(o.id)).length;
   const aliveNpo = (state.teams.enemy.operatives || []).filter(o => o.currentWounds > 0 && !(o.isRedTerror && o.rtUnderground)).length;
   const open = dv.topMapOpen !== false;
+  const diceTrayHtml = renderDevlanDiceTrayHtml(dv.lastDiceRoll, false);
 
   return `
     <div class="card space-y-2" style="padding:10px;border-color:rgba(239,68,68,0.55);background:linear-gradient(165deg,rgba(127,29,29,0.18),rgba(14,18,27,0.95));">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 flex-1" style="min-width:0;">
           <span class="badge badge-red mono">M${m.code}</span>
-          <span style="font-weight:900;font-size:13px;color:#fff;" class="truncate">🗺️ 전술 전체 지도 · 지상 NPO ${aliveNpo}기 자동 표시</span>
+          <span style="font-weight:900;font-size:13px;color:#fff;" class="truncate">🗺️ 전술 전체 지도 · 아군 ${aliveAlly}기 · 지상 NPO ${aliveNpo}기</span>
         </div>
         <div class="flex items-center gap-1 shrink-0">
           <button type="button" class="btn btn-xs btn-ghost-orange" onclick="toggleDevlanTopMap()">${open ? '지도 접기 ▲' : '지도 펼치기 ▼'}</button>
@@ -531,6 +905,11 @@ function renderDevlanTopMapPanelHtml() {
       </div>
       ${open ? `
         ${renderDevlanMapSvg(m.id, true)}
+        <div class="grid-2" style="gap:6px;">
+          <button type="button" class="btn btn-xs btn-ghost-cyan w-full" onclick="rollDevlanAlliesOnMap()">🎲 아군 배치 주사위 (${m.id===6 ? '1~4구역' : '1D6'})</button>
+          <button type="button" class="btn btn-xs btn-ghost-orange w-full" onclick="rollDevlanTermagantZoneDice()">🎲 터마건트 배치 주사위 (1~${m.dropZones})</button>
+        </div>
+        ${diceTrayHtml}
         ${dv.branchOutcome ? `<div class="rule-alert-cyan flex items-center justify-between gap-2" style="padding:7px 9px;border-color:${dv.branchOutcome==='win'?'var(--emerald)':'var(--red)'};"><div style="font-size:11.5px;font-weight:900;color:#fff;">${dv.branchOutcome==='win'?'🏆 미션 승리 달성!':'💀 미션 패배 기록'}${dv.nextMissionId ? ` → M${getDevlanMission(dv.nextMissionId).code}: ${esc(getDevlanMission(dv.nextMissionId).name)}` : ''}</div><button class="btn btn-xs ${dv.branchOutcome==='win'?'btn-emerald':'btn-orange'} shrink-0" onclick="openDevlanOutcomePopup()">다음 미션 시작</button></div>` : ''}${buildDevlanMissionLiveControlsHtml(m, dv)}
       ` : ''}
     </div>`;
@@ -1111,6 +1490,10 @@ function openM6ZoneTrackerModal() {
 
 function setM6OpZone(opId, z) {
   getM6OpState(opId).zone = z;
+  if (z >= 1 && z <= 4) {
+    const op = getOp(opId, 'my');
+    if (op) assignDevlanAllyMapCoords(op, 6, z);
+  }
   saveState();
   renderTracker();
   openM6ZoneTrackerModal();
@@ -1683,6 +2066,9 @@ function openDevlanSetupModal(carryCurrentHp = false) {
     termagants: m.id === 4 ? 10 : 0,
     redTerror: m.hasRedTerror,
     m6PlayerZones: [],
+    allyZones: [],
+    m6TermagantZones: [],
+    diceAnim: null,
     testDzRoll: null
   };
   document.getElementById('dvs-title').textContent = `M${m.code}. ${m.name} — 초기 배치 & 주사위`;
@@ -1691,6 +2077,7 @@ function openDevlanSetupModal(carryCurrentHp = false) {
 }
 
 function closeDevlanSetupModal() {
+  clearDevlanDiceAnimTimer();
   document.getElementById('modal-devlan-setup').classList.add('hidden');
   devlanSetup = null;
 }
@@ -1700,39 +2087,157 @@ function rollDevlanSetupDice() {
   const m = getDevlanMission(devlanSetup.missionId);
   if (m.id === 2 || m.id === 5) {
     const d = [rollD3(), rollD3(), rollD3()];
-    devlanSetup.zoneDice = d;
-    devlanSetup.termagants = Math.min(10, d[0] + d[1] + d[2]);
-    devlanSetup.rolled = true;
+    const finalDice = d.map((v, i) => ({
+      label: `구역 ${i + 1}`,
+      val: v,
+      sides: 3,
+      zone: i + 1,
+      zoneLabel: `터마건트 ${v}기`,
+      team: 'enemy'
+    }));
+    animateDevlanDiceRoll('setup', `🎲 M${m.code} 초기 터마건트 3×D3 주사위`, finalDice, () => {
+      if (!devlanSetup) return;
+      devlanSetup.zoneDice = d;
+      devlanSetup.termagants = Math.min(10, d[0] + d[1] + d[2]);
+      devlanSetup.rolled = true;
+    });
   } else if (m.id === 6) {
     const d = rollD3();
-    devlanSetup.zoneDice = [d];
-    devlanSetup.termagants = Math.min(10, d + 6);
-    devlanSetup.rolled = true;
+    const total = Math.min(10, d + 6);
+    const termZones = [];
+    for (let i = 1; i <= total; i++) {
+      const dz = Math.floor(Math.random() * m.dropZones) + 1;
+      termZones.push({ label: `T${i}`, zone: dz, val: dz, sides: m.dropZones, zoneLabel: `드롭존 ${dz}번`, team: 'enemy' });
+    }
+    const finalDice = [
+      { label: 'D3+6 합계', val: `${d}+6=${total}`, sides: 3, tag: `총 ${total}기`, team: 'count' },
+      ...termZones
+    ];
+    animateDevlanDiceRoll('setup', `🎲 M06 터마건트 ${total}기 개별 드롭존 주사위 (1~6)`, finalDice, () => {
+      if (!devlanSetup) return;
+      devlanSetup.zoneDice = [d];
+      devlanSetup.termagants = total;
+      devlanSetup.m6TermagantZones = termZones.map(t => ({ label: t.label, zone: t.zone }));
+      devlanSetup.rolled = true;
+    });
   }
-  renderDevlanSetupModal();
+}
+
+function rollDevlanSetupM6TermagantZones() {
+  if (!devlanSetup || !devlanSetup.termagants) return;
+  const m = getDevlanMission(devlanSetup.missionId);
+  const total = devlanSetup.termagants;
+  const termZones = [];
+  for (let i = 1; i <= total; i++) {
+    const dz = Math.floor(Math.random() * m.dropZones) + 1;
+    termZones.push({ label: `T${i}`, zone: dz, val: dz, sides: m.dropZones, zoneLabel: `드롭존 ${dz}번`, team: 'enemy' });
+  }
+  animateDevlanDiceRoll('setup', `🎲 터마건트 ${total}기 드롭존 재배치 주사위 (1~${m.dropZones})`, termZones, () => {
+    if (!devlanSetup) return;
+    devlanSetup.m6TermagantZones = termZones.map(t => ({ label: t.label, zone: t.zone }));
+  });
 }
 
 function rollM6PlayerZones() {
   if (!devlanSetup) return;
-  devlanSetup.m6PlayerZones = state.teams.my.operatives.map(op => {
+  const rolled = state.teams.my.operatives.map((op, idx) => {
     let r = rollD6();
     while (r > 4) r = rollD6();
-    return { opId: op.id, name: op.name, zone: r };
+    return {
+      opId: op.id,
+      name: op.name,
+      label: `A${idx + 1} ${op.name}`,
+      val: r,
+      sides: 4,
+      zone: r,
+      zoneLabel: `${r}구역`,
+      team: 'ally'
+    };
   });
-  renderDevlanSetupModal();
+  animateDevlanDiceRoll('setup', '🎲 M06 아군 분산 배치 주사위 (1~4구역)', rolled, () => {
+    if (!devlanSetup) return;
+    devlanSetup.m6PlayerZones = rolled.map(r => ({ opId: r.opId, name: r.name, zone: r.zone }));
+    devlanSetup.allyZones = devlanSetup.m6PlayerZones.slice();
+  });
+}
+
+function rollDevlanSetupAllyPositions() {
+  if (!devlanSetup) return;
+  const m = getDevlanMission(devlanSetup.missionId);
+  if (m.id === 6) {
+    rollM6PlayerZones();
+    return;
+  }
+  const rolled = state.teams.my.operatives.map((op, idx) => {
+    const r = rollD6();
+    return {
+      opId: op.id,
+      name: op.name,
+      label: `A${idx + 1} ${op.name}`,
+      val: r,
+      sides: 6,
+      zone: r,
+      zoneLabel: `섹터 ${r}`,
+      team: 'ally'
+    };
+  });
+  animateDevlanDiceRoll('setup', `🎲 M${m.code} 아군 배치 위치 주사위 (1D6)`, rolled, () => {
+    if (!devlanSetup) return;
+    devlanSetup.allyZones = rolled.map(r => ({ opId: r.opId, name: r.name, zone: r.zone }));
+  });
 }
 
 function rollSetupRandomDz() {
   if (!devlanSetup) return;
   const m = getDevlanMission(devlanSetup.missionId);
-  devlanSetup.testDzRoll = Math.floor(Math.random() * m.dropZones) + 1;
-  renderDevlanSetupModal();
+  const r = Math.floor(Math.random() * m.dropZones) + 1;
+  animateDevlanDiceRoll('setup', `🎲 랜덤 NPO 드롭존 주사위 (1~${m.dropZones})`, [
+    { label: 'NPO 드롭존', val: r, sides: m.dropZones, zone: r, zoneLabel: `${r}번 구역`, team: 'enemy' }
+  ], () => {
+    if (!devlanSetup) return;
+    devlanSetup.testDzRoll = r;
+  });
+}
+
+function buildDevlanSetupPreviewData(m) {
+  if (!devlanSetup) return null;
+  const allies = (devlanSetup.allyZones && devlanSetup.allyZones.length)
+    ? devlanSetup.allyZones
+    : ((devlanSetup.m6PlayerZones && devlanSetup.m6PlayerZones.length) ? devlanSetup.m6PlayerZones : []);
+  const termagants = [];
+  if ((m.id === 2 || m.id === 5) && devlanSetup.zoneDice.length === 3) {
+    let idx = 1;
+    devlanSetup.zoneDice.forEach((cnt, zi) => {
+      for (let k = 0; k < cnt && idx <= 10; k++) {
+        termagants.push({ label: `T${idx++}`, zone: zi + 1 });
+      }
+    });
+  } else if (m.id === 6 && devlanSetup.m6TermagantZones && devlanSetup.m6TermagantZones.length) {
+    devlanSetup.m6TermagantZones.forEach(t => termagants.push(t));
+  } else if (m.id === 4) {
+    for (let i = 1; i <= 10; i++) termagants.push({ label: `T${i}`, zone: 1 });
+  }
+  if (!allies.length && !termagants.length) return null;
+  return { allies, termagants };
 }
 
 function renderDevlanSetupModal() {
   if (!devlanSetup) return;
   const m = getDevlanMission(devlanSetup.missionId);
   let diceSection = '';
+
+  const allyRollCard = (m.id !== 6) ? `
+    <div style="border-top:1px solid var(--border);padding-top:8px;" class="space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <span style="font-weight:800;font-size:12px;color:var(--cyan);">🧭 아군 배치 위치 주사위 (1D6 · 지도 미리보기)</span>
+        <button class="btn btn-xs btn-cyan" onclick="rollDevlanSetupAllyPositions()">🎲 아군 위치 굴리기</button>
+      </div>
+      ${devlanSetup.allyZones.length ? `
+        <div class="flex gap-1" style="flex-wrap:wrap;">
+          ${devlanSetup.allyZones.map((z, idx) => `<span class="badge badge-cyan">A${idx+1} ${esc(z.name)} → <b>섹터 ${z.zone}</b></span>`).join('')}
+        </div>
+      ` : `<div style="font-size:11px;color:var(--dim);">버튼을 누르면 아군 각 모델의 배치 주사위가 굴러지며 위 전술 지도에 A1~A${state.teams.my.operatives.length} 위치가 표시됩니다.</div>`}
+    </div>` : '';
 
   if (m.id === 2 || m.id === 5) {
     const label = m.id === 2 ? '각 NPO 드롭존(목표물 3곳) 터마건트 D3 굴림' : '드롭존 1~3 고지별 터마건트 D3 굴림';
@@ -1752,16 +2257,20 @@ function renderDevlanSetupModal() {
             `).join('')}
           </div>
           <div class="text-center" style="font-size:12px;font-weight:800;color:var(--emerald);">
-            총 터마건트 ${devlanSetup.termagants}마리 지도 자동 배치 확정! (최대 10)
+            총 터마건트 ${devlanSetup.termagants}마리 주사위 배치 확정! (최대 10)
           </div>
-        ` : `<div class="text-center" style="font-size:12px;color:var(--muted);padding:8px;">[🎲 3×D3 굴리기]를 눌러 구역별 초기 터마건트 수를 결정하세요.</div>`}
+        ` : `<div class="text-center" style="font-size:12px;color:var(--muted);padding:8px;">[🎲 3×D3 굴리기]를 눌러 구역별 초기 터마건트 수를 주사위로 결정하세요.</div>`}
+        ${allyRollCard}
       </div>`;
   } else if (m.id === 6) {
     diceSection = `
       <div class="card space-y-2" style="padding:12px;">
         <div class="flex items-center justify-between gap-2">
-          <span style="font-weight:800;font-size:12px;color:var(--orange);">🎲 초기 터마건트 수 (D3 + 6)</span>
-          <button class="btn btn-xs btn-orange" onclick="rollDevlanSetupDice()">🎲 D3+6 굴리기</button>
+          <span style="font-weight:800;font-size:12px;color:var(--orange);">🎲 초기 터마건트 수 (D3+6) &amp; 개별 드롭존 (1~6)</span>
+          <div class="flex gap-1 shrink-0">
+            <button class="btn btn-xs btn-orange" onclick="rollDevlanSetupDice()">🎲 D3+6 굴리기</button>
+            ${devlanSetup.rolled ? `<button class="btn btn-xs btn-ghost-orange" onclick="rollDevlanSetupM6TermagantZones()">구역 재굴림</button>` : ''}
+          </div>
         </div>
         ${devlanSetup.rolled ? `
           <div class="dice-row">
@@ -1769,17 +2278,22 @@ function renderDevlanSetupModal() {
             <div class="die die-auto"><span>+6</span><span class="die-tag">기본</span></div>
             <div class="die die-hit"><span>${devlanSetup.termagants}</span><span class="die-tag">합계</span></div>
           </div>
-        ` : `<div class="text-center" style="font-size:12px;color:var(--muted);padding:6px;">[🎲 D3+6 굴리기]를 눌러 초기 터마건트 수를 결정하세요.</div>`}
+          ${devlanSetup.m6TermagantZones.length ? `
+            <div class="flex gap-1" style="flex-wrap:wrap;">
+              ${devlanSetup.m6TermagantZones.map(t => `<span class="badge badge-soft-red mono">${esc(t.label)} → <b>${t.zone}구역</b></span>`).join('')}
+            </div>
+          ` : ''}
+        ` : `<div class="text-center" style="font-size:12px;color:var(--muted);padding:6px;">[🎲 D3+6 굴리기]를 누르면 마릿수와 각 터마건트의 1~6 드롭존 주사위가 굴러집니다.</div>`}
         <div style="border-top:1px solid var(--border);padding-top:8px;" class="space-y-2">
           <div class="flex items-center justify-between gap-2">
-            <span style="font-weight:800;font-size:12px;color:var(--cyan);">🧭 아군 분산 배치 (1~4구역)</span>
-            <button class="btn btn-xs btn-cyan" onclick="rollM6PlayerZones()">🎲 아군 구역 일괄 굴림</button>
+            <span style="font-weight:800;font-size:12px;color:var(--cyan);">🧭 아군 분산 배치 주사위 (1~4구역 · 5-6 재굴림)</span>
+            <button class="btn btn-xs btn-cyan" onclick="rollM6PlayerZones()">🎲 아군 구역 주사위</button>
           </div>
           ${devlanSetup.m6PlayerZones.length ? `
             <div class="flex gap-1" style="flex-wrap:wrap;">
-              ${devlanSetup.m6PlayerZones.map(z => `<span class="badge badge-orange">${esc(z.name)} → <b>${z.zone}구역</b></span>`).join('')}
+              ${devlanSetup.m6PlayerZones.map((z, idx) => `<span class="badge badge-cyan">A${idx+1} ${esc(z.name)} → <b>${z.zone}구역</b></span>`).join('')}
             </div>
-          ` : `<div style="font-size:11px;color:var(--dim);">버튼을 누르면 각 아군 모델의 1~4구역이 굴려지고 M06 판정기에 자동 등록됩니다.</div>`}
+          ` : `<div style="font-size:11px;color:var(--dim);">버튼을 누르면 각 아군 모델의 1~4구역 주사위가 굴러지고 상단 지도 및 M06 판정기에 자동 등록됩니다.</div>`}
         </div>
       </div>`;
   } else {
@@ -1787,17 +2301,22 @@ function renderDevlanSetupModal() {
       <div class="card space-y-2" style="padding:12px;">
         <div class="flex items-center justify-between gap-2">
           <span style="font-weight:800;font-size:12px;color:var(--emerald);">📦 고정 초기 배치</span>
-          <button class="btn btn-xs btn-ghost-cyan" onclick="rollSetupRandomDz()">🎲 랜덤 드롭존 (1~${m.dropZones})</button>
+          <button class="btn btn-xs btn-ghost-cyan" onclick="rollSetupRandomDz()">🎲 드롭존 주사위 (1~${m.dropZones})</button>
         </div>
         <div style="font-size:12px;color:#e2e8f0;">
           • 초기 터마건트: <b>${devlanSetup.termagants}마리</b> · 레드 테러: <b>${devlanSetup.redTerror ? '지하 대기 (30W)' : '미출현'}</b>
         </div>
         ${devlanSetup.testDzRoll ? `<div class="badge badge-orange mono" style="padding:5px 10px;">🎲 랜덤 드롭존 결과: [ ${devlanSetup.testDzRoll}번 구역 ]</div>` : ''}
+        ${allyRollCard}
       </div>`;
   }
 
+  const previewData = buildDevlanSetupPreviewData(m);
+  const setupDiceTray = renderDevlanDiceTrayHtml(devlanSetup.diceAnim, true);
+
   document.getElementById('dvs-body').innerHTML = `
-    ${renderDevlanMapSvg(m.id, false)}
+    ${renderDevlanMapSvg(m.id, false, previewData)}
+    ${setupDiceTray}
     <div class="rule-alert" style="font-size:11px;line-height:1.45;">
       <b style="color:var(--orange);">📋 배치 안내:</b> ${esc(m.setupSummary)}
     </div>
@@ -1807,17 +2326,18 @@ function renderDevlanSetupModal() {
   const okBtn = document.getElementById('dvs-confirm-btn');
   okBtn.disabled = !devlanSetup.rolled;
   okBtn.textContent = devlanSetup.rolled
-    ? `✅ 배치 완료 · 전투 시작! (상단 전체 지도 자동 표시) →`
+    ? `✅ 배치 완료 · 전투 시작! (상단 지도 아군·NPO 표시) →`
     : '먼저 위에서 초기 배치 주사위를 굴려주세요!';
 }
 
 function confirmStartDevlanMission() {
   if (!devlanSetup || !devlanSetup.rolled) return;
+  clearDevlanDiceAnimTimer();
   const m = getDevlanMission(devlanSetup.missionId);
   const npoOps = [];
   if (devlanSetup.redTerror) npoOps.push(makeRedTerrorOp());
 
-  // 초기 터마건트 생성 + 구역별 자동 지도 배치
+  // 초기 터마건트 생성 + 주사위 구역별 지도 배치
   const prevEnemyOps = state.teams.enemy.operatives;
   state.teams.enemy.operatives = npoOps;
   if ((m.id === 2 || m.id === 5) && devlanSetup.zoneDice.length === 3) {
@@ -1828,6 +2348,12 @@ function confirmStartDevlanMission() {
         assignDevlanMapCoords(tg, m.id, zi + 1);
         npoOps.push(tg);
       }
+    });
+  } else if (m.id === 6 && devlanSetup.m6TermagantZones && devlanSetup.m6TermagantZones.length) {
+    devlanSetup.m6TermagantZones.forEach((tz, i) => {
+      const tg = makeTermagantOp(i + 1);
+      assignDevlanMapCoords(tg, m.id, tz.zone);
+      npoOps.push(tg);
     });
   } else {
     for (let i = 1; i <= devlanSetup.termagants; i++) {
@@ -1852,6 +2378,12 @@ function confirmStartDevlanMission() {
   state.teams.my.equip = defaultTeamEquip();
   state.board = defaultBoardState();
   const carryHp = !!(devlanSetup && devlanSetup.carryCurrentHp);
+  const setupAllyZones = (m.id === 6 && devlanSetup.m6PlayerZones.length)
+    ? devlanSetup.m6PlayerZones
+    : (devlanSetup.allyZones || []);
+  const allyZoneById = {};
+  setupAllyZones.forEach(z => { if (z.opId) allyZoneById[z.opId] = z.zone; });
+
   state.teams.my.operatives.forEach(o => {
     if (!carryHp || typeof o.currentWounds !== 'number' || o.currentWounds <= 0) {
       o.currentWounds = o.maxWounds;
@@ -1865,7 +2397,17 @@ function confirmStartDevlanMission() {
     o.actionsUsed = [];
     o.escaped = false;
     o.hasScanMarker = false;
+    o.mapZone = null;
   });
+
+  // 아군 요원 상단 지도 좌표 확정 (주사위 굴림 결과 우선 반영)
+  const myOps = state.teams.my.operatives;
+  myOps.forEach((o, idx) => {
+    const rolledZ = allyZoneById[o.id];
+    const z = rolledZ || ((idx % (m.id === 6 ? 4 : 6)) + 1);
+    assignDevlanAllyMapCoords(o, m.id, z, myOps);
+  });
+
   state.teams.my.tpUses = {};
   if (state.teams.my.factionId === 'nemesis_claw') state.teams.my.prescience = rollD3();
 
@@ -1884,14 +2426,17 @@ function confirmStartDevlanMission() {
   };
 
   const m6InitZones = {};
-  if (m.id === 6 && Array.isArray(devlanSetup.m6PlayerZones)) {
-    devlanSetup.m6PlayerZones.forEach(z => {
-      if (z.opId) m6InitZones[z.opId] = { zone: z.zone, inControl: false };
+  if (m.id === 6) {
+    myOps.forEach(o => {
+      if (allyZoneById[o.id]) {
+        m6InitZones[o.id] = { zone: allyZoneById[o.id], inControl: false };
+      }
     });
   }
 
   const prevAltMode = !!(state.devlan && state.devlan.altTerrainMode);
   const prevPrologueOpen = !!(state.devlan && state.devlan.prologueOpen);
+  const carryDiceRoll = (devlanSetup && devlanSetup.diceAnim && !devlanSetup.diceAnim.rolling) ? devlanSetup.diceAnim : null;
   state.devlan = {
     missionId: m.id,
     altTerrainMode: prevAltMode,
@@ -1904,6 +2449,8 @@ function confirmStartDevlanMission() {
     lastCard: null,
     lastResult: null,
     lastSpawnNote: '',
+    lastDiceRoll: carryDiceRoll,
+    highlightDz: null,
     activeTargetType: null,
     activeCardBuff: '',
     card1Drawn: false,
@@ -1940,7 +2487,7 @@ function confirmStartDevlanMission() {
   saveState();
   closeDevlanSetupModal();
   goToView('tracker');
-  toast(`🦂 M${m.code} ${m.name} 시작! 상단 전체 지도에서 자동 배치 위치를 확인하세요.`);
+  toast(`🦂 M${m.code} ${m.name} 시작! 상단 지도에서 아군(A#)·NPO(T#) 배치 위치를 확인하세요.`);
 }
 
 // ============================================================================
@@ -2043,11 +2590,22 @@ function drawDevlanCard(isForced = false) {
       }
       dv.m1SpawnAssignments = assignments;
       const summaryPairs = assignments.map(a => `${a.name.replace('터마건트 ', 'T')}→${a.zone}구역`).join(', ');
-      dv.lastSpawnNote = `터마건트 ${addedTotal}마리 개별 구역 자동 배치 완료`;
+      dv.lastSpawnNote = `터마건트 ${addedTotal}마리 개별 드롭존 주사위 배치 완료`;
       dv.lastResult = {
         title: `🚨 1번 카드 등장! 터마건트 ${addedTotal}마리 개별 배치!`,
-        desc: `각 터마건트별 무작위 드롭존 10회 개별 추첨 완료 (지도에 자동 배치됨 · 구역 내 플레이어 직접 배치): ${summaryPairs}. 이후 1마리를 운용(균형)하세요.`
+        desc: `각 터마건트별 1D6 드롭존 주사위 추첨 완료 (지도에 자동 표시 · 구역 내 플레이어 직접 배치): ${summaryPairs}. 이후 1마리를 운용(균형)하세요.`
       };
+      const m1Dice = assignments.map((a, idx) => ({
+        label: a.name.replace('터마건트 ', 'T') || `T${idx+1}`,
+        val: a.zone,
+        sides: m.dropZones,
+        zone: a.zone,
+        zoneLabel: `${a.zone}구역`,
+        team: 'enemy'
+      }));
+      animateDevlanDiceRoll('battle', `🎲 M01 1번 카드 · 터마건트 ${addedTotal}기 개별 드롭존 주사위`, m1Dice, () => {
+        dv.highlightDz = m1Dice.length ? m1Dice[m1Dice.length - 1].zone : null;
+      });
     } else {
       forceSkipActivation = true;
       dv.lastResult = {
@@ -2096,12 +2654,17 @@ function drawDevlanCard(isForced = false) {
           dv.lastResult = isM03Replace56
             ? {
                 title: `🔄 카드 5~6 결과 대체: 터마건트 1명 증원 [드롭존 ${dz}번]`,
-                desc: `전장에 살아 있는 터마건트가 없어 카드 ${card} 결과를 5~6으로 대체했습니다. 드롭존 ${dz}번에 Ready + Conceal 상태로 배치되었으며 이번 카드에서 즉시 운용하지 않습니다.`
+                desc: `전장에 살아 있는 터마건트가 없어 카드 ${card} 결과를 5~6으로 대체했습니다. 주사위 결과 드롭존 ${dz}번에 Ready + Conceal 상태로 배치되었으며 이번 카드에서 즉시 운용하지 않습니다.`
               }
             : {
                 title: `${row.title} [드롭존 ${dz}번]`,
-                desc: `${row.desc} ✅ 드롭존 ${dz}번에 Ready + Conceal 상태로 자동 배치되었습니다.`
+                desc: `${row.desc} ✅ 주사위 결과 드롭존 ${dz}번에 Ready + Conceal 상태로 배치되었습니다.`
               };
+          animateDevlanDiceRoll('battle', `🎲 카드 [${card}] 터마건트 증원 드롭존 주사위 (1~${m.dropZones})`, [
+            { label: '증원 터마건트', val: dz, sides: m.dropZones, zone: dz, zoneLabel: `드롭존 ${dz}번`, team: 'enemy' }
+          ], () => {
+            dv.highlightDz = dz;
+          });
         } else {
           dv.lastSpawnNote = '터마건트 최대 10마리 (증원 생략)';
         }
@@ -2241,6 +2804,11 @@ function emergeRedTerrorNow(rtId) {
   renderTracker();
   if (opControlCtx) renderOpControlModal();
   closeTriggerModal();
+  animateDevlanDiceRoll('battle', `🎲 레드 테러 지상 출현 드롭존 주사위 (1~${m.dropZones})`, [
+    { label: '레드 테러', val: dz, sides: m.dropZones, zone: dz, zoneLabel: `드롭존 ${dz}번`, team: 'enemy' }
+  ], () => {
+    if (state.devlan) state.devlan.highlightDz = dz;
+  });
   if (m.id === 5) openM5CorneredPopup();
   else toast(`🌋 레드 테러 사냥 전환 & 지상 출현 [드롭존 ${dz}번]! (이동력 -2")`);
 }
@@ -2364,7 +2932,72 @@ function drawDevlanSideCard(activeAllyId = '') {
 function rollRandomDropZone() {
   const m = getDevlanMission();
   const r = Math.floor(Math.random() * m.dropZones) + 1;
-  toast(`🎲 랜덤 NPO 드롭존: [ ${r}번 구역 ] (1~${m.dropZones})`);
+  animateDevlanDiceRoll('battle', `🎲 랜덤 NPO 드롭존 주사위 (1~${m.dropZones})`, [
+    { label: 'NPO 드롭존', val: r, sides: m.dropZones, zone: r, zoneLabel: `${r}번 구역`, team: 'enemy' }
+  ], () => {
+    if (state.devlan) state.devlan.highlightDz = r;
+    toast(`🎲 랜덤 NPO 드롭존: [ ${r}번 구역 ] (1~${m.dropZones})`);
+  });
+}
+
+function spawnDevlanUnitWithDice(type, modeOrCount = 1) {
+  const m = getDevlanMission();
+  const dv = state.devlan;
+  ensureDevlanStateFields(dv);
+  const enemyOps = state.teams.enemy.operatives;
+  let d3Val = null;
+  let reqCount = 1;
+  if (modeOrCount === 'd3p1') {
+    d3Val = rollD3();
+    reqCount = d3Val + 1;
+  } else {
+    reqCount = Number(modeOrCount) || 1;
+  }
+
+  if (type === 'termagant') {
+    const aliveTerm = enemyOps.filter(o => o.isTermagant && o.currentWounds > 0).length;
+    const canAdd = Math.max(0, Math.min(reqCount, 10 - aliveTerm));
+    if (canAdd === 0) {
+      toast('⚠️ 전장에 생존 터마건트가 이미 10마리(최대)입니다.');
+      return;
+    }
+    const startIdx = enemyOps.filter(o => o.isTermagant).length + 1;
+    const plan = [];
+    for (let i = 0; i < canAdd; i++) {
+      const dz = Math.floor(Math.random() * m.dropZones) + 1;
+      plan.push({
+        label: `T${startIdx + i}`,
+        val: dz,
+        sides: m.dropZones,
+        zone: dz,
+        zoneLabel: `드롭존 ${dz}번`,
+        team: 'enemy'
+      });
+    }
+    const diceList = d3Val !== null
+      ? [{ label: 'D3+1 수량', val: `${d3Val}+1`, sides: 3, tag: `${canAdd}기 증원`, team: 'count' }, ...plan]
+      : plan;
+    const title = d3Val !== null
+      ? `🎲 터마건트 D3+1(${d3Val}+1) 증원 & 드롭존 주사위`
+      : `🎲 터마건트 ${canAdd}기 증원 드롭존 주사위 (1~${m.dropZones})`;
+    animateDevlanDiceRoll('battle', title, diceList, () => {
+      plan.forEach(p => {
+        spawnDevlanUnit('termagant', 1, true, { dzNum: p.zone, ready: true, order: 'conceal' });
+      });
+      dv.highlightDz = plan.length ? plan[plan.length - 1].zone : null;
+      addBattleLog(`🎲 [수동 증원 주사위] ${plan.map(p => `${p.label}→${p.zone}구역`).join(', ')}`);
+      toast(`🦂 터마건트 ${canAdd}마리 주사위 배치 완료! (${plan.map(p => `${p.label}→${p.zone}구역`).join(', ')})`);
+    });
+  } else if (type === 'ripper') {
+    const dz = Math.floor(Math.random() * m.dropZones) + 1;
+    animateDevlanDiceRoll('battle', `🎲 리퍼 스웜 소환 드롭존 주사위 (1~${m.dropZones})`, [
+      { label: '리퍼 스웜', val: dz, sides: m.dropZones, zone: dz, zoneLabel: `드롭존 ${dz}번`, team: 'enemy' }
+    ], () => {
+      spawnDevlanUnit('ripper', 1, true, { dzNum: dz });
+      dv.highlightDz = dz;
+      toast(`🦂 리퍼 스웜 드롭존 ${dz}번 주사위 배치 완료!`);
+    });
+  }
 }
 
 function spawnDevlanUnit(type, count = 1, silent = false, opts = {}) {
@@ -3094,6 +3727,7 @@ function renderDevlanDeckModal() {
       ${m4RedrawBtn}
     </div>
 
+    ${renderDevlanDiceTrayHtml(dv.lastDiceRoll, true)}
     ${specialHtml}
     ${devlanNpoExplainHtml}
 
@@ -3103,9 +3737,9 @@ function renderDevlanDeckModal() {
         <button class="btn btn-xs btn-ghost-cyan" onclick="rollRandomDropZone()">🎲 드롭존 (1~${m.dropZones})</button>
       </div>
       <div class="grid-3">
-        <button class="btn btn-xs btn-ghost-orange" onclick="spawnDevlanUnit('termagant',1)">+ 터마건트 1</button>
-        <button class="btn btn-xs btn-ghost-orange" onclick="spawnDevlanUnit('termagant', rollD3()+1)">+ D3+1 증원</button>
-        <button class="btn btn-xs btn-ghost-red" onclick="spawnDevlanUnit('ripper',1)">+ 리퍼 스웜</button>
+        <button class="btn btn-xs btn-ghost-orange" onclick="spawnDevlanUnitWithDice('termagant',1)">🎲 터마건트 +1</button>
+        <button class="btn btn-xs btn-ghost-orange" onclick="spawnDevlanUnitWithDice('termagant','d3p1')">🎲 D3+1 증원</button>
+        <button class="btn btn-xs btn-ghost-red" onclick="spawnDevlanUnitWithDice('ripper',1)">🎲 리퍼 스웜</button>
       </div>
     </div>
 

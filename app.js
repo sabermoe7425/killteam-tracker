@@ -1,5 +1,5 @@
 /* ============================================================================
-   KILL TEAM 3RD (KT24) v6.27 - 코어 애플리케이션 모듈 (app.js)
+   KILL TEAM 3RD (KT24) v6.28 - 코어 애플리케이션 모듈 (app.js)
    유틸리티 / 상태 관리 / 사진(IndexedDB) / 홈·가이드·로스터 / 설정·슬롯·로그·뒤로가기 차단
    * 분리 모듈: tracker.js · combat.js · ops.js · devlan.js · tutorial.js *
    ============================================================================ */
@@ -722,7 +722,7 @@ function registerOfflineServiceWorker() {
     updateOfflinePillUi();
     return;
   }
-  navigator.serviceWorker.register('./sw.js?v=6.27')
+  navigator.serviceWorker.register('./sw.js?v=6.28')
     .then((reg) => {
       swRegistration = reg;
       updateOfflinePillUi();
@@ -1207,7 +1207,8 @@ function switchAppMode(mode) {
 }
 
 let currentActiveView = 'home';
-let rosterBriefingOpen = false;
+let rosterBriefingOpen = (state.matchFlow === 'guide_preview');
+  rosterBriefingTab = 'overview';
 
 function goToView(v) {
   currentActiveView = v;
@@ -1384,52 +1385,293 @@ function renderGuideView() {
             <div class="guide-sec">${esc(f.ruleSummary)}</div>
           `}
         </div>
-        <div style="padding:10px 13px;background:var(--deep);border-top:1px solid var(--border);">
-          <button class="btn btn-sm btn-ghost-orange w-full" onclick="previewRosterFromGuide('${f.id}')">이 킬팀 로스터 구경하기 →</button>
+        <div style="padding:10px 13px;background:var(--deep);border-top:1px solid var(--border);" class="grid-2">
+          <button class="btn btn-sm btn-ghost-cyan w-full" onclick="openFactionGuideModal('${f.id}', event, 'operatives')">📖 요원·플로이·장비</button>
+          <button class="btn btn-sm btn-ghost-orange w-full" onclick="previewRosterFromGuide('${f.id}')">로스터 구경하기 →</button>
         </div>
       </article>`;
   }).join('');
 }
 
-function openFactionGuideModal(fid, ev) {
+let factionGuideCtx = { fid: null, tab: 'overview' };
+let rosterBriefingTab = 'overview';
+
+function formatGuideEquipScope(eq) {
+  if (!eq) return '상시';
+  if (eq.usageScope === 'passive' || !eq.max) return '상시 효과';
+  if (eq.usageScope === 'per_tp') return `전환점당 ${eq.max}회`;
+  if (eq.usageScope === 'per_battle') return `전투당 ${eq.max}회`;
+  if (eq.usageScope === 'per_op') return `요원당 ${eq.max}회`;
+  return `최대 ${eq.max}회`;
+}
+
+function buildFactionPloysGuideHtml(fid) {
+  const fp = (typeof FACTION_PLOYS !== 'undefined' && FACTION_PLOYS[fid]) || null;
+  if (!fp) {
+    return `<div class="rule-alert" style="font-size:11.5px;color:var(--muted);">이 팩션(NPO/자유 편성)에는 전용 전략·총력전 플로이가 등록되어 있지 않습니다.</div>`;
+  }
+  const strat = Array.isArray(fp.strategy) ? fp.strategy : [];
+  const ff = Array.isArray(fp.firefight) ? fp.firefight : [];
+  const renderCard = (p, isFirefight) => `
+    <div class="card space-y-1" style="padding:10px;border-color:${isFirefight ? 'rgba(245,158,11,0.45)' : 'rgba(6,182,212,0.42)'};">
+      <div class="flex items-center justify-between gap-2">
+        <div style="min-width:0;">
+          <span style="font-weight:900;font-size:13px;color:#fff;">${esc(p.name)}</span>
+          ${p.eng ? `<span class="mono" style="font-size:10px;color:var(--dim);margin-left:5px;">${esc(p.eng)}</span>` : ''}
+        </div>
+        <span class="badge ${isFirefight ? 'badge-orange' : 'badge-cyan'} mono shrink-0">${p.cp != null ? p.cp : 1} CP</span>
+      </div>
+      ${p.timing ? `<div style="font-size:10.5px;color:#fde68a;font-weight:700;">⏱️ 타이밍: ${esc(p.timing)}</div>` : ''}
+      <div style="font-size:11.5px;color:#cbd5e1;line-height:1.45;">${esc(p.desc || '')}</div>
+    </div>`;
+
+  return `
+    <div class="space-y-3">
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="mono" style="font-size:11px;font-weight:900;color:var(--cyan);">📘 전략 플로이 (Strategy Ploys · ${strat.length})</span>
+        </div>
+        ${strat.length ? strat.map(p => renderCard(p, false)).join('') : '<div style="font-size:11px;color:var(--dim);">등록된 전략 플로이 없음</div>'}
+      </div>
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="mono" style="font-size:11px;font-weight:900;color:var(--orange);">🔥 총력전 플로이 (Firefight Ploys · ${ff.length})</span>
+        </div>
+        ${ff.length ? ff.map(p => renderCard(p, true)).join('') : '<div style="font-size:11px;color:var(--dim);">등록된 총력전 플로이 없음</div>'}
+      </div>
+    </div>`;
+}
+
+function buildFactionEquipGuideHtml(fid) {
+  const fp = (typeof FACTION_PLOYS !== 'undefined' && FACTION_PLOYS[fid]) || null;
+  const eqs = (fp && Array.isArray(fp.equipment)) ? fp.equipment : [];
+  if (!eqs.length) {
+    return `<div class="rule-alert" style="font-size:11.5px;color:var(--muted);">이 팩션에는 전용 장비가 등록되어 있지 않습니다.</div>`;
+  }
+  return `
+    <div class="space-y-2">
+      <div class="mono" style="font-size:11px;font-weight:900;color:var(--emerald);">🎒 팩션 전용 장비 (Faction Equipment · ${eqs.length}종)</div>
+      ${eqs.map(eq => `
+        <div class="card space-y-1" style="padding:10px;border-color:rgba(16,185,129,0.42);">
+          <div class="flex items-center justify-between gap-2">
+            <div style="min-width:0;">
+              <span style="font-weight:900;font-size:13px;color:#fff;">${esc(eq.name)}</span>
+              ${eq.eng ? `<span class="mono" style="font-size:10px;color:var(--dim);margin-left:5px;">${esc(eq.eng)}</span>` : ''}
+            </div>
+            <span class="badge badge-emerald mono shrink-0">${esc(formatGuideEquipScope(eq))}</span>
+          </div>
+          <div style="font-size:11.5px;color:#cbd5e1;line-height:1.45;">${esc(eq.desc || '')}</div>
+        </div>
+      `).join('')}
+    </div>`;
+}
+
+function buildFactionOperativesGuideHtml(f) {
+  const allOps = [
+    ...(f.leaders || []).map(tpl => ({ tpl, isLeader: true })),
+    ...(f.pool || []).map(tpl => ({ tpl, isLeader: false }))
+  ];
+  return `
+    <div class="space-y-2">
+      <div class="rule-alert-cyan" style="font-size:11px;line-height:1.45;">
+        💡 <b>요원 카드를 터치</b>하면 각 요원의 <b>팀 내 역할, 실전 운용 팁, 상세 무장 프로필</b>을 확인할 수 있습니다.
+      </div>
+      ${allOps.map(({ tpl, isLeader }) => {
+        const og = typeof getOperativeRoleGuide === 'function' ? getOperativeRoleGuide(tpl) : { roleLabel: tpl.role, summary: '' };
+        const pKey = resolveTemplatePortraitKey(tpl);
+        return `
+          <button type="button" class="card w-full text-left" style="padding:10px;cursor:pointer;display:block;border-color:${isLeader ? 'rgba(245,158,11,0.5)' : 'var(--border)'};" onclick="openOperativeGuideDetailModal('${f.id}','${tpl.key}',event)">
+            <div class="flex items-center gap-2">
+              ${pKey ? `<img class="op-portrait" src="${portraitCache[pKey]}" alt="${esc(tpl.name)}" style="width:42px;height:42px;">` : ''}
+              <div class="flex-1" style="min-width:0;">
+                <div class="flex items-center justify-between gap-1">
+                  <div class="flex items-center gap-1" style="flex-wrap:wrap;min-width:0;">
+                    <span style="font-weight:900;font-size:13px;color:#fff;">${esc(tpl.name)}</span>
+                    <span class="badge ${isLeader ? 'badge-orange' : 'badge-cyan'}">${esc(isLeader ? '리더' : tpl.role)}</span>
+                  </div>
+                  <span class="mono shrink-0" style="font-size:10px;color:var(--cyan);font-weight:800;">역할 보기 →</span>
+                </div>
+                <div class="flex items-center gap-1 mono mt-1" style="flex-wrap:wrap;font-size:10px;">
+                  <span class="badge">W ${tpl.w}</span>
+                  <span class="badge badge-cyan">APL ${tpl.apl}</span>
+                  <span class="badge">SV ${tpl.sv}</span>
+                  <span class="badge">M ${esc(tpl.m || '6"')}</span>
+                </div>
+                <div style="font-size:11px;color:#cbd5e1;margin-top:5px;line-height:1.35;">${esc(og.summary)}</div>
+              </div>
+            </div>
+          </button>`;
+      }).join('')}
+    </div>`;
+}
+
+function setFactionGuideTab(tab) {
+  if (!factionGuideCtx.fid) return;
+  factionGuideCtx.tab = tab || 'overview';
+  renderFactionGuideModal();
+}
+
+function openFactionGuideModal(fid, ev, initTab = 'overview') {
   if (ev) ev.stopPropagation();
   const f = FACTIONS[fid];
   if (!f) return;
-  const g = (typeof FACTION_GUIDES !== 'undefined' && FACTION_GUIDES[fid]) || null;
+  factionGuideCtx = { fid, tab: initTab || 'overview' };
+  renderFactionGuideModal();
+  document.getElementById('modal-faction-guide').classList.remove('hidden');
+}
+
+function renderFactionGuideModal() {
+  const f = FACTIONS[factionGuideCtx.fid];
+  if (!f) return;
+  const g = (typeof FACTION_GUIDES !== 'undefined' && FACTION_GUIDES[f.id]) || null;
   const tags = (g && g.tags) ? g.tags : [f.tag];
+  const fp = (typeof FACTION_PLOYS !== 'undefined' && FACTION_PLOYS[f.id]) || null;
+  const tab = factionGuideCtx.tab || 'overview';
+  const opCount = (f.leaders ? f.leaders.length : 0) + (f.pool ? f.pool.length : 0);
 
   document.getElementById('fg-icon').innerHTML = getFactionIconHtml(f.id, false);
   document.getElementById('fg-sub').textContent = `${f.eng} // ${f.tag}`;
   document.getElementById('fg-title').textContent = f.name;
-  document.getElementById('fg-body').innerHTML = `
-    <div class="flex gap-1" style="flex-wrap:wrap;">
-      ${tags.map(t => `<span class="guide-tag">${esc(t)}</span>`).join('')}
-    </div>
-    ${g ? `
-      <div class="guide-sec">
-        <div class="guide-sec-label" style="color:var(--orange);">✨ 한 줄 컨셉 &amp; 분위기</div>
-        <div>${esc(g.concept)}</div>
+
+  const tabsHtml = `
+    <div style="display:grid;grid-template-columns:repeat(${fp ? 4 : 2},1fr);gap:4px;background:var(--deep);padding:4px;border-radius:10px;border:1px solid var(--border);">
+      <button type="button" class="btn btn-xs ${tab==='overview'?'btn-orange':''}" style="min-height:30px;padding:4px 4px;font-size:11px;" onclick="setFactionGuideTab('overview')">개요</button>
+      <button type="button" class="btn btn-xs ${tab==='operatives'?'btn-cyan':''}" style="min-height:30px;padding:4px 4px;font-size:11px;" onclick="setFactionGuideTab('operatives')">요원(${opCount})</button>
+      ${fp ? `<button type="button" class="btn btn-xs ${tab==='ploys'?'btn-orange':''}" style="min-height:30px;padding:4px 4px;font-size:11px;" onclick="setFactionGuideTab('ploys')">플로이</button>` : ''}
+      ${fp ? `<button type="button" class="btn btn-xs ${tab==='equipment'?'btn-emerald':''}" style="min-height:30px;padding:4px 4px;font-size:11px;" onclick="setFactionGuideTab('equipment')">전용장비</button>` : ''}
+    </div>`;
+
+  let contentHtml = '';
+  if (tab === 'operatives') {
+    contentHtml = buildFactionOperativesGuideHtml(f);
+  } else if (tab === 'ploys') {
+    contentHtml = buildFactionPloysGuideHtml(f.id);
+  } else if (tab === 'equipment') {
+    contentHtml = buildFactionEquipGuideHtml(f.id);
+  } else {
+    contentHtml = `
+      <div class="flex gap-1" style="flex-wrap:wrap;">
+        ${tags.map(t => `<span class="guide-tag">${esc(t)}</span>`).join('')}
       </div>
-      <div class="guide-sec">
-        <div class="guide-sec-label" style="color:var(--cyan);">⚔️ 핵심 전술 &amp; 실전 운영법</div>
-        <div>${esc(g.tactics)}</div>
-      </div>
-      <div class="guide-sec">
-        <div class="guide-sec-label" style="color:var(--emerald);">👍 이런 분께 추천</div>
-        <div>${esc(g.recommend)}</div>
-      </div>
-    ` : `<div class="guide-sec">${esc(f.ruleSummary)}</div>`}
-  `;
+      ${f.ruleSummary ? `<div class="rule-alert-cyan" style="font-size:11.5px;line-height:1.45;"><b>⚙️ 팩션 핵심 규칙:</b> ${esc(f.ruleSummary)}${f.ruleText ? `<div style="margin-top:3px;color:var(--muted);font-size:11px;">편성: ${esc(f.ruleText)}</div>` : ''}</div>` : ''}
+      ${g ? `
+        <div class="guide-sec">
+          <div class="guide-sec-label" style="color:var(--orange);">✨ 한 줄 컨셉 &amp; 분위기</div>
+          <div>${esc(g.concept)}</div>
+        </div>
+        <div class="guide-sec">
+          <div class="guide-sec-label" style="color:var(--cyan);">⚔️ 핵심 전술 &amp; 실전 운영법</div>
+          <div>${esc(g.tactics)}</div>
+        </div>
+        <div class="guide-sec">
+          <div class="guide-sec-label" style="color:var(--emerald);">👍 이런 분께 추천</div>
+          <div>${esc(g.recommend)}</div>
+        </div>
+      ` : `<div class="guide-sec">${esc(f.ruleSummary)}</div>`}
+    `;
+  }
+
+  document.getElementById('fg-body').innerHTML = `${tabsHtml}${contentHtml}`;
   document.getElementById('fg-foot').innerHTML = `
     <div class="grid-2">
       <button class="btn btn-sm" onclick="closeFactionGuideModal()">닫기</button>
-      <button class="btn btn-sm btn-orange" onclick="closeFactionGuideModal();openRosterPicker('${f.id}');">로스터 둘러보기 →</button>
+      <button class="btn btn-sm btn-orange" onclick="closeFactionGuideModal();previewRosterFromGuide('${f.id}');">로스터 구경하기 →</button>
     </div>`;
-  document.getElementById('modal-faction-guide').classList.remove('hidden');
 }
 
 function closeFactionGuideModal() {
   document.getElementById('modal-faction-guide').classList.add('hidden');
+}
+
+function openOperativeGuideDetailModal(fid, tplKey, ev) {
+  if (ev) ev.stopPropagation();
+  const f = FACTIONS[fid];
+  if (!f) return;
+  const tpl = (f.leaders || []).find(l => l.key === tplKey) || (f.pool || []).find(p => p.key === tplKey);
+  if (!tpl) return;
+
+  const isLeader = (f.leaders || []).some(l => l.key === tplKey);
+  const og = typeof getOperativeRoleGuide === 'function' ? getOperativeRoleGuide(tpl) : { roleLabel: tpl.role, summary: '', tips: '' };
+  const pKey = resolveTemplatePortraitKey(tpl);
+  const tags = (tpl.triggers && Array.isArray(tpl.triggers.tags)) ? tpl.triggers.tags : [];
+
+  document.getElementById('og-icon').innerHTML = pKey
+    ? `<img class="op-portrait" src="${portraitCache[pKey]}" alt="${esc(tpl.name)}" style="width:40px;height:40px;">`
+    : getFactionIconHtml(f.id, false);
+  document.getElementById('og-sub').textContent = `${f.name} // ${isLeader ? '리더' : tpl.role}`;
+  document.getElementById('og-title').textContent = tpl.name;
+
+  const renderWeaponRow = (w) => {
+    if (!w) return '';
+    const rules = (w.rules || []).join(', ');
+    return `
+      <div class="card" style="padding:8px 10px;background:var(--deep);">
+        <div class="flex items-center justify-between gap-2">
+          <span style="font-weight:800;font-size:12px;color:#fff;">${w.type === 'ranged' ? '🎯' : '⚔️'} ${esc(w.name)}</span>
+          <span class="mono" style="font-size:11px;color:${w.type === 'ranged' ? 'var(--cyan)' : 'var(--orange)'};font-weight:900;">A${w.atk} · ${w.hit}+ · ${w.dmg}/${w.crit}</span>
+        </div>
+        ${rules ? `<div style="font-size:10.5px;color:#cbd5e1;margin-top:3px;">특수 규칙: ${esc(rules)}</div>` : ''}
+      </div>`;
+  };
+
+  const fixedWeaponsHtml = (tpl.fixedWeapons || []).length
+    ? `<div class="space-y-1"><div class="mono" style="font-size:10px;color:var(--muted);font-weight:800;">기본 무장</div>${tpl.fixedWeapons.map(renderWeaponRow).join('')}</div>`
+    : '';
+
+  const slotsHtml = (tpl.slots || []).length
+    ? tpl.slots.map(s => `
+        <div class="space-y-1">
+          <div class="mono" style="font-size:10px;color:var(--orange);font-weight:800;">선택 무장 (${esc(s.label)})</div>
+          ${(s.options || []).map(opt => `
+            <div style="border-left:2px solid rgba(245,158,11,0.45);padding-left:8px;" class="space-y-1">
+              <div style="font-size:11px;font-weight:800;color:#fde68a;">• ${esc(opt.label)}</div>
+              ${(opt.weapons || []).map(renderWeaponRow).join('')}
+            </div>
+          `).join('')}
+        </div>
+      `).join('')
+    : '';
+
+  document.getElementById('og-body').innerHTML = `
+    <div class="flex items-center gap-1 mono" style="flex-wrap:wrap;">
+      <span class="badge ${isLeader ? 'badge-orange' : 'badge-cyan'}">${esc(og.roleLabel)}</span>
+      <span class="badge">W ${tpl.w}</span>
+      <span class="badge badge-cyan">APL ${tpl.apl}</span>
+      <span class="badge">SV ${tpl.sv}</span>
+      <span class="badge">M ${esc(tpl.m || '6"')}</span>
+    </div>
+
+    <div class="guide-sec">
+      <div class="guide-sec-label" style="color:var(--cyan);">🎯 팀 내 역할</div>
+      <div style="font-size:12.5px;line-height:1.5;color:#f1f5f9;">${esc(og.summary)}</div>
+    </div>
+
+    <div class="guide-sec">
+      <div class="guide-sec-label" style="color:var(--emerald);">💡 실전 운용 팁</div>
+      <div style="font-size:12px;line-height:1.55;color:#e2e8f0;">${esc(og.tips)}</div>
+    </div>
+
+    ${tags.length ? `
+      <div class="space-y-1">
+        <div class="mono" style="font-size:10px;color:var(--orange);font-weight:800;">✨ 보유 특성 &amp; 고유 능력 (터치 시 설명)</div>
+        <div class="flex gap-1" style="flex-wrap:wrap;">
+          ${tags.map(t => `<button type="button" class="rule-pill rule-pill-cyan" onclick="openRulePopup('trait','${jsStr(t)}',event)">${esc(t)} ?</button>`).join('')}
+        </div>
+      </div>
+    ` : ''}
+
+    <div class="space-y-2">
+      <div class="mono" style="font-size:10.5px;color:#fff;font-weight:900;">🔫 무장 프로필</div>
+      ${fixedWeaponsHtml}
+      ${slotsHtml}
+    </div>
+  `;
+
+  document.getElementById('modal-op-guide').classList.remove('hidden');
+}
+
+function closeOperativeGuideDetailModal() {
+  document.getElementById('modal-op-guide').classList.add('hidden');
 }
 
 
@@ -1639,6 +1881,11 @@ function toggleRosterBriefing() {
   rosterBriefingOpen = !rosterBriefingOpen;
   renderRoster();
 }
+function setRosterBriefingTab(tab) {
+  rosterBriefingTab = tab || 'overview';
+  rosterBriefingOpen = true;
+  renderRoster();
+}
 
 function openRosterPicker(fid) {
   const f = FACTIONS[fid];
@@ -1755,15 +2002,28 @@ function renderRoster() {
           </button>
           ${rosterBriefingOpen ? `
             <div class="space-y-2" style="border-top:1px solid rgba(6,182,212,0.28);padding-top:8px;">
-              <div class="flex gap-1" style="flex-wrap:wrap;">${(g.tags||[]).map(t => `<span class="guide-tag">${esc(t)}</span>`).join('')}</div>
-              <div class="guide-sec">
-                <div class="guide-sec-label" style="color:var(--cyan);">⚔️ 핵심 전술 &amp; 실전 운영법</div>
-                <div>${esc(g.tactics)}</div>
-              </div>
-              <div class="guide-sec">
-                <div class="guide-sec-label" style="color:var(--emerald);">👍 이런 분께 추천</div>
-                <div>${esc(g.recommend)}</div>
-              </div>
+              ${(typeof FACTION_PLOYS !== 'undefined' && FACTION_PLOYS[f.id]) ? `
+                <div class="grid-3" style="gap:4px;">
+                  <button type="button" class="btn btn-xs ${rosterBriefingTab==='overview'?'btn-cyan':''}" style="min-height:28px;" onclick="setRosterBriefingTab('overview')">전술 개요</button>
+                  <button type="button" class="btn btn-xs ${rosterBriefingTab==='ploys'?'btn-orange':''}" style="min-height:28px;" onclick="setRosterBriefingTab('ploys')">전략·총력전 플로이</button>
+                  <button type="button" class="btn btn-xs ${rosterBriefingTab==='equipment'?'btn-emerald':''}" style="min-height:28px;" onclick="setRosterBriefingTab('equipment')">전용 장비</button>
+                </div>
+              ` : ''}
+              ${rosterBriefingTab === 'ploys' && typeof FACTION_PLOYS !== 'undefined' && FACTION_PLOYS[f.id]
+                ? buildFactionPloysGuideHtml(f.id)
+                : (rosterBriefingTab === 'equipment' && typeof FACTION_PLOYS !== 'undefined' && FACTION_PLOYS[f.id]
+                  ? buildFactionEquipGuideHtml(f.id)
+                  : `
+                    <div class="flex gap-1" style="flex-wrap:wrap;">${(g.tags||[]).map(t => `<span class="guide-tag">${esc(t)}</span>`).join('')}</div>
+                    <div class="guide-sec">
+                      <div class="guide-sec-label" style="color:var(--cyan);">⚔️ 핵심 전술 &amp; 실전 운영법</div>
+                      <div>${esc(g.tactics)}</div>
+                    </div>
+                    <div class="guide-sec">
+                      <div class="guide-sec-label" style="color:var(--emerald);">👍 이런 분께 추천</div>
+                      <div>${esc(g.recommend)}</div>
+                    </div>
+                  `)}
             </div>
           ` : ''}
         </div>`;
@@ -1805,7 +2065,10 @@ function renderRoster() {
           <div class="flex gap-1" style="flex-wrap:wrap;">
             ${ws.map(w => `<span class="badge ${w.type==='ranged'?'badge-cyan':'badge-orange'}">${w.type==='ranged'?'🎯':'⚔️'} ${esc(w.name)}</span>`).join('')}
           </div>
-          ${sel && tpl.slots && tpl.slots.length ? `<button class="btn btn-xs btn-ghost-orange shrink-0" onclick="openLoadoutModal('draft','${tpl.key}',event)">무기 변경 ⇄</button>` : ''}
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" class="btn btn-xs btn-ghost-cyan shrink-0" onclick="openOperativeGuideDetailModal('${f.id}','${tpl.key}',event)">ℹ️ 역할</button>
+            ${sel && tpl.slots && tpl.slots.length ? `<button class="btn btn-xs btn-ghost-orange shrink-0" onclick="openLoadoutModal('draft','${tpl.key}',event)">무기 변경 ⇄</button>` : ''}
+          </div>
         </div>`;
       return `
       <div class="card roster-card ${sel ? 'card-selected' : ''}" onclick="${f.leaderMode === 'choice' ? `draft.leaderKey='${tpl.key}';renderRoster();` : ''}" style="${f.leaderMode === 'choice' ? 'cursor:pointer;' : ''}">
@@ -1847,7 +2110,10 @@ function renderRoster() {
         <div class="flex gap-1" style="flex-wrap:wrap;">
           ${ws.map(w => `<span class="badge ${w.type==='ranged'?'badge-cyan':'badge-orange'}">${w.type==='ranged'?'🎯':'⚔️'} ${esc(w.name)}</span>`).join('')}
         </div>
-        ${sel && tpl.slots && tpl.slots.length ? `<button class="btn btn-xs btn-ghost-orange shrink-0" onclick="openLoadoutModal('draft','${tpl.key}',event)">무기 변경 ⇄</button>` : ''}
+        <div class="flex items-center gap-1 shrink-0">
+          <button type="button" class="btn btn-xs btn-ghost-cyan shrink-0" onclick="openOperativeGuideDetailModal('${f.id}','${tpl.key}',event)">ℹ️ 역할</button>
+          ${sel && tpl.slots && tpl.slots.length ? `<button class="btn btn-xs btn-ghost-orange shrink-0" onclick="openLoadoutModal('draft','${tpl.key}',event)">무기 변경 ⇄</button>` : ''}
+        </div>
       </div>`;
     return `
     <div class="card roster-card ${sel ? 'card-selected' : ''}" onclick="${!tpl.duplicate ? `toggleDraftUnique('${tpl.key}')` : ''}" style="${!tpl.duplicate ? 'cursor:pointer;' : ''}">
