@@ -1846,7 +1846,6 @@ function useStrategyPloy(teamKey, ployId) {
   if (team.activeStratPloys.includes(ployId)) {
     team.activeStratPloys = team.activeStratPloys.filter(x => x !== ployId);
     team.cp += (ploy.cp || 1);
-    if (ployId === 'sp_s1') team.fieldcraft = Math.max(0, (team.fieldcraft || 0) - 1);
     saveState(); renderTracker();
     if (!document.getElementById('modal-strategy').classList.contains('hidden')) renderStrategyPhaseModal();
     if (!document.getElementById('modal-ploys').classList.contains('hidden')) renderPloyModal();
@@ -1932,53 +1931,83 @@ function useFirefightPloy(teamKey, ployId) {
   const voxScreamPrev = (ployId === 'nc_f4') ? (team.voxScreamUses || 0) : 0;
   const cost = isAodRelicFree ? 0 : ((ploy.cp || 1) + voxScreamPrev);
   if (team.cp < cost) { toastWarn(`CP가 부족합니다! (필요 ${cost} CP / 보유 ${team.cp} CP)`); return; }
-  pushUndo(`${teamKey==='my'?'내 팀':'상대'} 총력전 플로이 [${ploy.name}]`);
-  team.cp -= cost;
-  if (isAodRelicFree) recordTeamEquipUse(teamKey, 'aod_e3', '교전 아군 [복수의 분노] 0 CP 발동');
-  if (!ploy.repeatable) team.usedFirefightPloys.push(ployId);
-  addBattleLog(`[${teamKey==='my'?'내 팀':'상대'}] 총력전 플로이: ${ploy.name} (-${cost} CP)`);
-  saveState(); renderTracker();
-  if (!document.getElementById('modal-ploys').classList.contains('hidden')) renderPloyModal();
-  if (typeof applyFirefightPloyToActiveCombat === 'function') {
-    applyFirefightPloyToActiveCombat(teamKey, ployId, ploy);
-  }
+  let committed = false;
+  const commitPloy = () => {
+    if (committed) return true;
+    if (!ploy.repeatable && team.usedFirefightPloys.includes(ployId)) {
+      toastWarn(`[${ploy.name}]은(는) 이번 TP에 이미 사용했습니다!`);
+      return false;
+    }
+    if (team.cp < cost) {
+      toastWarn(`CP가 부족합니다! (필요 ${cost} CP / 보유 ${team.cp} CP)`);
+      return false;
+    }
+    committed = true;
+    pushUndo(`${teamKey==='my'?'내 팀':'상대'} 총력전 플로이 [${ploy.name}]`);
+    team.cp -= cost;
+    if (isAodRelicFree) recordTeamEquipUse(teamKey, 'aod_e3', '교전 아군 [복수의 분노] 0 CP 발동');
+    if (!ploy.repeatable) team.usedFirefightPloys.push(ployId);
+    addBattleLog(`[${teamKey==='my'?'내 팀':'상대'}] 총력전 플로이: ${ploy.name} (-${cost} CP)`);
+    if (typeof applyFirefightPloyToActiveCombat === 'function') {
+      applyFirefightPloyToActiveCombat(teamKey, ployId, ploy);
+    }
+    if (!document.getElementById('modal-ploys').classList.contains('hidden')) renderPloyModal();
+    return true;
+  };
+
+  // 타겟/옵션 선택창이 뜨는 총력전 플로이는 선택 확정 시점에만 CP 차감 & 사용 기록 (취소 시 손실 없음)
   if (ployId === 'aod_f1') {
     closePloyModal();
-    openAodDoctrinePicker(teamKey, true);
+    openAodDoctrinePicker(teamKey, true, commitPloy);
+    return;
   } else if (ployId === 'nc_f4') {
     closePloyModal();
-    openNcVoxScreamModal(teamKey, cost);
+    openNcVoxScreamModal(teamKey, cost, commitPloy);
+    return;
   } else if (ployId === 'dk_f3') {
     closePloyModal();
-    openDkInLifeShamePicker(teamKey);
+    openDkInLifeShamePicker(teamKey, commitPloy);
+    return;
   } else if (ployId === 'aq_f4') {
     closePloyModal();
-    openAqProgenaPicker(teamKey);
+    openAqProgenaPicker(teamKey, commitPloy);
+    return;
   } else if (ployId === 'leg_f3') {
     closePloyModal();
-    openPloyAplMinusPicker(teamKey, '💜 역겨운 매혹 (Sickening Captivation · leg_f3)', '슬라네쉬 아군 4" 시야 내 적 1명을 선택해 다음 운용 끝까지 APL -1 적용');
+    openPloyAplMinusPicker(teamKey, '💜 역겨운 매혹 (Sickening Captivation · leg_f3)', '슬라네쉬 아군 4" 시야 내 적 1명을 선택해 다음 운용 끝까지 APL -1 적용', commitPloy);
+    return;
   } else if (ployId === 'leg_f4') {
     closePloyModal();
-    openLegMutabilityPicker(teamKey);
+    openLegMutabilityPicker(teamKey, commitPloy);
+    return;
   } else if (ployId === 'pm_f1') {
     closePloyModal();
-    openPmVirulentPoisonModal(teamKey);
+    openPmVirulentPoisonModal(teamKey, commitPloy);
+    return;
   } else if (ployId === 'pm_f3') {
     closePloyModal();
-    openPoisonousDemisePicker(teamKey);
+    openPoisonousDemisePicker(teamKey, commitPloy);
+    return;
   } else if (ployId === 'dw_f4') {
     closePloyModal();
-    openDwAuspicatorPicker(teamKey);
+    openDwAuspicatorPicker(teamKey, commitPloy);
+    return;
   } else if (ployId === 'ci_f2') {
     closePloyModal();
-    openCiUnshakeablePicker(teamKey);
+    openCiUnshakeablePicker(teamKey, commitPloy);
+    return;
   } else if (ployId === 'ci_f3') {
     closePloyModal();
-    openCiFaithFuryPicker(teamKey);
+    openCiFaithFuryPicker(teamKey, commitPloy);
+    return;
   } else if (ployId === 'sp_f4') {
     closePloyModal();
-    openSpSilentKillersPicker(teamKey);
+    openSpSilentKillersPicker(teamKey, commitPloy);
+    return;
   }
+
+  if (!commitPloy()) return;
+  saveState(); renderTracker();
   toast(`총력전 플로이 [${ploy.name}] 발동 (-${cost} CP · 잔여 ${team.cp} CP)`);
 }
 
@@ -2021,16 +2050,17 @@ function openGrandfathersGiftPicker(teamKey) {
   ]);
 }
 
-function openPoisonousDemisePicker(teamKey) {
+function openPoisonousDemisePicker(teamKey, onCommit = null) {
   const oppKey = teamKey === 'my' ? 'enemy' : 'my';
   const enemies = (state.teams[oppKey] && state.teams[oppKey].operatives || []).filter(o => o.currentWounds > 0);
-  if (!enemies.length) return;
+  if (!enemies.length) { toastWarn('대상으로 선택할 생존 적 모델이 없습니다.'); return; }
   openChoiceModal('☣️ 부패 파열 (Poisonous Demise · pm_f3)', '쓰러진 아군 3" 시야 내 적을 선택하세요. 독성 미보유 시 독성 부여, 이미 독성 보유 시 1 피해를 입힙니다.', [
     ...enemies.map(o => {
       const hasP = !!(o.statusTags && o.statusTags.poisoned);
       return {
         label: `${o.name} (${hasP ? '이미 독성 → 1 피해' : '독성 토큰 부여'})`, cls: hasP ? 'btn-red' : 'btn-orange',
         onClick: () => {
+          if (typeof onCommit === 'function' && !onCommit()) return;
           ensureOpStatusFields(o);
           if (o.statusTags.poisoned) {
             addBattleLog(`☣️ [부패 파열] ${o.name}(독성 보유)에게 1 피해 적용`);
@@ -2235,7 +2265,8 @@ function buildPreGameTeamOpsHtml(tk, teamNumLabel) {
       <div class="op-section-box space-y-1" style="margin-top:4px;">
         <div class="mono" style="font-size:9.5px;color:var(--cyan);font-weight:800;">✏️ 실물 2026 카드명·조건 직접 입력 (선택)</div>
         <input type="text" value="${esc(cm.name || '')}" placeholder="실물 카드 정식 이름 입력" onchange="saveCustom2026TacOpMeta('${tk}','name',this.value);renderPreGameModal();" style="min-height:32px;font-size:11.5px;">
-        <input type="text" value="${esc(cm.cond || '')}" placeholder="득점 조건 요약 입력" onchange="saveCustom2026TacOpMeta('${tk}','cond',this.value);renderPreGameModal();" style="min-height:32px;font-size:11.5px;">
+        <input type="text" value="${esc(cm.cond1 || '')}" placeholder="1차 득점 조건 메모..." onchange="saveCustom2026TacOpMeta('${tk}','cond1',this.value);renderPreGameModal();" style="min-height:30px;font-size:11px;">
+        <input type="text" value="${esc(cm.cond2 || '')}" placeholder="2차 득점 조건 메모..." onchange="saveCustom2026TacOpMeta('${tk}','cond2',this.value);renderPreGameModal();" style="min-height:30px;font-size:11px;">
       </div>`;
   })() : '';
 
@@ -2323,10 +2354,10 @@ function renderPreGameModal() {
         <button class="seg-btn ${step===1?'active-cyan':''}" onclick="preGameCtx.step=1;renderPreGameModal();">1. 장비 선택 (${myT.selectedEquipIds.length}/4)</button>
         <button class="seg-btn ${step===2?'active-orange':''}" onclick="preGameCtx.step=2;renderPreGameModal();">2. 인가작전 ${t1Done?'✓':''}</button>
       </div>`
-    : `<div class="seg-control">
-        <button class="seg-btn ${step===1?'active-cyan':''}" onclick="preGameCtx.step=1;renderPreGameModal();">1. 장비 (${myT.selectedEquipIds.length}/${enT.selectedEquipIds.length})</button>
-        <button class="seg-btn ${step===2?'active-cyan':''}" onclick="preGameCtx.step=2;renderPreGameModal();">2. 1번 팀 ${t1Done?'✓':''}</button>
-        <button class="seg-btn ${step===3?'active-orange':''}" onclick="preGameCtx.step=3;renderPreGameModal();">3. 2번 팀 ${t2Done?'✓':''}</button>
+    : `<div class="ctrl-tabs">
+        <button class="seg-btn ${step===1?'active-cyan':''}" style="min-height:38px;padding:6px 4px;font-size:11px;" onclick="preGameCtx.step=1;renderPreGameModal();">1. 장비 (${myT.selectedEquipIds.length}/${enT.selectedEquipIds.length})</button>
+        <button class="seg-btn ${step===2?'active-cyan':''}" style="min-height:38px;padding:6px 4px;font-size:11px;" onclick="preGameCtx.step=2;renderPreGameModal();">2. 1번 팀 ${t1Done?'✓':''}</button>
+        <button class="seg-btn ${step===3?'active-orange':''}" style="min-height:38px;padding:6px 4px;font-size:11px;" onclick="preGameCtx.step=3;renderPreGameModal();">3. 2번 팀 ${t2Done?'✓':''}</button>
       </div>`;
 
   let bodyHtml = '';
@@ -2514,14 +2545,15 @@ function openDwMissionTacticsPicker(teamKey) {
   ]);
 }
 
-function openDwAuspicatorPicker(teamKey) {
+function openDwAuspicatorPicker(teamKey, onCommit = null) {
   const team = state.teams[teamKey];
   const alive = (team && team.operatives || []).filter(o => o.currentWounds > 0);
-  if (!alive.length) return;
+  if (!alive.length) { toastWarn('선택할 생존 데스워치 요원이 없습니다.'); return; }
   openChoiceModal('👁️ 오스피케이터 추적 (dw_f4)', '대응(Counteract) 행동 전 명령(은폐↔교전)을 전환할 데스워치 요원을 선택하세요.', [
     ...alive.map(o => ({
       label: `${o.name} (${o.order==='engage'?'교전 → 은폐':'은폐 → 교전'})`, cls: 'btn-cyan',
       onClick: () => {
+        if (typeof onCommit === 'function' && !onCommit()) return;
         o.order = o.order === 'engage' ? 'conceal' : 'engage';
         addBattleLog(`👁️ [${o.name}] 오스피케이터 추적: 대응 전 ${o.order==='engage'?'교전':'은폐'} 전환`);
         saveState(); renderTracker();
@@ -2551,14 +2583,15 @@ function openCiSuspicionPicker(teamKey) {
   ]);
 }
 
-function openCiUnshakeablePicker(teamKey) {
+function openCiUnshakeablePicker(teamKey, onCommit = null) {
   const team = state.teams[teamKey];
   const alive = (team && team.operatives || []).filter(o => o.currentWounds > 0);
-  if (!alive.length) return;
+  if (!alive.length) { toastWarn('선택할 생존 아군 요원이 없습니다.'); return; }
   openChoiceModal('🏃 흔들리지 않는 추격 (ci_f2)', '이번 운용 이동력 변화 무시 (+고무 시 이동력 +1")를 적용할 요원을 선택하세요.', [
     ...alive.map(o => ({
       label: `${o.name}${o.inspiring ? ' (✨고무 +1")' : ''}`, cls: 'btn-orange',
       onClick: () => {
+        if (typeof onCommit === 'function' && !onCommit()) return;
         o.unshakeableTp = state.tp;
         addBattleLog(`🏃 [${o.name}] 흔들리지 않는 추격 활성 (이동 페널티 무시${o.inspiring?' · 고무 +1"':''})`);
         saveState(); renderTracker();
@@ -2569,14 +2602,15 @@ function openCiUnshakeablePicker(teamKey) {
   ]);
 }
 
-function openCiFaithFuryPicker(teamKey) {
+function openCiFaithFuryPicker(teamKey, onCommit = null) {
   const oppKey = teamKey === 'my' ? 'enemy' : 'my';
   const enemies = (state.teams[oppKey] && state.teams[oppKey].operatives || []).filter(o => o.currentWounds > 0);
-  if (!enemies.length) return;
+  if (!enemies.length) { toastWarn('대상으로 선택할 생존 적 모델이 없습니다.'); return; }
   openChoiceModal('🔥 신앙과 분노 (Faith & Fury · ci_f3)', '근접 치명 타격 직후 2" 시야 내 다른 적에게 각각 D3 피해를 적용할 대상을 선택하세요.', [
     ...enemies.map(o => ({
       label: `${o.name} (${o.currentWounds}/${o.maxWounds}W)`, cls: 'btn-red',
       onClick: () => {
+        if (typeof onCommit === 'function' && !onCommit()) return;
         const dmg = rollD3();
         addBattleLog(`🔥 [신앙과 분노] ${o.name}에게 D3=${dmg} 피해 적용`);
         applyDamageWithTriggers(oppKey, o.id, dmg, 0, null);
@@ -2604,14 +2638,15 @@ function openSpDisappearPicker(teamKey) {
   ]);
 }
 
-function openSpSilentKillersPicker(teamKey) {
+function openSpSilentKillersPicker(teamKey, onCommit = null) {
   const team = state.teams[teamKey];
   const alive = (team && team.operatives || []).filter(o => o.currentWounds > 0 && o.order === 'conceal');
-  if (!alive.length) { toast('현재 은폐(Conceal) 명령 상태인 생존 스펙터 요원이 없습니다.'); return; }
+  if (!alive.length) { toastWarn('현재 은폐(Conceal) 명령 상태인 생존 스펙터 요원이 없습니다.'); return; }
   openChoiceModal('🗡️ 침묵의 암살자 (Silent Killers · sp_f4)', '은폐 돌격 허용 + 근접 첫 타격 +3 피해를 적용할 요원을 선택하세요.', [
     ...alive.map(o => ({
       label: `${o.name}`, cls: 'btn-red',
       onClick: () => {
+        if (typeof onCommit === 'function' && !onCommit()) return;
         o.silentKillersTp = state.tp;
         addBattleLog(`🗡️ [${o.name}] 침묵의 암살자 활성: 은폐 돌격 가능 · 근접 첫 타격 +3 DMG`);
         saveState(); renderTracker();
@@ -2623,14 +2658,24 @@ function openSpSilentKillersPicker(teamKey) {
 }
 
 
-function openAodDoctrinePicker(teamKey, isAdjust = false) {
+function openAodDoctrinePicker(teamKey, isAdjust = false, onCommit = null) {
   const team = state.teams[teamKey];
   if (!team) return;
-  openChoiceModal(isAdjust ? '🔄 교리 전환 (Adjust Doctrine · aod_f1)' : '📘 전투 교리 선택 (Combat Doctrine · aod_s3)', '이번 TP에 활성화할 전투 교리 1종을 선택하세요 (해당 조건에서 무기 균형 부여).', [
-    { label: '🎯 데바스테이터 교리 (6" 초과 사격 균형)', cls: 'btn-cyan', onClick: () => { team.aodCombatDoctrine = 'devastator'; saveState(); if (typeof syncPloysToActiveCombat === 'function') syncPloysToActiveCombat(); renderTracker(); toast('📘 데바스테이터 교리 활성 (6" 초과 사격 균형)!'); } },
-    { label: '🔫 택티컬 교리 (6" 이내 사격 균형)', cls: 'btn-orange', onClick: () => { team.aodCombatDoctrine = 'tactical'; saveState(); if (typeof syncPloysToActiveCombat === 'function') syncPloysToActiveCombat(); renderTracker(); toast('📘 택티컬 교리 활성 (6" 이내 사격 균형)!'); } },
-    { label: '⚔️ 어썰트 교리 (근접전·반격 균형)', cls: 'btn-red', onClick: () => { team.aodCombatDoctrine = 'assault'; saveState(); if (typeof syncPloysToActiveCombat === 'function') syncPloysToActiveCombat(); renderTracker(); toast('📘 어썰트 교리 활성 (근접전·반격 균형)!'); } }
-  ]);
+  const pick = (doc, msg) => {
+    if (typeof onCommit === 'function' && !onCommit()) return;
+    team.aodCombatDoctrine = doc;
+    saveState();
+    if (typeof syncPloysToActiveCombat === 'function') syncPloysToActiveCombat();
+    renderTracker();
+    toast(msg);
+  };
+  const btns = [
+    { label: '🎯 데바스테이터 교리 (6" 초과 사격 균형)', cls: 'btn-cyan', onClick: () => pick('devastator', '📘 데바스테이터 교리 활성 (6" 초과 사격 균형)!') },
+    { label: '🔫 택티컬 교리 (6" 이내 사격 균형)', cls: 'btn-orange', onClick: () => pick('tactical', '📘 택티컬 교리 활성 (6" 이내 사격 균형)!') },
+    { label: '⚔️ 어썰트 교리 (근접전·반격 균형)', cls: 'btn-red', onClick: () => pick('assault', '📘 어썰트 교리 활성 (근접전·반격 균형)!') }
+  ];
+  if (isAdjust) btns.push({ label: '취소', cls: '', onClick: () => {} });
+  openChoiceModal(isAdjust ? '🔄 교리 전환 (Adjust Doctrine · aod_f1)' : '📘 전투 교리 선택 (Combat Doctrine · aod_s3)', '이번 TP에 활성화할 전투 교리 1종을 선택하세요 (해당 조건에서 무기 균형 부여).', btns);
 }
 
 function openNcReturnDarknessPicker(teamKey) {
@@ -2650,7 +2695,7 @@ function openNcReturnDarknessPicker(teamKey) {
   ]);
 }
 
-function openNcVoxScreamModal(teamKey, paidCost) {
+function openNcVoxScreamModal(teamKey, paidCost, onCommit = null) {
   const oppKey = teamKey === 'my' ? 'enemy' : 'my';
   const enemies = (state.teams[oppKey] && state.teams[oppKey].operatives || []).filter(o => o.currentWounds > 0 && o.ready);
   if (!enemies.length) { toastWarn('준비 상태인 적 모델이 없습니다.'); return; }
@@ -2658,6 +2703,7 @@ function openNcVoxScreamModal(teamKey, paidCost) {
     ...enemies.map(o => ({
       label: `${o.name} (APL ${getMaxAp(o)})`, cls: 'btn-red',
       onClick: () => {
+        if (typeof onCommit === 'function' && !onCommit()) return;
         const team = state.teams[teamKey];
         const d = rollD6();
         const apl = getMaxAp(o);
@@ -2678,14 +2724,15 @@ function openNcVoxScreamModal(teamKey, paidCost) {
   ]);
 }
 
-function openDkInLifeShamePicker(teamKey) {
+function openDkInLifeShamePicker(teamKey, onCommit = null) {
   const team = state.teams[teamKey];
   const alive = (team && team.operatives || []).filter(o => o.currentWounds > 0);
-  if (!alive.length) return;
+  if (!alive.length) { toastWarn('선택할 생존 아군 요원이 없습니다.'); return; }
   openChoiceModal('🎖️ 삶에서는 수치 (In Life, Shame · dk_f3)', '교전(Engage) 명령으로 활성화되며 모든 근위병 명령을 동시에 받을 요원을 선택하세요.', [
     ...alive.map(o => ({
       label: `${o.name}`, cls: 'btn-orange',
       onClick: () => {
+        if (typeof onCommit === 'function' && !onCommit()) return;
         o.order = 'engage';
         o.memo = ((o.memo ? o.memo + ' / ' : '') + `TP${state.tp} 모든 근위병 명령 수혜`).slice(0, 80);
         addBattleLog(`🎖️ [${o.name}] 삶에서는 수치: 교전 전환 & 모든 근위병 명령 동시 수혜`);
@@ -2716,14 +2763,15 @@ function openAqDetectedPicker(teamKey) {
   ]);
 }
 
-function openAqProgenaPicker(teamKey) {
+function openAqProgenaPicker(teamKey, onCommit = null) {
   const team = state.teams[teamKey];
   const alive = (team && team.operatives || []).filter(o => o.currentWounds > 0 && !String(o.name || '').includes('센트리'));
-  if (!alive.length) return;
+  if (!alive.length) { toastWarn('선택할 생존 아퀼론 요원이 없습니다.'); return; }
   openChoiceModal('💚 프로게나 (Progena · aq_f4)', '체력 2D3 회복 및 이번 운용 APL 변화 무시를 적용할 아퀼론 요원을 선택하세요.', [
     ...alive.map(o => ({
       label: `${o.name} (${o.currentWounds}/${o.maxWounds}W)`, cls: 'btn-emerald',
       onClick: () => {
+        if (typeof onCommit === 'function' && !onCommit()) return;
         const h1 = rollD3(), h2 = rollD3(), heal = h1 + h2;
         const prev = o.currentWounds;
         o.currentWounds = Math.min(o.maxWounds, o.currentWounds + heal);
@@ -2737,14 +2785,15 @@ function openAqProgenaPicker(teamKey) {
   ]);
 }
 
-function openPloyAplMinusPicker(teamKey, title, desc) {
+function openPloyAplMinusPicker(teamKey, title, desc, onCommit = null) {
   const oppKey = teamKey === 'my' ? 'enemy' : 'my';
   const enemies = (state.teams[oppKey] && state.teams[oppKey].operatives || []).filter(o => o.currentWounds > 0);
-  if (!enemies.length) return;
+  if (!enemies.length) { toastWarn('대상으로 선택할 생존 적 모델이 없습니다.'); return; }
   openChoiceModal(title, desc, [
     ...enemies.map(o => ({
       label: `${o.name} (현재 최대 APL ${getMaxAp(o)})`, cls: 'btn-orange',
       onClick: () => {
+        if (typeof onCommit === 'function' && !onCommit()) return;
         ensureOpStatusFields(o);
         o.statusTags.stunned = true;
         o.remAp = Math.min(getMaxAp(o), getRemAp(o));
@@ -2757,15 +2806,16 @@ function openPloyAplMinusPicker(teamKey, title, desc) {
   ]);
 }
 
-function openLegMutabilityPicker(teamKey) {
+function openLegMutabilityPicker(teamKey, onCommit = null) {
   const team = state.teams[teamKey];
   const alive = (team && team.operatives || []).filter(o => o.currentWounds > 0 && o.chaosMark === 'tzeentch');
   const pool = alive.length ? alive : (team && team.operatives || []).filter(o => o.currentWounds > 0);
-  if (!pool.length) return;
+  if (!pool.length) { toastWarn('선택할 생존 아군 요원이 없습니다.'); return; }
   openChoiceModal('🔮 변화와 변이 (Mutability and Change · leg_f4)', '이번 운용 끝까지 APL +1(동일 행동 2회 금지)을 적용할 젠취 아군을 선택하세요.', [
     ...pool.map(o => ({
       label: `${o.name}${o.chaosMark==='tzeentch'?' (젠취)':' (비젠취)'}`, cls: 'btn-cyan',
       onClick: () => {
+        if (typeof onCommit === 'function' && !onCommit()) return;
         o.aplMod = (o.aplMod || 0) + 1;
         if (o.ready) o.remAp = getRemAp(o) + 1;
         addBattleLog(`🔮 [${o.name}] 변화와 변이: 이번 운용 APL +1 (동일 행동 2회 금지)`);
@@ -2777,14 +2827,15 @@ function openLegMutabilityPicker(teamKey) {
   ]);
 }
 
-function openPmVirulentPoisonModal(teamKey) {
+function openPmVirulentPoisonModal(teamKey, onCommit = null) {
   const oppKey = teamKey === 'my' ? 'enemy' : 'my';
   const enemies = (state.teams[oppKey] && state.teams[oppKey].operatives || []).filter(o => o.currentWounds > 0);
-  if (!enemies.length) return;
+  if (!enemies.length) { toastWarn('대상으로 선택할 생존 적 모델이 없습니다.'); return; }
   openChoiceModal('🧪 치명적 맹독 (Virulent Poison · pm_f1)', '① 3" 내 적은 즉시 독성 부여, ② 7" 내 적은 2D6(7+) 판정으로 독성 토큰을 부여합니다.', [
     ...enemies.map(o => ({
       label: `3" 내 즉시 독성: ${o.name}`, cls: 'btn-emerald',
       onClick: () => {
+        if (typeof onCommit === 'function' && !onCommit()) return;
         ensureOpStatusFields(o); o.statusTags.poisoned = true;
         addBattleLog(`🧪 [치명적 맹독 3"] ${o.name}에게 독성 토큰 즉시 부여`);
         saveState(); renderTracker();
@@ -2794,6 +2845,7 @@ function openPmVirulentPoisonModal(teamKey) {
     ...enemies.map(o => ({
       label: `7" 내 2D6(7+): ${o.name}`, cls: 'btn-orange',
       onClick: () => {
+        if (typeof onCommit === 'function' && !onCommit()) return;
         const d1 = rollD6(), d2 = rollD6(), sum = d1 + d2;
         if (sum >= 7) {
           ensureOpStatusFields(o); o.statusTags.poisoned = true;
@@ -2802,7 +2854,7 @@ function openPmVirulentPoisonModal(teamKey) {
           toast(`🧪 2D6=${sum} (7+ 성공)! ${o.name} 독성 부여!`);
         } else {
           addBattleLog(`🧪 [치명적 맹독 7"] 2D6=${d1}+${d2}=${sum} (7 미만 실패)`);
-          saveState();
+          saveState(); renderTracker();
           toast(`🧪 2D6=${sum} (7 미만 실패) — 독성 미적용`);
         }
       }

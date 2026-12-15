@@ -1612,7 +1612,7 @@ function openCombat(attackerId, mode, prefProfileName = '', teamKey = state.acti
     defSvBonus: 0, defCritNeed: 6, extraCoverSaves: 0,
     pierceReduction: 0, extraPiercing: 0, extraDevastating: 0, defFreeReroll: 0,
     extraLethal: 6, ignoreSaturate: false,
-    activeFirefightPloys: [], ployConds: {}, firstMeleeHitReduced: false, tiltingShieldApplied: false, ployDefFreeRerollUsed: false, aodPuritySealUsedThisCombat: false, dkRosaryUsedThisCombat: false, aqHotshotCapUsedThisCombat: false, dwDigitalWeaponUsedThisCombat: false, dwSanctifiedAmmoUsedThisCombat: false, dwSanctifiedSealUsedThisCombat: false, ciRosariusUsedThisCombat: false, ciDivineFlipped: false, mwViciousUsedThisCombat: false, mwDarkPactSelfPaid: false, meleePreRollBonusDmg: 0, atkFirstMeleeStruck: false, spThermalScopeUsedThisCombat: false, ksCapPackUsedThisCombat: false, ksCadiaFlipped: false, legTaintedRoundsUsedThisCombat: false, legWardedArmourUsedThisCombat: false, exStrobeUsedThisCombat: false, exExecShellUsedThisCombat: false
+    activeFirefightPloys: [], ployConds: {}, firstMeleeHitReduced: false, tiltingShieldApplied: false, ployDefFreeRerollUsed: false, aodPuritySealUsedThisCombat: false, dkRosaryUsedThisCombat: false, aqHotshotCapUsedThisCombat: false, dwDigitalWeaponUsedThisCombat: false, dwSanctifiedAmmoUsedThisCombat: false, dwSanctifiedSealUsedThisCombat: false, ciRosariusUsedThisCombat: false, ciDivineFlipped: false, mwViciousUsedThisCombat: false, mwDarkPactSelfPaid: false, meleePreRollBonusDmg: 0, atkFirstMeleeStruck: false, spThermalScopeUsedThisCombat: false, ksCapPackUsedThisCombat: false, ksCadiaFlipped: false, legTaintedRoundsUsedThisCombat: false, legWardedArmourUsedThisCombat: false, exStrobeUsedThisCombat: false, exExecShellUsedThisCombat: false, aodAuspexUsedThisCombat: false, aodTiltingUsedThisCombat: false, exSpecialShellMode: ''
   };
 
   if (mode === 'melee' && firstTarget) loadDefMeleeProfiles(firstTarget);
@@ -2463,11 +2463,8 @@ function rollCombatAttack() {
   combat.aodPuritySealUsedThisCombat = false;
   combat.dkRosaryUsedThisCombat = false;
   combat.dwSanctifiedSealUsedThisCombat = false;
-  combat.aodAuspexUsedThisCombat = false;
-  combat.aodTiltingUsedThisCombat = false;
   combat.ksRelicUsedThisCombat = false;
   combat.legChaosTalismanUsedThisCombat = false;
-  combat.exSpecialShellMode = '';
   combat.transhumanPromotedThisCombat = false;
   combat.aodIndomitusUsedThisCombat = false;
   combat.legFickleUsedThisCombat = false;
@@ -2701,10 +2698,11 @@ function rollCombatDefense(isNpo) {
 
 function rerollDefenseDie(idx, fromFreeBtn = false) {
   const target = getOp(combat.targetId, combat.defTeam);
-  const svNeed = Math.max(2, parseHitVal(typeof getEffectiveSv === 'function' ? getEffectiveSv(target) : target.sv) - (combat.defSvBonus || 0));
-  const critNeed = combat.defCritNeed || 6;
+  const prof = combat.profiles[combat.selProfIdx];
+  const wr = parseWeaponRules(prof.wr);
+  const { effSv, critNeed } = getShootingDefenseStats(target, prof, wr);
   const v = rollD6();
-  combat.defDice[idx] = { val:v, res:classifyDie(v, svNeed, critNeed), rerolled:true };
+  combat.defDice[idx] = { val:v, res:classifyDie(v, effSv, critNeed), rerolled:true };
   if (!fromFreeBtn) {
     if ((combat.defFreeReroll || 0) > 0) {
       combat.defFreeReroll -= 1;
