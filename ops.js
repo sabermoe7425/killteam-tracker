@@ -523,8 +523,9 @@ function toggleTacConditionClaim(teamKey, condId) {
   const t = state.teams[teamKey];
   const tac = getTeamTacOp(teamKey);
   if (!t || !tac) { toastWarn('먼저 전술 임무를 선택하세요.'); return; }
-  if (state.tp < 2) {
-    toastWarn('🚫 대부분의 전술 임무는 TP 2~4 종료 시 점수를 획득합니다. (TP 1 점수 불가)');
+  const tacMinTp = tac.minTp || 2;
+  if (state.tp < tacMinTp) {
+    toastWarn(`🚫 [${tac.name}] 전술 임무는 TP ${tacMinTp}~4 종료 시 점수를 획득합니다. (TP ${state.tp} 불가)`);
     return;
   }
   const tpKey = String(state.tp);

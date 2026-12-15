@@ -208,21 +208,30 @@ function buildFactionBannerHtml(team, teamKey) {
         ${renderOptionSummaryBar(team.ruleOption, 'trait', '근위병 명령을 선택하면 1줄 효과 요약이 바로 표시됩니다.')}
       </div>`;
   } else if (team.factionId === 'angels_of_death') {
-    if (team.ruleOptionLocked && team.ruleOption) {
+    const aTacs = typeof getAodActiveTactics === 'function' ? getAodActiveTactics(team) : [];
+    if (aTacs.length) {
+      const pri = aTacs[0];
+      const sec = aTacs[1] || '';
+      const sumParts = aTacs.map(t => {
+        const s = (typeof FACTION_OPTION_SUMMARIES !== 'undefined' && FACTION_OPTION_SUMMARIES[t]) || '';
+        return s ? `${t}: ${s}` : t;
+      }).join(' · ');
       return `
-        <div class="flex items-center justify-between gap-2" style="background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.55);border-radius:10px;padding:5px 8px;">
-          <button type="button" class="rule-pill rule-pill-orange" onclick="openRulePopup('trait','${jsStr(team.ruleOption)}',event)">🔒 챕터 전술: ${esc(team.ruleOption)} ?</button>
-          <button type="button" class="btn btn-xs btn-ghost-cyan shrink-0" style="min-height:26px;" onclick="useAdaptiveTacticsShortcut('${teamKey}')">⚡ 적응 전술(-1CP)</button>
+        <div class="space-y-1">
+          <div class="flex items-center justify-between gap-2" style="background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.55);border-radius:10px;padding:5px 8px;">
+            <div class="flex items-center gap-1" style="flex-wrap:wrap;min-width:0;">
+              <button type="button" class="rule-pill rule-pill-orange" onclick="openRulePopup('trait','${jsStr(pri)}',event)">🔒 주: ${esc(pri)} ?</button>
+              ${sec ? `<button type="button" class="rule-pill rule-pill-cyan" onclick="openRulePopup('trait','${jsStr(sec)}',event)">보조: ${esc(sec)} ?</button>` : ''}
+            </div>
+            <button type="button" class="btn btn-xs btn-ghost-cyan shrink-0" style="min-height:26px;" onclick="useAdaptiveTacticsShortcut('${teamKey}')">⚡ 적응 전술(-1CP)</button>
+          </div>
+          <div style="font-size:10.5px;color:#cbd5e1;padding:0 4px;">${esc(sumParts)}</div>
         </div>`;
     }
-    const tactics = ['명사수', '강인함', '결투가'];
     return `
-      <div>
-        <div class="flex items-center gap-1" style="overflow-x:auto;padding-bottom:2px;">
-          <button type="button" class="badge badge-orange" style="cursor:pointer;" onclick="openRulePopup('trait','아스타르테스',event)">⚔️ 챕터 전술 ?</button>
-          ${tactics.map(t => `<button class="status-chip ${team.ruleOption===t?'on-cyan':''}" onclick="setFactionRuleOption('${jsStr(t)}','${teamKey}')">${esc(t)}</button>`).join('')}
-        </div>
-        ${renderOptionSummaryBar(team.ruleOption, 'trait', '챕터 전술을 선택하면 1줄 효과 요약과 설명 팝업을 바로 볼 수 있습니다.')}
+      <div class="flex items-center justify-between gap-2" style="background:rgba(245,158,11,0.12);border:1px dashed rgba(245,158,11,0.55);border-radius:10px;padding:6px 9px;">
+        <button type="button" class="badge badge-orange" style="cursor:pointer;" onclick="openRulePopup('trait','아스타르테스',event)">⚔️ 챕터 전술 미선택 (8종 중 주+보조 2종)</button>
+        <button type="button" class="btn btn-xs btn-orange shrink-0" style="min-height:26px;" onclick="openFactionLockModal('${teamKey}')">2종 선택 →</button>
       </div>`;
   } else if (team.factionId === 'deathwatch') {
     const sia = ['폭발 1"', '궤멸 1', '살상 5+', '결정적 관통 1', '파쇄', '중상'];
@@ -237,14 +246,23 @@ function buildFactionBannerHtml(team, teamKey) {
         ${renderOptionSummaryBar(team.ruleOption, 'weapon', '특수 탄약(SIA)을 고르면 1줄 효과 요약이 표시됩니다 (턴당 1회).')}
       </div>`;
   } else if (team.factionId === 'kasrkin') {
-    const skills = ['화력 집중 (중상)', '신속 기동 (이동+1")', '냉철한 의지 (피해-1)', '카디아를 위하여 (근접+1)'];
+    const skills = typeof KASRKIN_MARTIAL_SKILLS !== 'undefined' ? KASRKIN_MARTIAL_SKILLS : ['화력 집중 (중상)', '신속 기동 (이동+1")', '냉철한 의지 (피해-1)', '카디아를 위하여 (근접+1)'];
+    const activeSkills = typeof getKasrkinActiveSkills === 'function' ? getKasrkinActiveSkills(team) : [];
+    const sgtAlive = typeof isKasrkinSergeantAlive === 'function' ? isKasrkinSergeantAlive(team) : false;
+    const maxSkills = sgtAlive ? 2 : 1;
+    const sumHtml = activeSkills.length
+      ? `<div class="option-summary-bar" style="flex-wrap:wrap;gap:4px;">${activeSkills.map(s => {
+          const desc = (typeof FACTION_OPTION_SUMMARIES !== 'undefined' && FACTION_OPTION_SUMMARIES[s]) || s;
+          return `<button type="button" class="rule-pill rule-pill-cyan" style="font-size:10px;" onclick="openRulePopup('trait','${jsStr(s)}',event)">${esc(s)}: ${esc(desc)} ?</button>`;
+        }).join('')}</div>`
+      : `<div class="option-summary-bar empty">무술 숙련을 최대 ${maxSkills}종까지 선택할 수 있습니다${sgtAlive ? ' (서전트 생존 +1 적용)' : ' (서전트 부재 · 1종 제한)'}.</div>`;
     return `
       <div>
         <div class="flex items-center gap-1" style="overflow-x:auto;padding-bottom:2px;">
-          <button type="button" class="badge badge-emerald" style="cursor:pointer;" onclick="openRulePopup('trait','베테랑 지휘(숙련+1)',event)">🎖️ 무술 숙련 ?</button>
-          ${skills.map(s => `<button class="status-chip ${team.ruleOption===s?'on-orange':''}" onclick="setFactionRuleOption('${jsStr(s)}','${teamKey}')">${esc(s)}</button>`).join('')}
+          <button type="button" class="badge badge-emerald shrink-0" style="cursor:pointer;" onclick="openRulePopup('trait','베테랑 지휘(숙련+1)',event)">🎖️ 무술 숙련 ${activeSkills.length}/${maxSkills}${sgtAlive?' (서전트+1)':''} ?</button>
+          ${skills.map(s => `<button class="status-chip ${activeSkills.includes(s)?'on-orange':''}" onclick="toggleKasrkinSkill('${jsStr(s)}','${teamKey}')">${esc(s)}</button>`).join('')}
         </div>
-        ${renderOptionSummaryBar(team.ruleOption, 'trait', '무술 숙련을 선택하면 1줄 효과 요약이 바로 표시됩니다.')}
+        ${sumHtml}
       </div>`;
   } else if (team.factionId === 'murderwing') {
     const dp = team.damnationPts || 1;
@@ -263,10 +281,14 @@ function buildFactionBannerHtml(team, teamKey) {
     const hasRelic = typeof hasSelectedTeamEquip === 'function' && hasSelectedTeamEquip(team, 'ci_e1');
     const relCan = hasRelic && typeof canUseTeamEquip === 'function' && canUseTeamEquip(team, 'ci_e1');
     const relItem = hasRelic && Array.isArray(team.equip) ? team.equip.find(e => e.id === 'ci_e1') : null;
+    const relUsedTp = !!(team.tpEquipUsed && team.tpEquipUsed.ci_e1 >= 1);
     return `
       <div class="flex items-center justify-between gap-2" style="background:rgba(225,29,72,0.14);border:1px solid rgba(225,29,72,0.5);border-radius:10px;padding:5px 8px;">
-        <button type="button" class="rule-pill rule-pill-red" onclick="openRulePopup('trait','고무됨',event)">🔥 고무(중상) · 순교(6" 축복) ?</button>
-        ${hasRelic ? `<span class="badge ${relCan?'badge-emerald':'badge-soft-red'} mono shrink-0">⛪ 성유물 ${relItem?relItem.count:0}/2</span>` : '<span class="badge mono shrink-0">성유물 미장착</span>'}
+        <div class="flex items-center gap-1" style="flex-wrap:wrap;min-width:0;">
+          <button type="button" class="rule-pill rule-pill-red" onclick="openRulePopup('trait','고무됨',event)">🔥 고무·순교 ?</button>
+          <button type="button" class="rule-pill rule-pill-purple" onclick="openRulePopup('trait','마녀 사냥꾼의 무기',event)">🛡️ 사이킥 면역 ?</button>
+        </div>
+        ${hasRelic ? `<span class="badge ${relCan?'badge-emerald':'badge-soft-red'} mono shrink-0">⛪ 성유물 ${relItem?relItem.count:0}/2${relUsedTp?'·TP완료':''}</span>` : '<span class="badge mono shrink-0">성유물 미장착</span>'}
       </div>`;
   } else if (team.factionId === 'spectre_squad') {
     const fc = team.fieldcraft || 0;
@@ -293,7 +315,15 @@ function buildFactionBannerHtml(team, teamKey) {
   } else if (team.factionId === 'plague_marines') {
     return `<button type="button" class="badge badge-emerald w-full" style="justify-content:space-between;padding:6px 10px;cursor:pointer;" onclick="openRulePopup('trait','역겨운 강인함',event)"><span>☣️ 역겨운 강인함(피해3+ 4+경감) · 독성</span><span style="opacity:0.85;">설명 ?</span></button>`;
   } else if (team.factionId === 'exaction_squad') {
-    return `<button type="button" class="badge badge-cyan w-full" style="justify-content:space-between;padding:6px 10px;cursor:pointer;" onclick="openRulePopup('trait','무자비한 효율',event)"><span>⚖️ 무자비한 효율(근접 사격) · 정의의 표식(맹공) · 방패 SV 3+</span><span style="opacity:0.85;">설명 ?</span></button>`;
+    const hasMastiff = (team.operatives || []).some(o => o && o.currentWounds > 0 && typeof isMastiffOp === 'function' && isMastiffOp(o));
+    const pats = typeof getExMastiffPatterns === 'function' ? getExMastiffPatterns(team) : [];
+    const patList = typeof EX_MASTIFF_PATTERNS !== 'undefined' ? EX_MASTIFF_PATTERNS : [];
+    const mastiffRow = hasMastiff ? `
+      <div class="flex items-center gap-1 mt-1" style="overflow-x:auto;padding-bottom:2px;">
+        <span class="badge badge-orange shrink-0">🐕 군견 패턴 ${pats.length}/2</span>
+        ${patList.map(p => `<button type="button" class="status-chip ${pats.includes(p.id)?'on-orange':''}" onclick="toggleExMastiffPattern('${p.id}','${teamKey}')">${esc(p.label)}</button>`).join('')}
+      </div>` : '';
+    return `<div><button type="button" class="badge badge-cyan w-full" style="justify-content:space-between;padding:6px 10px;cursor:pointer;" onclick="openRulePopup('trait','무자비한 효율',event)"><span>⚖️ 무자비한 효율(근접 사격) · 정의의 표식(맹공) · 방패 SV 3+</span><span style="opacity:0.85;">설명 ?</span></button>${mastiffRow}</div>`;
   } else if (teamKey === 'enemy' && state.npoMode) {
     return `
       <div class="flex items-center justify-between gap-2" style="background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.5);border-radius:10px;padding:5px 9px;">
@@ -686,7 +716,7 @@ function getWeaponAttackBlockReason(op, team, w, prof, used, movedAny) {
     return '은폐 중 비소음 불가';
   }
   if (w.type === 'ranged' && pwr.heavyType) {
-    if (op.counteracting) return '대응 중 중화기 불가';
+    // 2025 공식 에라타: Heavy 이동 제한 조건은 일반 활성화와 대응(Counteraction)에 동일하게 적용 (미이동 시 대응 사격 가능)
     const usedRep = used.includes('재배치');
     const usedDash = used.includes('질주') || (used.includes('질주') || used.includes('질주'));
     const usedCharge = used.includes('돌격');
@@ -1367,13 +1397,13 @@ function renderOpControlModal() {
     body.innerHTML = `
       ${isCt ? `
         <div class="cond-check-box" style="padding:8px 10px;">
-          <div class="cond-check-title">⚡ 대응 수행 중 · 무료 1 AP · 이동 최대 2" 제한 (중화기·엄호 불가)</div>
-          <div style="font-size:11px;color:#fde68a;">KT24 공식 대응 규칙: 등반·낙하·접근 지형 이동 비용 포함 총 이동 최대 <b>2"</b> 제한 · 중화기(Heavy) 사격 및 엄호(Guard) 불가.</div>
+          <div class="cond-check-title">⚡ 대응 수행 중 · 무료 1 AP · 이동 최대 2" 제한 (엄호 불가 · 중화기 이동제한 동일)</div>
+          <div style="font-size:11px;color:#fde68a;">KT24 공식 대응 규칙(2025): 등반·낙하·접근 지형(문 등) 추가 비용 포함 총 이동 최대 <b>2"</b> 제한(일반 대원은 대응으로 문/접근 지형 통과 불가) · 중화기(Heavy)는 이동 제한 조건 동일 적용 · 엄호(Guard) 불가.</div>
         </div>` : ''}
       <div class="rule-alert-cyan" style="font-size:11px;line-height:1.45;">
         <div><b>📏 현재 이동력:</b> 기본 ${baseMove}" → <b style="color:var(--orange);">적용 ${ctMoveCap}"</b> ${isCt ? '(⚡ 대응 2" 제한)' : (injured ? (ignoreInjMove ? '(부상 이동 무시)' : '(⚠️ 부상 -2" · 최솟값 4")') : '(정상)')}</div>
         <div><b>🎯 장악 범위:</b> ${op.isRedTerror ? '가로 1" · 세로 6" (레드 테러 특수)' : '가로 1" (시야 확보 시)'} · <b>질주(${ctDashCap}")</b>는 부상 미적용 (등반 불가)</div>
-        <div style="font-size:10px;color:#a5f3fc;margin-top:2px;"><b>🧱 2026 지형 이동:</b> 등반 최소 2"(질주 중 불가) · 낙하 행동당 총 2" 무시 · 점프 2"↑ 고지 수평 4"(1" 이하 흉벽 무시) · 이동 중 인터럽트 부상은 해당 이동 미적용(26.10.28)</div>
+        <div style="font-size:10px;color:#a5f3fc;margin-top:2px;"><b>🧱 2025~2026 이동·지형:</b> 등반 최소 2"(질주 불가) · 낙하 행동당 2" 무시 · 점프 2"↑ 고지 출발 난간 넘은 뒤 최고점 기준 수평 4"(착지 1"↓ 무시) · 액션 중 스탯 변화/인터럽트 부상은 액션 종료 후 적용</div>
       </div>
 
       ${(op.statusTags && op.statusTags.guard) ? `
@@ -1381,7 +1411,7 @@ function renderOpControlModal() {
           <div class="flex items-center justify-between gap-2">
             <div>
               <div style="font-weight:900;font-size:13px;color:var(--emerald);">👁️ 현재 엄호 대기 중</div>
-              <div style="font-size:11px;color:#cbd5e1;margin-top:2px;">적이 행동을 마쳤을 때 인터럽트 사격/근접을 수행할 수 있습니다.</div>
+              <div style="font-size:11px;color:#cbd5e1;margin-top:2px;">적이 행동·이동을 마치거나 <b>배치(Set up)</b>된 직후 인터럽트 사격/근접 가능 (수행 시 같은 TP 대응 불가).</div>
             </div>
             <button class="btn btn-xs btn-ghost-red shrink-0" onclick="toggleStatusTag('${op.id}','guard','${teamKey}');renderOpControlModal();">엄호 해제</button>
           </div>
@@ -2033,7 +2063,7 @@ function renderStrategyPhaseModal() {
     if (t.factionId === 'nemesis_claw') gambitNotes.push(`${who} 🔮 비저너리 예지: <b>${t.prescience || 0} pt</b> (TP 종료 시 이월 불가)`);
     if (t.factionId === 'death_korps') gambitNotes.push(`${who} 📢 근위병 명령 (조준 / 돌격 / 엄폐 / 고정) 선언 체크`);
     if (t.factionId === 'kasrkin') gambitNotes.push(`${who} 🎖️ 무술 숙련 선택 체크`);
-    if (t.factionId === 'angels_of_death') gambitNotes.push(`${who} 🎯 챕터 전술 (명사수/강인함/결투가) 확인`);
+    if (t.factionId === 'angels_of_death') gambitNotes.push(`${who} 🎯 챕터 전술 (주+보조 2종 · 적응 전술) 확인`);
     if (t.factionId === 'deathwatch') gambitNotes.push(`${who} 🎯 특수 탄약(SIA) 턴당 1회 준비`);
     if (t.factionId === 'spectre_squad') gambitNotes.push(`${who} 🌲 정예 야전술 포인트: <b>${t.fieldcraft || 0} pt</b> (적 운용 인터럽트)`);
     if (t.factionId === 'murderwing') gambitNotes.push(`${who} ☠️ 카오스 로드 저주 포인트: <b>${t.damnationPts || 1} pt</b>`);

@@ -21,7 +21,7 @@ const UNIVERSAL_EQUIPMENT = [
   {
     id: 'u_utility', name: '유틸리티 수류탄 (연막/섬광)', eng: 'Utility Grenades', icon: '', max: 2, usageScope: 'per_battle', isUtility: true,
     source: 'KT24 Universal Equipment PDF & 26.08~12 패치', verifiedAt: '2026-12-15',
-    desc: '전투당 총 2회(연막 2 / 섬광 2 / 각 1): 연막탄(6" 내 배치 · 1" 내 2" 밖 차폐) 또는 섬광탄(6" 내 대상 및 1" 스플래시 · 유효 대상 2+ / 비유효 3+ 혼미).'
+    desc: '전투당 총 2회(연막 2 / 섬광 2 / 각 1): 연막탄(6" 내 배치 · 1" 내 2" 밖 차폐 · 연막 내 완전 위치 적 사격 시 관통 2/결정적 관통 2 → 1 완화) 또는 섬광탄(6" 내 대상·1" 스플래시 · 유효 대상 2+ / 그 외 3+ 혼미 · 26.12).'
   },
   {
     id: 'u_ammo', name: '탄약 보관함 (×1)', eng: '1x Ammo Cache', icon: '', max: 1, usageScope: 'per_tp', isMarker: true, markerLabel: '탄약 보관함',
@@ -51,12 +51,12 @@ const UNIVERSAL_EQUIPMENT = [
   {
     id: 'u_portable_barricade', name: '휴대용 바리케이드 (×1)', eng: '1x Portable Barricade', icon: '', max: 0, usageScope: 'passive', manualConfirm: true,
     source: 'KT24 Universal Equipment PDF (Errata 1.2)', verifiedAt: '2026-12-15',
-    desc: '저밀도·보호(엄폐 시 SV +1, 최대 2+)·휴대(방패 밀착 시 엄폐 · 안쪽 밀착 시 1 AP 이동력 -2" 동반 이동, 등반/낙하/점프/재배치 불가 · 교전 SV +1 토글 연동).'
+    desc: '저밀도·보호(엄폐 시 SV +1, 최대 2+)·휴대(바리케이드 안쪽(inside)에 붙어 있어야 연결 및 엄폐 인정 [26.12] · 안쪽 밀착 시 1 AP 이동력 -2" 동반 이동, 등반/낙하/점프/재배치 불가 · 교전 SV +1 토글 연동).'
   },
   {
     id: 'u_ladder', name: '전술 사다리 (×2)', eng: '2x Ladders', icon: '', max: 0, usageScope: 'passive', manualConfirm: true,
     source: 'KT24 Universal Equipment PDF (2026)', verifiedAt: '2026-12-15',
-    desc: '무의미·노출 지형 · 아군 진영 내 2" 이상 지형에 2개 배치(장비 지형 2" 초과 · 문/출입구 1" 초과) · 등반 중 사다리가 장악 범위(1")를 벗어나면 남은 구간 할인 종료(26.10.28 패치).'
+    desc: '무의미·노출 지형 · 등반 시 수직 거리 1" 취급(액션당 1회 제한 · 등반 중 사다리가 장악 범위 1"를 벗어나면 남은 구간 할인 해제 · 26.10 패치) · 아군 진영 2" 이상 지형에 2개 배치.'
   },
   {
     id: 'u_razor_wire', name: '철조망 (×1)', eng: '1x Razor Wire', icon: '', max: 0, usageScope: 'passive', manualConfirm: true,
@@ -429,7 +429,7 @@ const FACTION_PLOYS = {
         eng: 'Suffer Not the Alien',
         cp: 1,
         timing: '비제국/제노스 적 공격 주사위 굴림 직후',
-        desc: '비용: 1 CP · 조건: IMPERIUM 키워드 없는 적 공격 시 · 효과: 해당 교전 끝까지 집요(Ceaseless) 부여, CHAOS 키워드도 없는 제노스 적이면 혹독(Relentless) 부여 (26.12.02 패치 · 교전 즉발 반영).'
+        desc: '비용: 1 CP · 조건: IMPERIUM과 CHAOS 키워드가 모두 없는 적(제노스) 공격 시 · 효과: 해당 교전 끝까지 집요(Ceaseless) 부여 (이미 집요 보유 무기·제노스 강화 조건 시 혹독(Relentless) · 26.12.02 패치).'
       },
       {
         id: 'dw_f4',
@@ -593,8 +593,8 @@ const FACTION_PLOYS = {
       }
     ],
     equipment: [
-      { id: 'ci_e1', name: '성유물', eng: 'Saintly Relics', icon: '', max: 2, usageScope: 'per_battle', handler: 'damage', source: 'KT24 Celestian Insidiants Online Rules (26.12)', verifiedAt: '2026-12-14',
-        desc: '피격 시 1D6(고무 시 2D6) 굴려 6+면 공격 주사위 1개 피해 완전 무시. 성공 기준 행동당 최대 1회 · 전투당 최대 2회 (피격 자동 판정).' },
+      { id: 'ci_e1', name: '성유물', eng: 'Saintly Relics', icon: '', max: 2, usageScope: 'per_battle_and_tp1', handler: 'damage', source: 'KT24 Celestian Insidiants Online Rules (26.12)', verifiedAt: '2026-12-15',
+        desc: '피격 시 1D6(고무 시 2D6) 굴려 6+면 공격 주사위 1개 피해 완전 무시. 성공 기준 전환점(TP)당 최대 1회 · 전투당 최대 2회 (2026 패치 · 피격 자동 판정).' },
       { id: 'ci_e2', name: '자가 채찍질 장치', eng: 'Auto-Flagellator', icon: '', max: 1, usageScope: 'per_tp', handler: 'auto_flagellator', source: 'KT24 Celestian Insidiants Online Rules (26.12)', verifiedAt: '2026-12-14',
         desc: 'TP당 1회(고무 전환 성공 기준): 아군 운용 시 1D6 굴려 눈/2(올림) 자해 피해, 4+면 즉시 고무(Inspiring) 상태 전환 (주사위+자동 적용).' },
       { id: 'ci_e3', name: '사이크-아웃 수류탄', eng: 'Psyk-Out Grenades', icon: '', max: 2, usageScope: 'per_battle', handler: 'psyk_out', isPsykOut: true, source: 'KT24 Celestian Insidiants Online Rules (26.12)', verifiedAt: '2026-12-14',
@@ -631,7 +631,7 @@ const FACTION_PLOYS = {
         name: '은밀한 교전',
         eng: 'Hidden Engagement',
         cp: 1,
-        desc: '비용: 1 CP · 조건: 대상 관점에서 엄폐(Cover) 중인 아군이 사격할 때 · 효과: 사격 무기에 균형(Balanced) 부여 (교전 자동/토글 반영).'
+        desc: '비용: 1 CP · 조건: 대상 관점에서 엄폐(Cover) 중인 아군이 사격할 때 · 효과: 사격 무기에 집요(Ceaseless) 부여, 이미 집요 보유 무기면 집요+균형(Balanced) 부여 (2026 패치 · 교전 자동/토글 반영).'
       }
     ],
     firefight: [
@@ -992,6 +992,11 @@ function ensureTeamPloyFields(team) {
   if (!team) return;
   if (!Array.isArray(team.activeStratPloys)) team.activeStratPloys = [];
   if (!Array.isArray(team.freeStratPloyIds)) team.freeStratPloyIds = [];
+  if (typeof team.aodPrimaryTactic !== 'string') team.aodPrimaryTactic = '';
+  if (typeof team.aodSecondaryTactic !== 'string') team.aodSecondaryTactic = '';
+  if (typeof team.aodAdaptiveOriginalSecondary !== 'string') team.aodAdaptiveOriginalSecondary = '';
+  if (!Array.isArray(team.kasrkinSkills)) team.kasrkinSkills = [];
+  if (!Array.isArray(team.exMastiffPatterns)) team.exMastiffPatterns = ['aggressive', 'defensive'];
   if (!Array.isArray(team.usedFirefightPloys)) team.usedFirefightPloys = [];
   team.equipLimit = 4;
   if (!Array.isArray(team.selectedEquipIds)) team.selectedEquipIds = [];
@@ -1087,6 +1092,11 @@ function resetPloysForNewTp() {
     t.freeStratPloy = 0;
     t.dwMissionTacticOrder = '';
     t.aodCombatDoctrine = '';
+    if (t.factionId === 'angels_of_death' && t.aodAdaptiveOriginalSecondary) {
+      t.aodSecondaryTactic = t.aodAdaptiveOriginalSecondary;
+      t.aodAdaptiveOriginalSecondary = '';
+      if (t.aodPrimaryTactic && t.aodSecondaryTactic) t.ruleOption = `${t.aodPrimaryTactic} + ${t.aodSecondaryTactic}`;
+    }
     if (Array.isArray(t.operatives)) {
       t.operatives.forEach(o => {
         if (o && o.statusTags) {
@@ -1753,7 +1763,7 @@ function renderEquipmentManagerTabHtml(tk) {
     else if (eq.id === 'mw_e2') actionBtns = `<button class="btn btn-xs btn-orange" onclick="triggerMurderwingBoostDmg('${tk}','mw_e2')">🦅 착지 1피해</button>`;
     else if (eq.id === 'mw_e3' || eq.id === 'nc_e3' || eq.id === 'ex_e2') actionBtns = `<span class="badge badge-orange">적 후퇴 시 자동 판정</span>`;
     else if (eq.id === 'mw_e4') actionBtns = `<button class="btn btn-xs btn-orange" ${!canUseTeamEquip(team,'mw_e4')?'disabled':''} onclick="triggerMurderwingVoxCasters('${tk}')">📢 2" 3+ 혼미</button>`;
-    else if (eq.id === 'ci_e1') actionBtns = `<span class="badge ${canUseTeamEquip(team,'ci_e1')?'badge-emerald':'badge-soft-red'}">행동당 1회 · 전투 ${eq.count}/2 (6+ 자동)</span>`;
+    else if (eq.id === 'ci_e1') actionBtns = `<span class="badge ${canUseTeamEquip(team,'ci_e1')?'badge-emerald':'badge-soft-red'}">TP당 1회 · 전투 ${eq.count}/2 (6+ 자동)</span>`;
     else if (eq.id === 'ci_e2') actionBtns = `<button class="btn btn-xs btn-orange" ${!canUseTeamEquip(team,'ci_e2')?'disabled':''} onclick="openAutoFlagellatorModal('${tk}')">🔥 자해·고무</button>`;
     else if (eq.id === 'ci_e3') actionBtns = `<button class="btn btn-xs btn-red" ${!canUseTeamEquip(team,'ci_e3')?'disabled':''} onclick="usePsykOutGrenade('${tk}')">⚡ 투척</button>`;
     else if (eq.id === 'ci_e4') actionBtns = `<span class="badge badge-cyan">순교 팝업 자동 연동</span>`;
@@ -2423,13 +2433,116 @@ const CHAOS_MARKS = [
   { id: 'nurgle', name: '너글', icon: '', color: '#65a30d', short: '피해3+ 시 5+ 경감(-1)' },
   { id: 'slaanesh', name: '슬라네쉬', icon: '', color: '#ec4899', short: '이동력 +1" (M 7")' },
   { id: 'tzeentch', name: '젠취', icon: '', color: '#06b6d4', short: '사격 치명 승격(중상)' },
-  { id: 'undivided', name: '언디바이디드', icon: '', color: '#a855f7', short: '공격 주사위 1개 재굴림' }
+  { id: 'undivided', name: '언디바이디드', icon: '', color: '#a855f7', short: '6"·근접 집요(Ceaseless)' }
 ];
 const AOD_CHAPTER_TACTICS = [
-  { id: '명사수', icon: '', desc: '사격 공격에서 실패한 주사위 1개 무료 재굴림' },
-  { id: '강인함', icon: '', desc: '사격 방어 주사위 눈 5+도 결정적 방호(결정적 성공) 판정' },
-  { id: '결투가', icon: '', desc: '근접 실패 1개 무료 재굴림 · 막기 1회로 일반 2개 상쇄' }
+  { id: '공격적', eng: 'Aggressive', icon: '⚔️', desc: '근접 무기에 파쇄(Rending) 부여 (결정적 성공 1+ 시 일반 성공 1개→결정적 성공 승격)' },
+  { id: '결투가', eng: 'Dueller', icon: '🤺', desc: '근접전·반격 시 내 결정적 성공 1개로 막기할 때 상대 일반 성공 2개 동시 상쇄' },
+  { id: '강인함', eng: 'Hardy', icon: '🛡️', desc: '사격 방어 굴림에서 주사위 눈 5+도 결정적 방호로 판정' },
+  { id: '기동성', eng: 'Mobile', icon: '💨', desc: '후퇴(Fall Back)를 수행한 운용에서도 사격 또는 근접전 행동 가능' },
+  { id: '불굴', eng: 'Resolute', icon: '🔥', desc: '부상(Injured)으로 인한 이동력 감소·명중 악화 등 능력치 페널티 무시' },
+  { id: '명사수', eng: 'Sharpshooter', icon: '🎯', desc: '이번 운용 미이동 + 비-중화기(Heavy 제외) 사격 시 중상(Severe) 부여' },
+  { id: '공성 전문가', eng: 'Siege Specialist', icon: '💥', desc: '원거리 무기에 포화(Saturate · 엄폐 자동 방호 무시) 부여' },
+  { id: '은밀함', eng: 'Stealthy', icon: '🌫️', desc: '6" 초과 거리의 적에게 엄폐 상태로 사격 피격 시 자동 엄폐 방호 +1 추가' }
 ];
+
+function getAodActiveTactics(team) {
+  if (!team || team.factionId !== 'angels_of_death') return [];
+  const res = [];
+  if (team.aodPrimaryTactic) res.push(team.aodPrimaryTactic);
+  if (team.aodSecondaryTactic && !res.includes(team.aodSecondaryTactic)) res.push(team.aodSecondaryTactic);
+  if (!res.length && team.ruleOption) {
+    String(team.ruleOption).split('+').map(s => s.trim()).filter(Boolean).forEach(t => {
+      if (!res.includes(t)) res.push(t);
+    });
+  }
+  return res;
+}
+
+function hasAodTactic(team, tacticId) {
+  return getAodActiveTactics(team).includes(tacticId);
+}
+
+const KASRKIN_MARTIAL_SKILLS = [
+  '화력 집중 (중상)',
+  '신속 기동 (이동+1")',
+  '냉철한 의지 (피해-1)',
+  '카디아를 위하여 (근접+1)'
+];
+
+function isKasrkinSergeantAlive(team) {
+  if (!team || team.factionId !== 'kasrkin') return false;
+  return (team.operatives || []).some(o => o && o.currentWounds > 0 && (o.tplKey === 'ks_sergeant' || String(o.name || '').includes('서전트')));
+}
+
+function getKasrkinMaxSkills(team) {
+  return isKasrkinSergeantAlive(team) ? 2 : 1;
+}
+
+function getKasrkinActiveSkills(team) {
+  if (!team || team.factionId !== 'kasrkin') return [];
+  let list = Array.isArray(team.kasrkinSkills) ? team.kasrkinSkills.filter(Boolean) : [];
+  if (!list.length && team.ruleOption) {
+    list = String(team.ruleOption).split('+').map(s => s.trim()).filter(s => KASRKIN_MARTIAL_SKILLS.includes(s));
+  }
+  const maxN = getKasrkinMaxSkills(team);
+  if (list.length > maxN) list = list.slice(0, maxN);
+  return list;
+}
+
+function hasKasrkinSkill(team, keyword) {
+  return getKasrkinActiveSkills(team).some(s => s.includes(keyword));
+}
+
+function toggleKasrkinSkill(skillName, teamKey = state.activeTeam) {
+  const t = state.teams[teamKey];
+  if (!t || t.factionId !== 'kasrkin') return;
+  const maxN = getKasrkinMaxSkills(t);
+  let cur = getKasrkinActiveSkills(t).slice();
+  if (cur.includes(skillName)) {
+    cur = cur.filter(s => s !== skillName);
+  } else {
+    if (cur.length >= maxN) cur.shift();
+    cur.push(skillName);
+  }
+  t.kasrkinSkills = cur;
+  t.ruleOption = cur.join(' + ');
+  saveState();
+  renderTracker();
+  if (combat && !document.getElementById('modal-combat').classList.contains('hidden')) renderCombat();
+}
+
+const EX_MASTIFF_PATTERNS = [
+  { id: 'aggressive', label: '공격적 (근접 혹독)', short: '공격적' },
+  { id: 'swift', label: '신속 (이동 +2")', short: '신속' },
+  { id: 'defensive', label: '방어적 (방호 SV 3+)', short: '방어적' }
+];
+
+function getExMastiffPatterns(team) {
+  if (!team || team.factionId !== 'exaction_squad') return [];
+  if (!Array.isArray(team.exMastiffPatterns)) return ['aggressive', 'defensive'];
+  return team.exMastiffPatterns.slice(0, 2);
+}
+
+function toggleExMastiffPattern(patId, teamKey = state.activeTeam) {
+  const t = state.teams[teamKey];
+  if (!t || t.factionId !== 'exaction_squad') return;
+  let cur = getExMastiffPatterns(t).slice();
+  if (cur.includes(patId)) {
+    cur = cur.filter(x => x !== patId);
+  } else {
+    if (cur.length >= 2) cur.shift();
+    cur.push(patId);
+  }
+  t.exMastiffPatterns = cur;
+  saveState();
+  renderTracker();
+  if (combat && !document.getElementById('modal-combat').classList.contains('hidden')) renderCombat();
+}
+
+function isMastiffOp(op) {
+  return !!(op && (op.tplKey === 'ex_mastiff' || String(op.name || '').includes('마스티프')));
+}
 
 function getChaosMarkInfo(markId) { return CHAOS_MARKS.find(m => m.id === markId) || null; }
 function getEffectiveSv(op) {
@@ -2439,6 +2552,9 @@ function getEffectiveSv(op) {
     : null;
   if (ownerTeam && hasSelectedTeamEquip(ownerTeam, 'leg_e2') && ownerTeam.wardedArmourTp === state.tp && ownerTeam.wardedArmourOpId === op.id) {
     return '2+';
+  }
+  if (ownerTeam && ownerTeam.factionId === 'exaction_squad' && isMastiffOp(op) && getExMastiffPatterns(ownerTeam).includes('defensive')) {
+    return '3+';
   }
   const baseSv = op.sv || '3+';
   if (op.tplKey === 'ex_proctor' || String(op.name || '').includes('프록터')) {
@@ -2451,6 +2567,18 @@ function getEffectiveMove(op) {
   if (!op) return '6"';
   const base = parseInt(String(op.m || '6"').match(/\d+/)?.[0] || '6', 10);
   let bonus = (op.chaosMark === 'slaanesh' ? 1 : 0);
+  const ownerTeam = (typeof state !== 'undefined' && state && state.teams)
+    ? ['my', 'enemy'].map(k => state.teams[k]).find(t => t && Array.isArray(t.operatives) && t.operatives.some(o => o.id === op.id))
+    : null;
+  if (ownerTeam && ownerTeam.factionId === 'kasrkin' && hasKasrkinSkill(ownerTeam, '신속 기동')) {
+    bonus += 1;
+  }
+  if (ownerTeam && ownerTeam.factionId === 'death_korps' && ownerTeam.ruleOption === '고정') {
+    bonus += 1;
+  }
+  if (ownerTeam && ownerTeam.factionId === 'exaction_squad' && isMastiffOp(op) && getExMastiffPatterns(ownerTeam).includes('swift')) {
+    bonus += 2;
+  }
   return `${base + bonus}"`;
 }
 function adjustFieldcraft(teamKey, delta) {
@@ -2476,58 +2604,159 @@ let factionLockCtx = null;
 function openFactionLockModal(teamKey, onDone = null, opts = {}) {
   const team = state.teams[teamKey];
   if (!team || (team.factionId !== 'angels_of_death' && team.factionId !== 'legionaries')) { if (onDone) onDone(); return; }
+  ensureTeamPloyFields(team);
   const fid = team.factionId;
-  const draftTactic = team.ruleOption || AOD_CHAPTER_TACTICS[0].id;
+  const isAdaptive = !!(opts && opts.isAdaptive);
+  const activeAod = getAodActiveTactics(team);
+  const draftPrimary = activeAod[0] || '공성 전문가';
+  const draftSecondary = (activeAod[1] && activeAod[1] !== draftPrimary)
+    ? activeAod[1]
+    : (AOD_CHAPTER_TACTICS.find(t => t.id !== draftPrimary)?.id || '강인함');
   const draftMarks = {};
-  if (fid === 'legionaries') (team.operatives || []).forEach(op => { draftMarks[op.id] = op.chaosMark || 'nurgle'; });
-  factionLockCtx = { teamKey, fid, onDone, isAdaptive: !!(opts && opts.isAdaptive), draftTactic, draftMarks };
+  if (fid === 'legionaries') (team.operatives || []).forEach(op => {
+    const isPsy = isPsykerOp(op) || String(op.name || '').includes('애콜라이트');
+    let m = op.chaosMark || (isPsy ? 'tzeentch' : 'nurgle');
+    if (isPsy && m === 'khorne') m = 'tzeentch';
+    draftMarks[op.id] = m;
+  });
+  factionLockCtx = {
+    teamKey, fid, onDone, isAdaptive,
+    draftPrimary, draftSecondary,
+    pickingSlot: isAdaptive ? 'secondary' : 'primary',
+    draftMarks
+  };
   document.getElementById('modal-faction-lock').classList.remove('hidden');
   renderFactionLockModal();
 }
-function setFactionLockTactic(tacticId) { if (!factionLockCtx) return; factionLockCtx.draftTactic = tacticId; renderFactionLockModal(); }
-function setFactionLockMark(opId, markId) { if (!factionLockCtx) return; factionLockCtx.draftMarks[opId] = markId; renderFactionLockModal(); }
+function setFactionLockSlot(slot) {
+  if (!factionLockCtx || factionLockCtx.isAdaptive) return;
+  factionLockCtx.pickingSlot = slot === 'secondary' ? 'secondary' : 'primary';
+  renderFactionLockModal();
+}
+function setFactionLockTactic(tacticId) {
+  if (!factionLockCtx) return;
+  if (factionLockCtx.isAdaptive || factionLockCtx.pickingSlot === 'secondary') {
+    if (tacticId === factionLockCtx.draftPrimary) {
+      toastWarn('주 전술과 서로 다른 보조 챕터 전술을 선택하세요.');
+      return;
+    }
+    factionLockCtx.draftSecondary = tacticId;
+  } else {
+    factionLockCtx.draftPrimary = tacticId;
+    if (factionLockCtx.draftSecondary === tacticId) {
+      factionLockCtx.draftSecondary = AOD_CHAPTER_TACTICS.find(t => t.id !== tacticId)?.id || '';
+    }
+    factionLockCtx.pickingSlot = 'secondary';
+  }
+  renderFactionLockModal();
+}
+function setFactionLockMark(opId, markId) {
+  if (!factionLockCtx) return;
+  const team = state.teams[factionLockCtx.teamKey];
+  const op = team && (team.operatives || []).find(o => o.id === opId);
+  if (markId === 'khorne' && op && (isPsykerOp(op) || String(op.name || '').includes('애콜라이트'))) {
+    toastWarn('⛔ 공식 규칙: 베일파이어 애콜라이트(사이커)는 코른(Khorne) 낙인을 선택할 수 없습니다.');
+    return;
+  }
+  factionLockCtx.draftMarks[opId] = markId;
+  renderFactionLockModal();
+}
 function applyBatchChaosMarks(preset) {
   if (!factionLockCtx) return;
   const team = state.teams[factionLockCtx.teamKey]; if (!team) return;
   (team.operatives || []).forEach(op => {
+    const isPsy = isPsykerOp(op) || String(op.name || '').includes('애콜라이트');
     if (preset === 'mix') {
-      if (/초즌|챔피언|어노인티드|부처|슈라이브/.test(op.name)) factionLockCtx.draftMarks[op.id] = 'khorne';
-      else if (/애콜라이트|거너|헤비/.test(op.name)) factionLockCtx.draftMarks[op.id] = 'tzeentch';
+      if (isPsy) factionLockCtx.draftMarks[op.id] = 'tzeentch';
+      else if (/초즌|챔피언|어노인티드|부처|슈라이브/.test(op.name)) factionLockCtx.draftMarks[op.id] = 'khorne';
+      else if (/거너|헤비/.test(op.name)) factionLockCtx.draftMarks[op.id] = 'tzeentch';
       else factionLockCtx.draftMarks[op.id] = 'nurgle';
-    } else factionLockCtx.draftMarks[op.id] = preset;
+    } else if (preset === 'khorne' && isPsy) {
+      factionLockCtx.draftMarks[op.id] = 'tzeentch';
+    } else {
+      factionLockCtx.draftMarks[op.id] = preset;
+    }
   });
+  if (preset === 'khorne') toast('전원 코른 적용 (베일파이어 애콜라이트는 공식 규칙상 젠취 유지)');
   renderFactionLockModal();
 }
 function renderFactionLockModal() {
   if (!factionLockCtx) return;
-  const { teamKey, fid, isAdaptive, draftTactic, draftMarks } = factionLockCtx;
+  const { teamKey, fid, isAdaptive, draftPrimary, draftSecondary, pickingSlot, draftMarks } = factionLockCtx;
   const team = state.teams[teamKey], body = document.getElementById('fl-body'), foot = document.getElementById('fl-foot');
 
   if (fid === 'angels_of_death') {
-    document.getElementById('fl-sub').textContent = isAdaptive ? '적응 전술 // 챕터 전술 교체' : `엔젤스 오브 데스 // ${teamKey === 'my' ? '내 킬팀' : '상대 팀'} 출격 전 고정`;
-    document.getElementById('fl-title').textContent = isAdaptive ? '적응 전술: 챕터 전술 변경' : '챕터 전술 선택 및 잠금';
-    body.innerHTML = `<div class="rule-alert-cyan" style="font-size:11.5px;line-height:1.45;"><b>공식 규칙:</b> 챕터 전술은 전투 시작 전 확정하면 임의 변경 불가합니다. (교체 시 총력전 플로이 <b>[적응 전술 -1 CP]</b> 사용)</div><div class="space-y-2">${AOD_CHAPTER_TACTICS.map(t => { const sel = draftTactic === t.id; return `<button type="button" class="equip-pick-card ${sel ? 'picked' : ''}" onclick="setFactionLockTactic('${jsStr(t.id)}')"><div class="flex items-center justify-between gap-2"><span style="font-weight:900;font-size:13.5px;color:#fff;">${t.icon} ${esc(t.id)}</span><span class="badge ${sel ? 'badge-emerald' : ''}">${sel ? '✓ 선택됨' : '선택'}</span></div><div style="font-size:11.5px;color:#cbd5e1;margin-top:4px;">${esc(t.desc)}</div></button>`; }).join('')}</div>`;
-    foot.innerHTML = `<button class="btn btn-emerald w-full" style="min-height:46px;font-size:14px;" onclick="confirmFactionLockModal()">[${esc(draftTactic.split(' ')[0])}] 챕터 전술 확정 및 잠금 →</button>`;
+    document.getElementById('fl-sub').textContent = isAdaptive ? '적응 전술 // 보조 챕터 전술 교체' : `엔젤스 오브 데스 // ${teamKey === 'my' ? '내 킬팀' : '상대 팀'} 출격 전 2종 고정`;
+    document.getElementById('fl-title').textContent = isAdaptive ? '적응 전술: 보조 챕터 전술 변경' : '챕터 전술 2종 선택 및 잠금 (공식 8종)';
+    const slotPickerHtml = isAdaptive
+      ? `<div class="rule-alert-cyan" style="font-size:11.5px;line-height:1.45;"><b>적응 전술(1 CP):</b> 주 전술 <b>[🔒 ${esc(draftPrimary)}]</b>은 고정되며, 이번 전환점 끝까지 적용할 <b>보조 챕터 전술</b>을 새로 선택합니다.</div>`
+      : `<div class="rule-alert-cyan" style="font-size:11.5px;line-height:1.45;"><b>공식 규칙:</b> 8종 중 서로 다른 <b>주 전술(Primary) 1종 + 보조 전술(Secondary) 1종</b>을 선택해 고정합니다. (전투 중 보조 전술 교체 시 <b>[적응 전술 -1 CP]</b> 사용)</div>
+         <div class="grid-2" style="gap:6px;">
+           <button type="button" class="btn btn-xs ${pickingSlot==='primary'?'btn-orange':''}" style="min-height:36px;" onclick="setFactionLockSlot('primary')">① 주 전술: <b>${esc(draftPrimary)}</b></button>
+           <button type="button" class="btn btn-xs ${pickingSlot==='secondary'?'btn-cyan':''}" style="min-height:36px;" onclick="setFactionLockSlot('secondary')">② 보조 전술: <b>${esc(draftSecondary)}</b></button>
+         </div>`;
+
+    body.innerHTML = `${slotPickerHtml}
+      <div class="guide-detail-grid">${AOD_CHAPTER_TACTICS.map(t => {
+        const isPri = draftPrimary === t.id;
+        const isSec = draftSecondary === t.id;
+        const disabledForAdaptive = isAdaptive && isPri;
+        const badgeHtml = isPri
+          ? '<span class="badge badge-orange">★ 주 전술</span>'
+          : (isSec ? '<span class="badge badge-cyan">✓ 보조 전술</span>' : '<span class="badge">선택</span>');
+        return `<button type="button" class="equip-pick-card ${(isPri || isSec) ? 'picked' : ''} ${disabledForAdaptive ? 'disabled-dim' : ''}" ${disabledForAdaptive ? 'disabled' : ''} onclick="setFactionLockTactic('${jsStr(t.id)}')">
+          <div class="flex items-center justify-between gap-2">
+            <span style="font-weight:900;font-size:13px;color:#fff;">${t.icon} ${esc(t.id)} <span class="mono" style="font-size:9.5px;color:var(--dim);font-weight:700;">${esc(t.eng)}</span></span>
+            ${badgeHtml}
+          </div>
+          <div style="font-size:11px;color:#cbd5e1;margin-top:4px;line-height:1.4;">${esc(t.desc)}</div>
+        </button>`;
+      }).join('')}</div>`;
+    foot.innerHTML = `<button class="btn btn-emerald w-full" style="min-height:46px;font-size:13.5px;" onclick="confirmFactionLockModal()">${isAdaptive ? `[보조: ${esc(draftSecondary)}] 이번 TP 교체 확정 →` : `[주: ${esc(draftPrimary)} · 보조: ${esc(draftSecondary)}] 확정 및 잠금 →`}</button>`;
   } else {
     document.getElementById('fl-sub').textContent = `리저너리 // ${teamKey === 'my' ? '내 킬팀' : '상대 팀'} 모델별 고정`;
     document.getElementById('fl-title').textContent = '카오스의 낙인 지정 및 잠금';
-    body.innerHTML = `<div class="rule-alert" style="font-size:11.5px;line-height:1.45;"><b>공식 규칙:</b> 각 리저너리 요원에게 카오스의 낙인 1종을 고정 부여합니다.</div><div class="grid-3"><button type="button" class="btn btn-xs btn-ghost-emerald" onclick="applyBatchChaosMarks('nurgle')">전원 너글</button><button type="button" class="btn btn-xs btn-ghost-red" onclick="applyBatchChaosMarks('khorne')">전원 코른</button><button type="button" class="btn btn-xs btn-ghost-orange" onclick="applyBatchChaosMarks('mix')">★ 추천 혼합</button></div><div class="space-y-2">${(team.operatives || []).map(op => { const curM = draftMarks[op.id] || 'nurgle', info = getChaosMarkInfo(curM); return `<div class="card space-y-2" style="padding:9px 10px;"><div class="flex items-center justify-between gap-2"><span style="font-weight:900;font-size:12.5px;color:#fff;" class="truncate">${esc(op.name)}</span><span class="badge mono" style="border-color:${info.color}88;color:${info.color};">${info.icon} ${info.name} · ${info.short}</span></div><div class="flex gap-1" style="flex-wrap:wrap;">${CHAOS_MARKS.map(mk => `<button type="button" class="btn btn-xs ${curM===mk.id?'btn-orange':''}" style="min-height:28px;padding:2px 7px;" onclick="setFactionLockMark('${op.id}','${mk.id}')">${mk.icon} ${mk.name}</button>`).join('')}</div></div>`; }).join('')}</div>`;
+    body.innerHTML = `<div class="rule-alert" style="font-size:11.5px;line-height:1.45;"><b>공식 규칙:</b> 각 리저너리 요원에게 카오스의 낙인 1종을 고정 부여합니다. (베일파이어 애콜라이트는 코른 선택 불가)</div><div class="grid-3"><button type="button" class="btn btn-xs btn-ghost-emerald" onclick="applyBatchChaosMarks('nurgle')">전원 너글</button><button type="button" class="btn btn-xs btn-ghost-red" onclick="applyBatchChaosMarks('khorne')">전원 코른</button><button type="button" class="btn btn-xs btn-ghost-orange" onclick="applyBatchChaosMarks('mix')">★ 추천 혼합</button></div><div class="space-y-2">${(team.operatives || []).map(op => { const isPsy = isPsykerOp(op) || String(op.name || '').includes('애콜라이트'); const curM = draftMarks[op.id] || (isPsy ? 'tzeentch' : 'nurgle'), info = getChaosMarkInfo(curM); return `<div class="card space-y-2" style="padding:9px 10px;"><div class="flex items-center justify-between gap-2"><span style="font-weight:900;font-size:12.5px;color:#fff;" class="truncate">${esc(op.name)}</span><span class="badge mono" style="border-color:${info.color}88;color:${info.color};">${info.icon} ${info.name} · ${info.short}</span></div><div class="flex gap-1" style="flex-wrap:wrap;">${CHAOS_MARKS.map(mk => { const dis = isPsy && mk.id === 'khorne'; return `<button type="button" class="btn btn-xs ${curM===mk.id?'btn-orange':''}" ${dis?'disabled title="사이커는 코른 낙인 불가"':''} style="min-height:28px;padding:2px 7px;" onclick="setFactionLockMark('${op.id}','${mk.id}')">${mk.icon} ${mk.name}</button>`; }).join('')}</div></div>`; }).join('')}</div>`;
     foot.innerHTML = `<button class="btn btn-emerald w-full" style="min-height:46px;font-size:14px;" onclick="confirmFactionLockModal()">요원 ${(team.operatives||[]).length}명 카오스 낙인 확정 및 잠금 →</button>`;
   }
 }
 function confirmFactionLockModal() {
   if (!factionLockCtx) return;
-  const { teamKey, fid, onDone, draftTactic, draftMarks } = factionLockCtx;
+  const { teamKey, fid, onDone, isAdaptive, draftPrimary, draftSecondary, draftMarks } = factionLockCtx;
   const team = state.teams[teamKey];
   if (team) {
-    if (fid === 'angels_of_death') { team.ruleOption = draftTactic; team.ruleOptionLocked = true; addBattleLog(`[${teamKey==='my'?'내 팀':'상대'}] 챕터 전술 확정: ${draftTactic}`); }
-    else if (fid === 'legionaries') { (team.operatives || []).forEach(op => { op.chaosMark = draftMarks[op.id] || 'nurgle'; }); team.ruleOptionLocked = true; addBattleLog(`[${teamKey==='my'?'내 팀':'상대'}] 리저너리 카오스 낙인 전원 확정`); }
+    if (fid === 'angels_of_death') {
+      if (isAdaptive) {
+        if (!team.aodAdaptiveOriginalSecondary && team.aodSecondaryTactic) {
+          team.aodAdaptiveOriginalSecondary = team.aodSecondaryTactic;
+        }
+        team.aodSecondaryTactic = draftSecondary;
+        if (!team.aodPrimaryTactic) team.aodPrimaryTactic = draftPrimary;
+      } else {
+        team.aodPrimaryTactic = draftPrimary;
+        team.aodSecondaryTactic = draftSecondary;
+        team.aodAdaptiveOriginalSecondary = '';
+      }
+      team.ruleOption = `${team.aodPrimaryTactic} + ${team.aodSecondaryTactic}`;
+      team.ruleOptionLocked = true;
+      addBattleLog(`[${teamKey==='my'?'내 팀':'상대'}] 챕터 전술 ${isAdaptive ? '보조 교체' : '확정'}: 주[${team.aodPrimaryTactic}] + 보조[${team.aodSecondaryTactic}]`);
+      if (typeof syncPloysToActiveCombat === 'function') syncPloysToActiveCombat();
+    } else if (fid === 'legionaries') {
+      (team.operatives || []).forEach(op => {
+        const isPsy = isPsykerOp(op) || String(op.name || '').includes('애콜라이트');
+        let m = draftMarks[op.id] || (isPsy ? 'tzeentch' : 'nurgle');
+        if (isPsy && m === 'khorne') m = 'tzeentch';
+        op.chaosMark = m;
+      });
+      team.ruleOptionLocked = true;
+      addBattleLog(`[${teamKey==='my'?'내 팀':'상대'}] 리저너리 카오스 낙인 전원 확정`);
+    }
     saveState();
   }
   const cb = onDone; factionLockCtx = null;
   document.getElementById('modal-faction-lock').classList.add('hidden');
   renderTracker();
-  if (cb) cb(); else toast('팩션 규칙이 확정·잠금되었습니다.');
+  if (cb) cb(); else toast(isAdaptive ? '보조 챕터 전술이 이번 TP 교체되었습니다.' : '팩션 규칙이 확정·잠금되었습니다.');
 }
 function useAdaptiveTacticsShortcut(teamKey) {
   const team = state.teams[teamKey]; if (!team) return;
@@ -2710,7 +2939,7 @@ function openNcVoxScreamModal(teamKey, paidCost, onCommit = null) {
   const oppKey = teamKey === 'my' ? 'enemy' : 'my';
   const enemies = (state.teams[oppKey] && state.teams[oppKey].operatives || []).filter(o => o.currentWounds > 0 && o.ready);
   if (!enemies.length) { toastWarn('준비 상태인 적 모델이 없습니다.'); return; }
-  openChoiceModal(`📢 복스 비명 (Vox Scream · -${paidCost} CP)`, '시야 내 활성화 대상 적을 선택해 1D6 > 적 APL 판정을 굴립니다. (≤ APL 시 CP 환급)', [
+  openChoiceModal(`📢 복스 비명 (Vox Scream · -${paidCost} CP)`, '시야 내 활성화 대상 적을 선택해 1D6 > 적 APL 판정을 굴립니다. (≤ APL 시 CP 환급 · 26.10 패치: 활성화 방해 인터럽트가 모두 해결된 뒤 적 오더 결정)', [
     ...enemies.map(o => ({
       label: `${o.name} (APL ${getMaxAp(o)})`, cls: 'btn-red',
       onClick: () => {
@@ -2875,5 +3104,5 @@ function openPmVirulentPoisonModal(teamKey, onCommit = null) {
 }
 
 function getPloyAuditLabel(fid, pid) {
-  return '검수: 워해머 공식 팀 룰 PDF · 2026 패치 전수 대조 완료 (2026-12-15)';
+  return '기준: 2026 킬팀 규칙 요약 · 세부 문구·거리는 실물 카드/공식 앱 병행 확인 권장';
 }

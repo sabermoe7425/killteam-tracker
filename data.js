@@ -1,5 +1,5 @@
 /* ============================================================================
-   KILL TEAM 3RD (KT24) v6.33 - 데이터 모듈 (data.js)
+   KILL TEAM 3RD (KT24) v6.35 - 데이터 모듈 (data.js)
    무기 / 팩션 / SVG 엠블럼 / 데블란 미션 01~09 / 특성·무기 사전 / 9개 킬팀 전투 특성
    ============================================================================ */
 
@@ -670,9 +670,9 @@ const FACTIONS = {
     }],
     pool:[
       { key:'nc_fearmonger', name:'피어몽거', role:'지원', w:14, apl:3, sv:'3+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['어둠의 장막','공포'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.ncScopedBoltPistol, W.ncTaintedBlade, W.ncTerrorchem] },
-      { key:'nc_screecher', name:'스크리처', role:'근접', w:14, apl:3, sv:'3+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['어둠의 장막','근접 반격'], customAlert:'부상 적 상대 근접 시 재굴림/추가 피해 체크', customCond:'상대 모델이 부상 상태이고 근접 장악 범위(1인치) 내인가요?' }, slots:[], fixedWeapons:[W.ncLightningClaws] },
-      { key:'nc_skinthief', name:'스킨시프', role:'암살', w:14, apl:3, sv:'3+', m:'6"', triggers:{ fnp:0, dr:1, deathCheck:false, ignoreInj:false, tags:['어둠의 장막','공포','근접 피해-1'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.ncBoltPistol, W.ncSkinthiefGlaive] },
-      { key:'nc_ventrilokar', name:'벤트릴로카', role:'교란', w:14, apl:3, sv:'3+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['어둠의 장막','교란'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.ncBoltPistol, W.ncChainsword] },
+      { key:'nc_screecher', name:'스크리처', role:'근접', w:14, apl:3, sv:'3+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['어둠의 장막','공포','근접 반격'], customAlert:'부상 적 상대 근접 시 재굴림/추가 피해 체크', customCond:'상대 모델이 부상 상태이고 근접 장악 범위(1인치) 내인가요?' }, slots:[], fixedWeapons:[W.ncLightningClaws] },
+      { key:'nc_skinthief', name:'스킨시프', role:'암살', w:14, apl:3, sv:'3+', m:'6"', triggers:{ fnp:0, dr:1, drMeleeOnly:true, deathCheck:false, ignoreInj:false, tags:['어둠의 장막','공포','근접 피해-1'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.ncBoltPistol, W.ncSkinthiefGlaive] },
+      { key:'nc_ventrilokar', name:'벤트릴로카', role:'교란', w:14, apl:3, sv:'3+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['어둠의 장막','교란','아이콘 베어러(점령 APL+1)'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.ncBoltPistol, W.ncChainsword] },
       { key:'nc_gunner', name:'거너', role:'특수화기', w:14, apl:3, sv:'3+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['어둠의 장막'], customAlert:'', customCond:'' },
         slots:[{ id:'main', label:'특수화기 선택', selected:'plasma', options:[
           { id:'plasma', label:'플라즈마 건', weapons:[W.ncPlasmaGun] },
@@ -696,7 +696,7 @@ const FACTIONS = {
     id:'death_korps', army:'imperium', name:'데스 코어 오브 크리그', eng:'Death Korps', tag:'크리그', color:'#10b981',
     minSize:10, maxSize:14, leaderMode:'fixed',
     ruleSummary:'근위병 명령(조준/돌격/엄폐/고정) · 메딕!(1회 구출) · 죽음으로 속죄',
-    ruleText:'워치마스터(필수) + 9~13명 선택 (기본 10명)',
+    ruleText:'워치마스터(필수) + 기본 9명 + 추가 트루퍼 최대 4명 (총 10~14명 · 미선택 인원당 무료 전략 플로이)',
     recommended:['dk_watchmaster','dk_confidant','dk_medic','dk_vox','dk_sniper','dk_spotter','dk_bruiser','dk_gunner_plasma','dk_gunner_melta','dk_gunner_grenade'],
     leaders:[{
       key:'dk_watchmaster', name:'워치마스터', role:'리더', w:8, apl:2, sv:'5+', m:'6"',
@@ -767,7 +767,7 @@ const FACTIONS = {
   angels_of_death: {
     id:'angels_of_death', army:'imperium', name:'엔젤스 오브 데스', eng:'Angels of Death', tag:'스페이스 마린', color:'#f59e0b',
     minSize:6, maxSize:6, leaderMode:'choice',
-    ruleSummary:'아스타르테스(2회 사격/근접 가능) · 챕터 전술(명사수/강인함/결투가)',
+    ruleSummary:'아스타르테스(2회 사격/근접 가능) · 챕터 전술 8종(주 전술 + 보조 전술 2종 선택)',
     ruleText:'리더 3종 중 택1 + 5명 선택 (총 6명)',
     recommended:['aod_captain','aod_eliminator','aod_heavy_gunner','aod_intercessor_gunner','aod_grenadier','aod_intercessor_warrior'],
     leaders:[
@@ -825,7 +825,7 @@ const FACTIONS = {
   deathwatch: {
     id:'deathwatch', army:'imperium', name:'데스워치', eng:'Deathwatch', tag:'외계인 사냥꾼', color:'#64748b',
     minSize:5, maxSize:5, leaderMode:'none',
-    ruleSummary:'베테랑 아스타르테스(2회 사격/근접) · 특수 탄약(SIA) · Suffer Not the Alien(비제국 집요 / 제노스 혹독 · 26.12.02)',
+    ruleSummary:'베테랑 아스타르테스(2회 사격/근접) · 특수 탄약(SIA) · Suffer Not the Alien(IMPERIUM·CHAOS 모두 없는 적 대상 집요/혹독 · 26.12.02)',
     ruleText:'11종 중 중복 없이 5명 선택 (그라비스 최대 1명)',
     recommended:['dw_sergeant','dw_aegis','dw_blademaster','dw_bombard','dw_gunner'],
     leaders:[],
@@ -835,7 +835,7 @@ const FACTIONS = {
       { key:'dw_blademaster', name:'블레이드마스터', role:'결투가', w:15, apl:3, sv:'3+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:true, tags:['선제 막기','페이즈 스윕','명중 저하 무시'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.dwSpecialBoltPistol, W.dwXenophaseBlade] },
       { key:'dw_bombard', name:'봄바드 베테랑', role:'GRAVIS', w:18, apl:3, sv:'3+', m:'5"', gravis:true, triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['GRAVIS','프래그 캐논'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.ncBoltPistol, W.dwFragCannon, W.dwFists] },
       { key:'dw_breacher', name:'브리처 베테랑', role:'GRAVIS', w:18, apl:3, sv:'3+', m:'5"', gravis:true, triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['GRAVIS','멜타 밤'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.dwHellstormBoltRifle, W.aodAuxGrenade, W.dwMeltaBomb, W.dwFists] },
-      { key:'dw_demolisher', name:'데몰리셔 베테랑', role:'해머', w:15, apl:3, sv:'3+', m:'6"', triggers:{ fnp:0, dr:1, deathCheck:false, ignoreInj:false, tags:['근접 피해-1','돌격 무자비/집요'], customAlert:'공격적 힘: 근접전 시 3 이상 피해 -1 (돌격 시 해머 무자비 & 집요)', customCond:'근접 전투(근접전/반격) 중 3 이상의 피해를 입었나요?' }, slots:[], fixedWeapons:[W.ncBoltPistol, W.dwHeavyThunderHammer] },
+      { key:'dw_demolisher', name:'데몰리셔 베테랑', role:'해머', w:15, apl:3, sv:'3+', m:'6"', triggers:{ fnp:0, dr:1, drMeleeOnly:true, drMinDmg:3, deathCheck:false, ignoreInj:false, tags:['근접 피해-1','돌격 무자비/집요'], customAlert:'공격적 힘: 근접전 시 3 이상 피해 -1 (돌격 시 해머 무자비 & 집요)', customCond:'근접 전투(근접전/반격) 중 3 이상의 피해를 입었나요?' }, slots:[], fixedWeapons:[W.ncBoltPistol, W.dwHeavyThunderHammer] },
       { key:'dw_disruptor', name:'디스럽터 베테랑', role:'전자전', w:13, apl:3, sv:'3+', m:'7"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['옴니-스크램블러','오스펙스 0CP'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.dwMarksmanCarbine, W.dwFists] },
       { key:'dw_gunner', name:'거너 베테랑', role:'플라즈마', w:15, apl:3, sv:'3+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['헤비 플라즈마'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.ncBoltPistol, W.dwHeavyPlasma, W.dwFists] },
       { key:'dw_headtaker', name:'헤드테이커', role:'암살', w:13, apl:3, sv:'3+', m:'7"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['은폐 돌격','암습 연속 타격'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.dwSpecialBoltPistol, W.dwCombatKnives] },
@@ -897,7 +897,7 @@ const FACTIONS = {
   celestian_insidiants: {
     id:'celestian_insidiants', army:'imperium', name:'셀레스티안 인시디언트', eng:'Celestian Insidiants', tag:'마녀 사냥꾼', color:'#e11d48',
     minSize:9, maxSize:9, leaderMode:'fixed',
-    ruleSummary:'고무(중상) · 순교(6" 축복) · 성유물(행동당 1회·전투당 2회 6+ 무시)',
+    ruleSummary:'고무(중상) · 순교(6" 축복) · 마녀 사냥꾼(사이킥 사격 면역) · 성유물(TP당 1회·전투당 2회)',
     ruleText:'슈페리어(필수) + 8명 선택 (총 9명 · 크리메이터 최대 2명)',
     recommended:['ci_superior','ci_abjuror','ci_censor','ci_cremator','ci_denuncia','ci_mortisanctus','ci_reliquarius','ci_warrior','ci_warrior'],
     leaders:[{
@@ -1149,11 +1149,11 @@ const FACTIONS = {
 // ============================================================================
 const TRAIT_GLOSSARY = {
   // 상태 & 공통 키워드
-  '부상': '현재 체력(W)이 최대 체력의 절반 미만일 때 부상 상태가 됩니다. 이동력(M) -2"(최솟값 4" 미만으로 감소 불가), 공격 명중 수치 +1 악화 페널티를 받습니다. (부상 무시 특성 보유 시 예외)',
-  '엄폐': '지형 1" 이내에 있고 사격선이 해당 지형을 통과하면 엄폐 상태가 되어 방어 주사위 1개를 일반 성공으로 자동 보전합니다. (26.12 패치: 휴대용 바리케이드는 내부에 위치해야 엄폐 인정)',
-  '고지': '대상보다 2" 이상 높은 지형(고지)에서 교전 대상을 사격할 때 정확 1(4" 이상은 정확 2)을 얻습니다. 은폐 대상에는 Accurate가 적용되지 않으며, 저밀도 엄폐 뒤 은폐 적은 조준 가능하나 방어자가 강화 엄폐(일반 2개 또는 치명 1개)를 얻습니다.',
+  '부상': '현재 체력(W)이 최대 체력의 절반 미만일 때 부상 상태가 됩니다. 이동력(M) -2"(최솟값 4" 미만 불가), 공격 명중 +1 악화 페널티. [2025~2026 에라타] 액션 진행 중 스탯 변화·인터럽트(경계 사격 등)로 입은 부상은 해당 액션이 끝난 뒤 적용됩니다.',
+  '엄폐': '지형 1" 이내에 있고 사격선이 해당 지형을 통과하면 방어 주사위 1개를 일반 성공으로 자동 보전합니다. [2025] 동일 지형에서 엄폐+차폐 중복 불가(벽+연막 등 별도 효과는 가능). [26.12] 이동식 바리케이드는 안쪽(inside)에 붙어야 엄폐 인정.',
+  '고지': '위→아래(2"↑/4"↑) 교전 대상 사격 시 정확 1/2. 은폐 저밀도 엄폐 적은 조준 가능하나 상대 강화 엄폐(일반 2 또는 치명 1) 부여(Seek Light 무기는 고지 규칙 미사용 선택 가능). [26.10] 아래→위 사격 시 표적 1" 내 Heavy 난간은 Heavy 엄폐로 인정(차폐 미적용).',
   '오라 활성': '주변 아군/적군에게 영향을 주는 오라(공포·널 필드·제압·고무 등)가 발동 중인 상태입니다. 근접전 시 공포 오라 스위치가 자동 연동됩니다.',
-  '엄호 중': '엄호 토큰 유지 상태: 적 행동 종료 시 무료 사격/근접 인터럽트를 수행할 수 있습니다. [공식 업데이트] 대응(Counteract) 중에는 엄호 불가, 엄호 인터럽트 수행 요원은 같은 TP 대응 불가.',
+  '엄호 중': '엄호 토큰 유지 상태: 적 행동·이동 종료 또는 배치(Set up) 직후 무료 사격/근접 인터럽트 가능. [2025 에라타] 대응(Counteract) 중 엄호 불가, 엄호 인터럽트 수행 요원은 같은 TP 대응 불가.',
   '혼미': '혼미 상태 이상: 대상의 다음 운용이 끝날 때까지 APL이 1 감소합니다. (공식 패치: 섬광탄 6" 대상 및 1" 스플래시 — 투척자의 유효 대상 2+, 비유효 3+)',
   '독성': '독성 상태 이상: 운용 종료 시 또는 팩션 규칙에 따라 추가 피해를 받거나 디버프를 체크합니다.',
   '마커 운반': '미션 목표물(전리품·스캔 데이터 등)을 운반(획득 / 운반) 중인 상태입니다. 무력화 시 그 위치에 마커를 떨어뜨립니다.',
@@ -1162,7 +1162,7 @@ const TRAIT_GLOSSARY = {
   'FNP 6+': '고통 무시(6+): 피해를 받을 때마다 피해 1당 1D6을 굴려 6이 나오면 그 피해 1을 무시합니다.',
   '피해 경감 -1': '공격으로 받는 피해(또는 근접 피해)를 1 경감합니다. (최소 피해 1 유지)',
   '메딕!': '턴당 1회, 3" 이내 및 시야 확보 상태의 아군이 무력화(0W)이 될 때 1W로 구출합니다. 구출된 아군은 무료 질주로 메딕 1" 내 이동, 양쪽 모두 APL -1.',
-  '사망 체크': '이 모델이 무력화(0W)이 될 때 사망 시 발동 규칙(폭발, 죽음으로 속죄, 최후의 타격 등)을 1D6 또는 조건 확인으로 체크합니다.',
+  '사망 체크': '이 모델이 무력화(0W)될 때 진행 중 액션은 즉시 종료 후 제거됩니다. [2025~2026] 죽기 직전 무료 행동 규칙이 겹쳐도(마커 배치 제외) 최대 1회만 수행 가능하며, 제거 전 처리 순서는 해당 대원 플레이어가 결정합니다.',
   '강하 투입': '템푸스테스 아퀼론 전용: 게임 시작 시 공중 대기 후 강하 마커 주변에 배치됩니다. 강하 직후 6" 이내 사격 시 화력 보너스를 노릴 수 있습니다.',
   '강하 완료': '공중 강하가 완료되어 전장에 투입된 상태입니다.',
   '공중 대기': '아직 전장에 강하하지 않고 상공 준비 상태인 상태입니다. 강하 마커를 통해 투입할 수 있습니다.',
@@ -1287,9 +1287,15 @@ const TRAIT_GLOSSARY = {
   'Hidden Horrors': '리퍼 스웜 고유 능력: 은폐 + 엄폐 상태일 때 2" 밖의 적에게 사격 대상으로 지정되지 않습니다.',
 
   // v6.5 초보자용 팩션 전술·명령·장비·지형 1줄/상세 사전
-  '명사수': '엔젤스 오브 데스 챕터 전술: 사격 공격 굴림에서 실패한 주사위 1개를 무료로 재굴림할 수 있습니다.',
-  '강인함': '엔젤스 오브 데스 챕터 전술: 사격 방어 굴림에서 주사위 눈 5 이상도 결정적 방호로 판정됩니다.',
-  '결투가': '엔젤스 오브 데스 챕터 전술: 근접전 공격에서 실패 주사위 1개를 무료 재굴림하며, 방어 시 막기 1회로 일반 공격 2개를 상쇄할 수 있습니다.',
+  '공격적': '엔젤스 오브 데스 챕터 전술(Aggressive): 아군 근접 무기에 파쇄(Rending)를 부여합니다(근접 결정적 성공 1+ 시 일반 성공 1개→결정적 성공 승격).',
+  '결투가': '엔젤스 오브 데스 챕터 전술(Dueller): 근접전·반격 시 내 결정적 성공 1개로 막기할 때 상대의 일반 성공 2개를 동시에 상쇄할 수 있습니다.',
+  '강인함': '엔젤스 오브 데스 챕터 전술(Hardy): 사격 방어 굴림에서 주사위 눈 5 이상도 결정적 방호로 판정됩니다.',
+  '기동성': '엔젤스 오브 데스 챕터 전술(Mobile): 후퇴(Fall Back) 행동을 수행한 운용에서도 사격(Shoot) 또는 근접전(Fight)을 수행할 수 있습니다.',
+  '불굴': '엔젤스 오브 데스 챕터 전술(Resolute): 부상(Injured)으로 인한 이동력 감소·명중 악화 등 능력치 페널티를 무시합니다.',
+  '명사수': '엔젤스 오브 데스 챕터 전술(Sharpshooter): 이번 운용에 이동(재배치·돌격·후퇴)을 하지 않았고 중화기(Heavy)가 아닌 원거리 무기로 사격 시 중상(Severe)을 부여합니다.',
+  '공성 전문가': '엔젤스 오브 데스 챕터 전술(Siege Specialist): 아군 원거리 무기에 포화(Saturate · 엄폐 자동 방호 무시)를 부여합니다.',
+  '은밀함': '엔젤스 오브 데스 챕터 전술(Stealthy): 6" 초과 거리의 적에게 엄폐 상태에서 사격 피격 시 자동 엄폐 방호 1개를 추가로 확보합니다.',
+  '마녀 사냥꾼의 무기': '셀레스티안 인시디언트 핵심 팩션 규칙: 아군 요원은 사이킥(PSYCHIC) 원거리 무기 공격으로 입는 피해를 완전히 무시(면역)합니다.',
   '조준': '데스 코어 근위병 명령: 사격 공격 굴림에서 눈 1이 나온 주사위를 모두 무료 재굴림(집요)합니다.',
   '돌격': '데스 코어 근위병 명령: 근접전 공격의 명중 수치를 1 향상(최소 2+)시켜 근접 화력을 끌어올립니다.',
   '고정': '데스 코어 근위병 명령: 이번 턴 재배치 이동 거리가 +1" 증가하여 목표물 선점과 우회에 유리합니다.',
@@ -1302,9 +1308,9 @@ const TRAIT_GLOSSARY = {
   '무자비한 효율': '이그잭션 스쿼드 팩션 규칙: 아군과 근접 교전 중인 적에게도 사격 가능하며, 방패 진압(진압*)과 정의의 표식(맹공)으로 제압합니다.',
   '정예 야전술': '스펙터 스쿼드 팩션 규칙: 야전술 포인트로 적 운용에 인터럽트하며, 위장 망토로 엄폐 방어 성공을 추가 확보합니다.',
   '바리케이드': '엄폐 구조물: 저밀도(×2)·고밀도(드롭존 4" 내 ×1)·휴대용(밀착 엄폐 시 보호 SV +1 최대 2+, 안쪽 밀착 시 1 AP 이동력 -2" 동반 이동)으로 구분됩니다.',
-  '사다리': '고지 상층 이동 보조 장비: 사다리를 타고 올라가 아래를 쏠 때는 공격자 기준으로 2"↑ 또는 4"↑ 옵션을 켜고, 아래에서 위를 쏠 때는 동일 높이로 둡니다.',
+  '사다리': '고지 상층 이동 보조 장비: 등반 시 수직 1" 취급(액션당 1회 · 장악 범위 1" 이탈 시 남은 구간 할인 해제 [26.10]). 위→아래는 2"↑/4"↑, 아래→위는 동일 높이(표적 1" 내 Heavy 난간은 Heavy 엄폐 인정).',
 
-  // v6.33 전체 요원 고유 특성·기능 100% 보완 (미등록 및 오매칭 전수 해결)
+  // v6.35 전체 요원 고유 특성·기능 100% 보완 (미등록 및 오매칭 전수 해결)
   '경계 중': '엄호/경계 대기 상태: 적 행동 종료 시 무료 사격 또는 근접 인터럽트를 수행할 수 있습니다. (대응 중에는 엄호 불가, 엄호 인터럽트 수행 요원은 같은 전환점 대응 불가)',
   '화력 집중 (중상)': '카스킨 무술 숙련: 사격 공격에서 결정적 성공이 없을 때 일반 성공 1개를 결정적 성공(중상)으로 자동 보전합니다.',
   'Bring it Down!(Punishing)': '워치마스터 고유 지휘: 이번 전환점에 사격으로 적에게 피해를 준 표적을 다른 아군이 다시 사격할 때 응징(Punishing: 결정적 성공 보전 시 실패 1개→일반 성공) 효과를 부여합니다.',
@@ -1356,12 +1362,17 @@ const TRAIT_GLOSSARY = {
 
 // v6.5 팩션 옵션·배너 1줄 요약 매핑
 const FACTION_OPTION_SUMMARIES = {
-  '명사수': '사격 시 실패 주사위 1개 무료 재굴림',
-  '강인함': '사격 방어 시 5+ 눈도 결정적 방호 판정',
-  '결투가': '근접 실패 1개 무료 재굴림 · 막기 1회로 일반 성공 2개 상쇄',
+  '공격적': '근접 무기 파쇄(Rending) 부여',
+  '결투가': '근접 치명 막기 1회로 상대 일반 성공 2개 상쇄',
+  '강인함': '사격 방어 5+ 눈도 결정적 방호 판정',
+  '기동성': '후퇴한 운용에도 사격·근접 행동 가능',
+  '불굴': '부상(Injured) 이동·명중 페널티 무시',
+  '명사수': '미이동 + 비-중화기 사격 시 중상(Severe) 부여',
+  '공성 전문가': '원거리 무기 포화(Saturate · 엄폐 무시) 부여',
+  '은밀함': '6" 초과 엄폐 피격 시 자동 엄폐 방호 +1',
   '조준': '사격 시 눈 1 주사위 전부 무료 재굴림 (집요)',
   '돌격': '근접전 명중 수치 +1 향상 (최소 2+)',
-  '엄폐': '엄폐 상태에서 사격 방어 시 방호 수치 +1 향상 (5+→4+)',
+  '엄폐': '엄폐 상태에서 사격 피격 시 방어 주사위 1개 무료 재굴림 (엄폐하라 SV+1과 비중복)',
   '고정': '재배치 이동 거리 +1" 증가',
   '폭발 1"': '전환점당 1회 볼트 무기: 주요 대상 1" 내 주변 모델 추가 광역 사격',
   '궤멸 1': '전환점당 1회 볼트 무기: 결정적 성공마다 즉시 피해 +1',
@@ -1523,34 +1534,18 @@ const FACTION_COMBAT_ABILITIES = [
   },
   {
     id: 'dk_take_cover', factionId: 'death_korps', phase: 'defense', mode: 'ranged',
-    name: '근위병 명령: 엄폐!',
-    effect: '엄폐 상태일 때 이번 사격 방어의 방호 수치를 1 향상(5+ → 4+)합니다.',
+    name: '근위병 명령: 엄폐 (방어 재굴림)',
+    effect: '엄폐 상태일 때 사격 방어 주사위 1개를 무료로 재굴림합니다. (전략 플로이 [엄폐하라 SV+1]과 별도 적용)',
     restriction: '대상 모델이 엄폐 상태 & 엄폐 명령 활성 시 조건부 상시',
     maxPerTp: null,
-    match: (ctx) => combat && combat.cover && (!ctx.team.ruleOption || ctx.team.ruleOption.includes('엄폐')),
+    match: (ctx) => combat && combat.cover && ctx.team.ruleOption && ctx.team.ruleOption.includes('엄폐'),
     apply: (ctx) => {
-      ctx.team.ruleOption = '엄폐';
-      if (combat) { combat.defSvBonus = (combat.defSvBonus || 0) + 1; }
-      toast('엄폐! 명령 발동 — 이번 방어 SV +1 향상');
+      if (combat) { combat.defFreeReroll = (combat.defFreeReroll || 0) + 1; }
+      toast('엄폐 명령 발동 — 이번 사격 방어 무료 재굴림 +1');
     }
   },
 
-  // 3) 템푸스테스 아퀼론
-  {
-    id: 'aq_drop_insert', factionId: 'tempestus_aquilons', phase: 'attack', mode: 'ranged',
-    name: '강하 기습',
-    effect: '공중 강하 직후 근거리 사격 보너스로 실패 공격 주사위 1개를 무료 재굴림(균형)합니다.',
-    restriction: '강하 투입된 운용 중 6" 이내 대상 사격 시 · 모델당 1회 (이번 TP 1회 체크)',
-    maxPerTp: 1,
-    match: (ctx) => ctx.op && combat && combat.atkDice.some(d => !d.auto && d.res === 'miss'),
-    apply: (ctx) => {
-      markTpUsed(ctx.team, 'aq_drop_insert_' + ctx.op.id);
-      const idx = combat.atkDice.findIndex(d => !d.auto && d.res === 'miss');
-      if (idx >= 0) rerollAttackDie(idx);
-      toast('강하 기습 발동! 실패 주사위 1개 재굴림');
-    },
-    perOp: true
-  },
+  // 3) 템푸스테스 아퀼론 (균형/혹독은 기습 공세·긴급 강하 플로이에서 자동 연동)
   {
     id: 'aq_precursor_counter', factionId: 'tempestus_aquilons', phase: 'defense', mode: 'melee',
     name: '프리커서: 근접 반격',
@@ -1565,48 +1560,7 @@ const FACTION_COMBAT_ABILITIES = [
     }
   },
 
-  // 4) 엔젤스 오브 데스
-  {
-    id: 'aod_sharpshooter', factionId: 'angels_of_death', phase: 'attack', mode: 'ranged',
-    name: '챕터 전술: 명사수',
-    effect: '사격 공격에서 실패한 주사위 1개를 무료 재굴림합니다.',
-    restriction: '챕터 전술 [명사수] 활성 시 조건부 상시',
-    maxPerTp: null,
-    match: (ctx) => (!ctx.team.ruleOption || ctx.team.ruleOption.includes('명사수')) && combat && combat.atkDice.some(d => !d.auto && d.res === 'miss'),
-    apply: (ctx) => {
-      ctx.team.ruleOption = '명사수';
-      const idx = combat.atkDice.findIndex(d => !d.auto && d.res === 'miss');
-      if (idx >= 0) rerollAttackDie(idx);
-      toast('명사수 전술 발동! 사격 주사위 1개 재굴림');
-    }
-  },
-  {
-    id: 'aod_hardy', factionId: 'angels_of_death', phase: 'defense', mode: 'ranged',
-    name: '챕터 전술: 강인함',
-    effect: '방어 굴림에서 주사위 눈 5 이상도 결정적 방호로 판정합니다.',
-    restriction: '챕터 전술 [강인함] 활성 시 조건부 상시',
-    maxPerTp: null,
-    match: (ctx) => !ctx.team.ruleOption || ctx.team.ruleOption.includes('강인함'),
-    apply: (ctx) => {
-      ctx.team.ruleOption = '강인함';
-      if (combat) combat.defCritNeed = 5;
-      toast('강인함 전술 발동! 이번 방어 5+ 결정적 방호');
-    }
-  },
-  {
-    id: 'aod_dueller', factionId: 'angels_of_death', phase: 'attack', mode: 'melee',
-    name: '챕터 전술: 결투가',
-    effect: '근접 공격에서 실패한 주사위 1개를 무료 재굴림합니다. (방어 시 막기 1개로 일반 2개 상쇄 가능)',
-    restriction: '챕터 전술 [결투가] 활성 시 조건부 상시',
-    maxPerTp: null,
-    match: (ctx) => (!ctx.team.ruleOption || ctx.team.ruleOption.includes('결투가')) && combat && combat.atkDice.some(d => !d.auto && d.res === 'miss'),
-    apply: (ctx) => {
-      ctx.team.ruleOption = '결투가';
-      const idx = combat.atkDice.findIndex(d => !d.auto && d.res === 'miss');
-      if (idx >= 0) rerollAttackDie(idx);
-      toast('결투가 전술 발동! 근접 주사위 1개 재굴림');
-    }
-  },
+  // 4) 엔젤스 오브 데스 (공식 8종 챕터 전술은 combat.js에서 자동 반영됨)
   {
     id: 'aod_iron_halo', factionId: 'angels_of_death', phase: 'damage', mode: 'any',
     name: '캡틴: 아이언 헤일로',
@@ -1690,21 +1644,7 @@ const FACTION_COMBAT_ABILITIES = [
     }
   },
 
-  // 6) 머더윙
-  {
-    id: 'mw_jump_boost', factionId: 'murderwing', phase: 'attack', mode: 'any',
-    name: '점프 팩: 도약 강습 보너스',
-    effect: '이번 운용에 도약 이동을 했다면 공격 실패 주사위 1개를 무료 재굴림(균형)합니다.',
-    restriction: '이번 운용 중 점프 팩 도약 이동 수행 모델 한정 · 모델당 1회',
-    maxPerTp: 1, perOp: true,
-    match: (ctx) => ctx.op && combat && combat.atkDice.some(d => !d.auto && d.res === 'miss'),
-    apply: (ctx) => {
-      markTpUsed(ctx.team, 'mw_jump_boost_' + ctx.op.id);
-      const idx = combat.atkDice.findIndex(d => !d.auto && d.res === 'miss');
-      if (idx >= 0) rerollAttackDie(idx);
-      toast('점프 팩 도약 강습 보너스 발동! 주사위 1개 재굴림');
-    }
-  },
+  // 6) 머더윙 (BOOST 도약 균형은 전략 플로이 [상공의 포식자(mw_s4)]에서 자동 반영)
   {
     id: 'mw_path_damnation', factionId: 'murderwing', phase: 'damage', mode: 'any',
     name: '카오스 로드: 저주의 길',
@@ -1796,10 +1736,15 @@ const FACTION_COMBAT_ABILITIES = [
   {
     id: 'sp_camo_cloak', factionId: 'spectre_squad', phase: 'defense', mode: 'ranged',
     name: '스펙터: 위장 망토',
-    effect: '엄폐 상태일 때 추가 일반 방어 성공 1개를 자동 보전합니다 (총 2개 자동 방어).',
-    restriction: '비콘 제외 스펙터 모델 · 엄폐 상태일 때 조건부 상시',
+    effect: '엄폐 상태일 때 추가 일반 방어 성공 1개를 자동 보전합니다 (고지 강화 엄폐와 중첩 불가).',
+    restriction: '비콘 제외 스펙터 모델 · 엄폐 상태 & 고지 강화 엄폐 미적용 시',
     maxPerTp: null,
-    match: (ctx) => ctx.op && !ctx.op.name.includes('비콘') && combat && combat.cover,
+    match: (ctx) => {
+      if (!ctx.op || ctx.op.name.includes('비콘') || !combat || !combat.cover) return false;
+      const prof = combat.profiles && combat.profiles[combat.selProfIdx];
+      const vFx = (typeof getVantageEffects === 'function' && prof) ? getVantageEffects(ctx.op, parseWeaponRules(prof.wr)) : null;
+      return !(vFx && vFx.enhancedCover);
+    },
     apply: () => {
       if (combat) combat.extraCoverSaves = (combat.extraCoverSaves || 0) + 1;
       toast('스펙터 위장 망토 발동! 자동 방어 +1 추가');
@@ -1833,44 +1778,15 @@ const FACTION_COMBAT_ABILITIES = [
     }
   },
 
-  // 9) 카스킨
-  {
-    id: 'ks_light_em_up', factionId: 'kasrkin', phase: 'attack', mode: 'ranged',
-    name: "무술 숙련: 화력 집중 (중상)",
-    effect: '사격 굴림에서 결정적 성공이 없을 때 일반 성공 1개를 결정적 성공(결정적 성공)로 승격합니다.',
-    restriction: "무술 숙련 [화력 집중] 선택(또는 서전트 추가 숙련) 시 조건부 상시",
-    maxPerTp: null,
-    match: (ctx) => (!ctx.team.ruleOption || ctx.team.ruleOption.includes('Light') || ctx.team.ruleOption.includes('화력')) && combat && !combat.atkDice.some(d => !d.discarded && d.res === 'crit') && combat.atkDice.some(d => !d.discarded && d.res === 'hit'),
-    apply: (ctx) => {
-      ctx.team.ruleOption = '화력 집중 (중상)';
-      const hit = combat.atkDice.find(d => !d.discarded && d.res === 'hit');
-      if (hit) { hit.res = 'crit'; hit.promotedRes = 'crit'; hit.rerolled = true; }
-      if (combat.defRolled) calcShootingDamage();
-      toast("화력 집중 발동! 일반 성공 1개 → 결정적 성공 승격");
-    }
-  },
-  {
-    id: 'ks_for_cadia', factionId: 'kasrkin', phase: 'attack', mode: 'melee',
-    name: '무술 숙련: 카디아를 위하여 (근접 피해 +1)',
-    effect: '이번 근접전에서 타격당 피해량을 +1 증가시킵니다.',
-    restriction: '무술 숙련 [카디아를 위하여] 활성 시 조건부 상시',
-    maxPerTp: null,
-    match: (ctx) => !ctx.team.ruleOption || ctx.team.ruleOption.includes('Cadia') || ctx.team.ruleOption.includes('카디아'),
-    apply: (ctx) => {
-      ctx.team.ruleOption = '카디아를 위하여 (근접+1)';
-      if (combat) combat.meleeDmgBonus = (combat.meleeDmgBonus || 0) + 1;
-      toast('카디아를 위하여 발동 — 근접 피해 +1');
-    }
-  },
+  // 9) 카스킨 (화력 집중·카디아를 위하여는 combat.js에서 자동 반영, 냉철한 의지는 피격 시 발동)
   {
     id: 'ks_ice_veins', factionId: 'kasrkin', phase: 'damage', mode: 'any',
     name: '무술 숙련: 냉철한 의지 (피해 -1)',
     effect: '공격으로 받는 피해량을 1 경감합니다. (최소 피해 1 유지)',
-    restriction: '무술 숙련 [냉철한 의지] 활성 시 · 턴당 1회',
+    restriction: '무술 숙련 [냉철한 의지] 활성 시(기본 또는 서전트 추가 숙련) · 전환점당 1회',
     maxPerTp: 1,
-    match: (ctx) => ctx.dmg > 1 && (!ctx.team.ruleOption || ctx.team.ruleOption.includes('Ice') || ctx.team.ruleOption.includes('냉철')),
+    match: (ctx) => ctx.dmg > 1 && (typeof hasKasrkinSkill === 'function' ? hasKasrkinSkill(ctx.team, '냉철') : (!ctx.team.ruleOption || ctx.team.ruleOption.includes('냉철'))),
     apply: (ctx) => {
-      ctx.team.ruleOption = '냉철한 의지 (피해-1)';
       markTpUsed(ctx.team, 'ks_ice_veins');
       ctx.reduceDmg(1, '냉철한 의지 발동! 피해 -1 경감');
     }
@@ -1908,7 +1824,7 @@ const FACTION_COMBAT_ABILITIES = [
     effect: '일반 피해 3 이상을 받을 때 1D6 5+ 시 피해를 1 경감합니다. (너글 낙인 요원 전용)',
     restriction: '너글 낙인 지정 리저너리 · 피해 3 이상 시',
     maxPerTp: null,
-    match: (ctx) => ctx.op && ctx.op.chaosMark === 'nurgle' && ctx.dmg >= 3,
+    match: (ctx) => ctx.op && ctx.op.chaosMark === 'nurgle' && ctx.dmg >= 3 && (!ctx.dmgInfo || ctx.dmgInfo.normalHits > 0),
     apply: (ctx) => {
       const need = 5;
       const r = rollD6();
@@ -1942,21 +1858,21 @@ const FACTION_COMBAT_ABILITIES = [
   },
   {
     id: 'leg_undivided_reroll', factionId: 'legionaries', phase: 'attack', mode: 'any',
-    name: '언디바이디드: 카오스의 가호 (재굴림 1)',
-    effect: '공격 굴림에서 실패한 주사위 1개를 무료로 재굴림합니다.',
-    restriction: '언디바이디드 낙인 지정 리저너리 · 공격 시',
+    name: '언디바이디드: 잔혹한 약탈자 (집요)',
+    effect: '6" 이내 사격 또는 근접전 공격 시 집요(Ceaseless · 실패한 특정 눈 일괄 재굴림)를 적용합니다.',
+    restriction: '언디바이디드 낙인 지정 리저너리 · 6" 이내 사격 또는 근접 공격 시',
     maxPerTp: null,
-    match: (ctx) => ctx.op && ctx.op.chaosMark === 'undivided' && combat && combat.atkDice.some(d => !d.auto && d.res === 'miss'),
+    match: (ctx) => ctx.op && ctx.op.chaosMark === 'undivided' && combat && (combat.mode === 'melee' || combat.closeRange) && combat.atkDice.some(d => !d.auto && d.res === 'miss') && !combat.ceaselessUsed,
     apply: () => {
-      const idx = combat ? combat.atkDice.findIndex(d => !d.auto && d.res === 'miss') : -1;
-      if (idx >= 0) { rerollAttackDie(idx); toast('언디바이디드 가호 발동! 실패 주사위 1개 재굴림'); }
+      if (typeof rerollCeaseless === 'function') rerollCeaseless();
+      toast('언디바이디드 낙인 발동! 집요(Ceaseless) 일괄 재굴림');
     }
   },
   {
     id: 'ci_reliquary_ignore', factionId: 'celestian_insidiants', phase: 'damage', mode: 'any',
     name: '성유물(ci_e1): 신앙의 가호 (6+ 시 1주사위 무시)',
     effect: '1D6(고무 상태면 2D6)을 굴려 6이 나오면 공격 성공 주사위 1개의 피해를 완전히 무시합니다.',
-    restriction: '전용 장비 [성유물(ci_e1)] 선택 시에만 발동 · 성공 기준 행동당 최대 1회 · 전투당 최대 2회',
+    restriction: '전용 장비 [성유물(ci_e1)] 선택 시에만 발동 · 성공 기준 전환점(TP)당 최대 1회 · 전투당 최대 2회 (2026 패치)',
     maxPerTp: null,
     match: (ctx) => ctx.dmg > 0 && typeof canUseTeamEquip === 'function' && canUseTeamEquip(ctx.team, 'ci_e1'),
     apply: (ctx) => {
@@ -2244,13 +2160,14 @@ const APPROVED_OPS_PACKS = {
         ]
       },
       {
-        id: 'sd_slot2_26', archetype: 'seek_destroy', name: '수색·섬멸 #2 (2026 실물 카드 편집)', eng: 'Seek & Destroy #2 (Editable)',
-        trackType: 'kill', revealTiming: '실물 카드 공개 시점 확인', scoringTiming: '전환점 2~4 종료 시 (최대 2 승점/전환점)',
-        maxPerTp: 2, maxTotal: 6, isEditable2026: true, source: 'Approved Ops 2026 (Slot)', verifiedAt: '2026-12-14',
-        summary: '2026 수색·섬멸 2번째 실물 카드 제목과 조건을 아래 입력창에 저장하고 달성 시 체크하세요.',
+        id: 'sd_slot2_26', archetype: 'seek_destroy', name: '지배 (Dominate · TP3~4 최대 3VP)', eng: 'Dominate (WCW 2026)',
+        trackType: 'kill', revealTiming: '첫 지배 토큰 획득 시 공개', scoringTiming: '전환점 3~4 종료 시 (생존 아군 토큰 제거 · TP당 최대 3 승점)',
+        minTp: 3, maxPerTp: 3, maxTotal: 6, isEditable2026: true, source: 'Approved Ops 2026 (WCW 2026.12)', verifiedAt: '2026-12-15',
+        summary: '2026 인가 작전 수색·섬멸 전술 임무(26.12 패치). 적 처치 시 지배 토큰 1개(최대 체력 13W 이상 적 처치 시 2개)를 획득하며, TP 3~4 종료 시 전장 내 생존 아군의 토큰을 제거해 TP당 최대 3 VP(총 6 VP)를 얻습니다.',
         conditions: [
-          { id: 't1', label: '실물 카드 1차 처치 조건 달성 (+1 승점)', vp: 1, minKills: 1 },
-          { id: 't2', label: '실물 카드 2차 조건 달성 (+1 승점)', vp: 1 }
+          { id: 't1', label: 'TP 3~4 종료 시 생존 아군 지배 토큰 1개 제거 (+1 승점)', vp: 1, minKills: 1 },
+          { id: 't2', label: 'TP 3~4 종료 시 생존 아군 지배 토큰 2개째 제거 (+1 승점)', vp: 1, minKills: 1 },
+          { id: 't3', label: 'TP 3~4 종료 시 생존 아군 지배 토큰 3개째 제거 (+1 승점)', vp: 1, minKills: 1 }
         ]
       },
       {
@@ -2337,7 +2254,7 @@ const FACTION_GUIDES = {
   angels_of_death: {
     tags: ['#올라운더', '#챕터전술', '#튼튼한정예'],
     concept: '제국의 상징이자 실수해도 묵직하게 버텨주는 아뎁투스 아스타르테스 최정예 타격대.',
-    tactics: '전투 시작 시 상대 조합을 보고 챕터 전술을 맞추는 것이 핵심입니다. 원거리 화력전이면 [명사수]로 사격 재굴림을 챙기고, 버티기 싸움이면 [강인함]으로 5+ 결정적 방호를, 근접 돌파가 필요하면 [결투가]로 막기 이득을 보세요. [아스타르테스] 규칙으로 볼트 무기 2회 사격 또는 근접 2연타를 꽂아 적의 핵심 모델을 순식간에 지워버리는 운영이 강력합니다.',
+    tactics: '전투 시작 전 공식 8종 챕터 전술 중 [주 전술 + 보조 전술] 2종을 조합하는 것이 핵심입니다. 원거리 엄폐 무시엔 [공성 전문가(포화)], 정지 화력엔 [명사수(중상)], 생존엔 [강인함(5+ 치명 방호)]·[은밀함(6"초과 엄폐+1)], 근접전엔 [공격적(파쇄)]·[결투가(치명 막기 2상쇄)]를 조합하고 필요 시 [적응 전술]로 보조 전술을 교체하세요. [아스타르테스] 규칙으로 볼트 무기 2회 사격 또는 근접 2연타를 꽂아 적의 핵심 모델을 순식간에 지워버리는 운영이 강력합니다.',
     recommend: '첫 킬팀으로 튼튼하고 직관적인 정통 스페이스 마린의 쾌감을 느끼고 싶을 때, 사격·근접·거점 점령을 균형 있게 굴리고 싶은 분께 추천합니다.'
   },
   death_korps: {
@@ -2615,7 +2532,7 @@ const DEVLAN_ALT_LAYOUTS = {
 
 
 // ============================================================================
-// 9. 킬팀 가이드: 전체 요원별 팀 내 역할 및 실전 운용 팁 (v6.33)
+// 9. 킬팀 가이드: 전체 요원별 팀 내 역할 및 실전 운용 팁 (v6.35)
 // ============================================================================
 const OPERATIVE_ROLE_GUIDES = {
   "nc_visionary": {

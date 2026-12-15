@@ -1,5 +1,5 @@
 /* ============================================================================
-   KILL TEAM 3RD (KT24) v6.33 - 코어 애플리케이션 모듈 (app.js)
+   KILL TEAM 3RD (KT24) v6.35 - 코어 애플리케이션 모듈 (app.js)
    유틸리티 / 상태 관리 / 사진(IndexedDB) / 홈·가이드·로스터 / 설정·슬롯·로그·뒤로가기 차단
    * 분리 모듈: tracker.js · combat.js · ops.js · devlan.js · tutorial.js *
    ============================================================================ */
@@ -1975,6 +1975,13 @@ function toggleDraftUnique(key) {
     if (tpl && tpl.specLimit) {
       const specCnt = f.pool.filter(p => p.specLimit && draft.counts[p.key] > 0).length;
       if (specCnt >= 4) { toast('⚠️ 거너 및 샤프슈터는 합계 최대 4명까지 선택 가능합니다.'); return; }
+    }
+    if (f.id === 'death_korps' && key !== 'dk_trooper') {
+      const nonTrooperCnt = (draft.leaderKey ? 1 : 0) + f.pool.filter(p => p.key !== 'dk_trooper' && draft.counts[p.key] > 0).length;
+      if (nonTrooperCnt >= 10) {
+        toast('⚠️ 공식 규칙: 데스 코어 10명 초과 인원(11~14명)은 일반 트루퍼만 추가 편성할 수 있습니다.');
+        return;
+      }
     }
     draft.counts[key] = 1;
   }
