@@ -1,5 +1,5 @@
 /* ============================================================================
-   KILL TEAM 3RD (KT24) v6.29 - 코어 애플리케이션 모듈 (app.js)
+   KILL TEAM 3RD (KT24) v6.30 - 코어 애플리케이션 모듈 (app.js)
    유틸리티 / 상태 관리 / 사진(IndexedDB) / 홈·가이드·로스터 / 설정·슬롯·로그·뒤로가기 차단
    * 분리 모듈: tracker.js · combat.js · ops.js · devlan.js · tutorial.js *
    ============================================================================ */
@@ -722,7 +722,7 @@ function registerOfflineServiceWorker() {
     updateOfflinePillUi();
     return;
   }
-  navigator.serviceWorker.register('./sw.js?v=6.29')
+  navigator.serviceWorker.register('./sw.js?v=6.30')
     .then((reg) => {
       swRegistration = reg;
       updateOfflinePillUi();
@@ -1343,53 +1343,19 @@ function renderGuideView() {
   const root = document.getElementById('guide-list');
   if (!root) return;
   root.innerHTML = list.map(f => {
-    const g = (typeof FACTION_GUIDES !== 'undefined' && FACTION_GUIDES[f.id]) || null;
-    const tags = (g && g.tags) ? g.tags : [f.tag];
     const fImg = portraitCache[`faction__${f.id}`];
     const iconHtml = fImg
       ? `<img class="faction-portrait-img" src="${fImg}" alt="${esc(f.name)}">`
       : getFactionIconHtml(f.id, false);
 
     return `
-      <article class="guide-card" style="border-top:3px solid ${f.color};">
-        <div style="padding:13px;" class="space-y-2">
-          <div class="flex items-center gap-2">
-            ${iconHtml}
-            <div class="flex-1" style="min-width:0;">
-              <div class="flex items-center gap-1" style="flex-wrap:wrap;">
-                <span style="font-weight:900;font-size:15.5px;color:#fff;">${esc(f.name)}</span>
-                <span class="badge">${esc(f.tag)}</span>
-              </div>
-              <div class="mono truncate" style="font-size:10px;color:var(--dim);margin-top:1px;">${esc(f.eng)}</div>
-            </div>
-          </div>
-
-          <div class="flex gap-1" style="flex-wrap:wrap;">
-            ${tags.map(t => `<span class="guide-tag">${esc(t)}</span>`).join('')}
-          </div>
-
-          ${g ? `
-            <div class="guide-sec">
-              <div class="guide-sec-label" style="color:var(--orange);">✨ 한 줄 컨셉 &amp; 분위기</div>
-              <div>${esc(g.concept)}</div>
-            </div>
-            <div class="guide-sec">
-              <div class="guide-sec-label" style="color:var(--cyan);">⚔️ 핵심 전술 &amp; 실전 운영법</div>
-              <div>${esc(g.tactics)}</div>
-            </div>
-            <div class="guide-sec">
-              <div class="guide-sec-label" style="color:var(--emerald);">👍 이런 분께 추천</div>
-              <div>${esc(g.recommend)}</div>
-            </div>
-          ` : `
-            <div class="guide-sec">${esc(f.ruleSummary)}</div>
-          `}
+      <button type="button" class="guide-card w-full text-left" style="border-left:3px solid ${f.color};padding:12px 14px;cursor:pointer;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;" onclick="openFactionGuideModal('${f.id}', event, 'operatives')">
+        <div class="flex items-center gap-3 flex-1" style="min-width:0;">
+          <div class="shrink-0">${iconHtml}</div>
+          <div style="font-weight:900;font-size:15.5px;color:#fff;" class="truncate">${esc(f.name)}</div>
         </div>
-        <div style="padding:10px 13px;background:var(--deep);border-top:1px solid var(--border);" class="grid-2">
-          <button class="btn btn-sm btn-ghost-cyan w-full" onclick="openFactionGuideModal('${f.id}', event, 'operatives')">📖 요원·플로이·장비</button>
-          <button class="btn btn-sm btn-ghost-orange w-full" onclick="previewRosterFromGuide('${f.id}')">로스터 구경하기 →</button>
-        </div>
-      </article>`;
+        <span class="mono shrink-0" style="font-size:14px;font-weight:900;color:var(--cyan);">→</span>
+      </button>`;
   }).join('');
 }
 
@@ -1473,11 +1439,12 @@ function buildFactionOperativesGuideHtml(f) {
   return `
     <div class="space-y-2">
       <div class="rule-alert-cyan" style="font-size:11px;line-height:1.45;">
-        💡 <b>요원 카드를 터치</b>하면 각 요원의 <b>팀 내 역할, 실전 운용 팁, 상세 무장 프로필</b>을 확인할 수 있습니다.
+        💡 <b>요원을 터치</b>하면 팀 내 역할, 실전 운용 팁, <b>특성·고유 기능</b>, 상세 무장을 확인할 수 있습니다.
       </div>
       ${allOps.map(({ tpl, isLeader }) => {
         const og = typeof getOperativeRoleGuide === 'function' ? getOperativeRoleGuide(tpl) : { roleLabel: tpl.role, summary: '' };
         const pKey = resolveTemplatePortraitKey(tpl);
+        const tags = (tpl.triggers && Array.isArray(tpl.triggers.tags)) ? tpl.triggers.tags : [];
         return `
           <button type="button" class="card w-full text-left" style="padding:10px;cursor:pointer;display:block;border-color:${isLeader ? 'rgba(245,158,11,0.5)' : 'var(--border)'};" onclick="openOperativeGuideDetailModal('${f.id}','${tpl.key}',event)">
             <div class="flex items-center gap-2">
@@ -1488,7 +1455,7 @@ function buildFactionOperativesGuideHtml(f) {
                     <span style="font-weight:900;font-size:13px;color:#fff;">${esc(tpl.name)}</span>
                     <span class="badge ${isLeader ? 'badge-orange' : 'badge-cyan'}">${esc(isLeader ? '리더' : tpl.role)}</span>
                   </div>
-                  <span class="mono shrink-0" style="font-size:10px;color:var(--cyan);font-weight:800;">역할 보기 →</span>
+                  <span class="mono shrink-0" style="font-size:10px;color:var(--cyan);font-weight:800;">상세 →</span>
                 </div>
                 <div class="flex items-center gap-1 mono mt-1" style="flex-wrap:wrap;font-size:10px;">
                   <span class="badge">W ${tpl.w}</span>
@@ -1496,6 +1463,7 @@ function buildFactionOperativesGuideHtml(f) {
                   <span class="badge">SV ${tpl.sv}</span>
                   <span class="badge">M ${esc(tpl.m || '6"')}</span>
                 </div>
+                ${tags.length ? `<div class="flex gap-1 mt-1" style="flex-wrap:wrap;">${tags.slice(0, 4).map(t => `<span class="badge" style="font-size:9.5px;background:rgba(6,182,212,0.12);border-color:rgba(6,182,212,0.35);color:#a5f3fc;">${esc(t)}</span>`).join('')}</div>` : ''}
                 <div style="font-size:11px;color:#cbd5e1;margin-top:5px;line-height:1.35;">${esc(og.summary)}</div>
               </div>
             </div>
@@ -1506,15 +1474,15 @@ function buildFactionOperativesGuideHtml(f) {
 
 function setFactionGuideTab(tab) {
   if (!factionGuideCtx.fid) return;
-  factionGuideCtx.tab = tab || 'overview';
+  factionGuideCtx.tab = tab || 'operatives';
   renderFactionGuideModal();
 }
 
-function openFactionGuideModal(fid, ev, initTab = 'overview') {
+function openFactionGuideModal(fid, ev, initTab = 'operatives') {
   if (ev) ev.stopPropagation();
   const f = FACTIONS[fid];
   if (!f) return;
-  factionGuideCtx = { fid, tab: initTab || 'overview' };
+  factionGuideCtx = { fid, tab: initTab || 'operatives' };
   renderFactionGuideModal();
   document.getElementById('modal-faction-guide').classList.remove('hidden');
 }
@@ -1525,7 +1493,7 @@ function renderFactionGuideModal() {
   const g = (typeof FACTION_GUIDES !== 'undefined' && FACTION_GUIDES[f.id]) || null;
   const tags = (g && g.tags) ? g.tags : [f.tag];
   const fp = (typeof FACTION_PLOYS !== 'undefined' && FACTION_PLOYS[f.id]) || null;
-  const tab = factionGuideCtx.tab || 'overview';
+  const tab = factionGuideCtx.tab || 'operatives';
   const opCount = (f.leaders ? f.leaders.length : 0) + (f.pool ? f.pool.length : 0);
 
   document.getElementById('fg-icon').innerHTML = getFactionIconHtml(f.id, false);
@@ -1534,10 +1502,10 @@ function renderFactionGuideModal() {
 
   const tabsHtml = `
     <div style="display:grid;grid-template-columns:repeat(${fp ? 4 : 2},1fr);gap:4px;background:var(--deep);padding:4px;border-radius:10px;border:1px solid var(--border);">
-      <button type="button" class="btn btn-xs ${tab==='overview'?'btn-orange':''}" style="min-height:30px;padding:4px 4px;font-size:11px;" onclick="setFactionGuideTab('overview')">개요</button>
       <button type="button" class="btn btn-xs ${tab==='operatives'?'btn-cyan':''}" style="min-height:30px;padding:4px 4px;font-size:11px;" onclick="setFactionGuideTab('operatives')">요원(${opCount})</button>
       ${fp ? `<button type="button" class="btn btn-xs ${tab==='ploys'?'btn-orange':''}" style="min-height:30px;padding:4px 4px;font-size:11px;" onclick="setFactionGuideTab('ploys')">플로이</button>` : ''}
       ${fp ? `<button type="button" class="btn btn-xs ${tab==='equipment'?'btn-emerald':''}" style="min-height:30px;padding:4px 4px;font-size:11px;" onclick="setFactionGuideTab('equipment')">전용장비</button>` : ''}
+      <button type="button" class="btn btn-xs ${tab==='overview'?'btn-orange':''}" style="min-height:30px;padding:4px 4px;font-size:11px;" onclick="setFactionGuideTab('overview')">개요</button>
     </div>`;
 
   let contentHtml = '';
@@ -1572,14 +1540,35 @@ function renderFactionGuideModal() {
 
   document.getElementById('fg-body').innerHTML = `${tabsHtml}${contentHtml}`;
   document.getElementById('fg-foot').innerHTML = `
-    <div class="grid-2">
-      <button class="btn btn-sm" onclick="closeFactionGuideModal()">닫기</button>
-      <button class="btn btn-sm btn-orange" onclick="closeFactionGuideModal();previewRosterFromGuide('${f.id}');">로스터 구경하기 →</button>
-    </div>`;
+    <button class="btn btn-sm w-full" onclick="closeFactionGuideModal()">닫기</button>`;
 }
 
 function closeFactionGuideModal() {
   document.getElementById('modal-faction-guide').classList.add('hidden');
+}
+
+function getOperativeSpecificCombatAbilities(fid, tpl) {
+  if (typeof FACTION_COMBAT_ABILITIES === 'undefined' || !Array.isArray(FACTION_COMBAT_ABILITIES) || !tpl) return [];
+  const opName = String(tpl.name || '');
+  const tokens = opName
+    .replace(/\([^)]*\)/g, ' ')
+    .split(/[\s\-·/]+/)
+    .map(s => s.trim())
+    .filter(s => s.length >= 2 && !['베테랑', '거너', '트루퍼', '워리어', '스페이스', '마린', '플레이그', '카스킨', '인시디언트'].includes(s));
+
+  return FACTION_COMBAT_ABILITIES.filter(ab => {
+    if (!ab || ab.factionId !== fid) return false;
+    const mSrc = String(ab.match || '');
+    const mNameChecks = [];
+    const re = /\.name\.includes\(['"]([^'"]+)['"]\)/g;
+    let m;
+    while ((m = re.exec(mSrc)) !== null) mNameChecks.push(m[1]);
+    if (mNameChecks.length > 0) {
+      return mNameChecks.some(k => opName.includes(k));
+    }
+    const hay = `${ab.name || ''} ${ab.restriction || ''}`;
+    return tokens.some(tok => hay.includes(tok));
+  });
 }
 
 function openOperativeGuideDetailModal(fid, tplKey, ev) {
@@ -1592,7 +1581,20 @@ function openOperativeGuideDetailModal(fid, tplKey, ev) {
   const isLeader = (f.leaders || []).some(l => l.key === tplKey);
   const og = typeof getOperativeRoleGuide === 'function' ? getOperativeRoleGuide(tpl) : { roleLabel: tpl.role, summary: '', tips: '' };
   const pKey = resolveTemplatePortraitKey(tpl);
-  const tags = (tpl.triggers && Array.isArray(tpl.triggers.tags)) ? tpl.triggers.tags : [];
+  const tr = tpl.triggers || {};
+  const tags = Array.isArray(tr.tags) ? tr.tags : [];
+
+  // 자동 패시브 기능 요약 수집
+  const passiveFeatures = [];
+  if (tr.fnp > 0) passiveFeatures.push({ title: `고통 무시 (${tr.fnp}+)`, desc: `피해를 입을 때 주사위를 굴려 ${tr.fnp}+가 나오면 해당 피해를 무시합니다.` });
+  if (tr.dr > 0) passiveFeatures.push({ title: `피해 경감 (-${tr.dr})`, desc: `공격으로 받는 피해량을 ${tr.dr}만큼 경감합니다(조건 및 최소 피해 규칙 적용).` });
+  if (tr.ignoreInj) passiveFeatures.push({ title: '부상 무시', desc: '체력이 절반 미만으로 떨어져도 이동력 감소·명중 악화 등 부상 페널티를 받지 않습니다.' });
+  if (tr.isMedic) passiveFeatures.push({ title: '의무병 (치명상 방어)', desc: '전환점당 1회, 인근 아군이 무력화될 피해를 입을 때 체력 1로 살려내고 치료를 지원합니다.' });
+  if (tr.deathCheck) passiveFeatures.push({ title: '무력화 시 특수 판정', desc: '무력화될 때 최후의 반격 또는 특수 효과 발동 여부를 판정합니다.' });
+  if (tr.customAlert) passiveFeatures.push({ title: '고유 전술 기능', desc: tr.customAlert + (tr.customCond ? ` (발동 조건: ${tr.customCond})` : '') });
+  if (tpl.gravis) passiveFeatures.push({ title: '그라비스 중장갑 (팀당 최대 1명)', desc: '높은 내구력을 지닌 중장갑 보병으로, 팀 편성 시 그라비스 모델은 최대 1명까지만 선택 가능합니다.' });
+
+  const opAbilities = getOperativeSpecificCombatAbilities(f.id, tpl);
 
   document.getElementById('og-icon').innerHTML = pKey
     ? `<img class="op-portrait" src="${portraitCache[pKey]}" alt="${esc(tpl.name)}" style="width:40px;height:40px;">`
@@ -1633,6 +1635,33 @@ function openOperativeGuideDetailModal(fid, tplKey, ev) {
       `).join('')
     : '';
 
+  const traitCardsHtml = tags.map(t => {
+    const info = lookupRuleInfo('trait', t);
+    return `
+      <div class="card" style="padding:8px 10px;background:var(--deep);border-color:rgba(6,182,212,0.38);cursor:pointer;" onclick="openRulePopup('trait','${jsStr(t)}',event)">
+        <div class="flex items-center justify-between gap-2">
+          <span style="font-weight:900;font-size:12px;color:#67e8f9;">✦ ${esc(t)}</span>
+          <span class="mono" style="font-size:9.5px;color:var(--dim);">팝업 ?</span>
+        </div>
+        <div style="font-size:11.5px;color:#cbd5e1;margin-top:3px;line-height:1.45;">${esc(info.desc)}</div>
+      </div>`;
+  }).join('');
+
+  const passiveCardsHtml = passiveFeatures.map(pf => `
+    <div class="card" style="padding:8px 10px;background:rgba(245,158,11,0.08);border-color:rgba(245,158,11,0.42);">
+      <div style="font-weight:900;font-size:12px;color:#fde68a;">⚡ ${esc(pf.title)}</div>
+      <div style="font-size:11.5px;color:#e2e8f0;margin-top:3px;line-height:1.45;">${esc(pf.desc)}</div>
+    </div>`).join('');
+
+  const abilityCardsHtml = opAbilities.map(ab => `
+    <div class="card" style="padding:8px 10px;background:rgba(16,185,129,0.08);border-color:rgba(16,185,129,0.42);">
+      <div style="font-weight:900;font-size:12px;color:#6ee7b7;">🔥 ${esc(ab.name)}</div>
+      ${ab.restriction ? `<div style="font-size:10px;color:#fde68a;margin-top:2px;">조건: ${esc(ab.restriction)}</div>` : ''}
+      <div style="font-size:11.5px;color:#e2e8f0;margin-top:3px;line-height:1.45;">${esc(ab.effect)}</div>
+    </div>`).join('');
+
+  const hasAnyFeature = tags.length > 0 || passiveFeatures.length > 0 || opAbilities.length > 0;
+
   document.getElementById('og-body').innerHTML = `
     <div class="flex items-center gap-1 mono" style="flex-wrap:wrap;">
       <span class="badge ${isLeader ? 'badge-orange' : 'badge-cyan'}">${esc(og.roleLabel)}</span>
@@ -1652,12 +1681,12 @@ function openOperativeGuideDetailModal(fid, tplKey, ev) {
       <div style="font-size:12px;line-height:1.55;color:#e2e8f0;">${esc(og.tips)}</div>
     </div>
 
-    ${tags.length ? `
-      <div class="space-y-1">
-        <div class="mono" style="font-size:10px;color:var(--orange);font-weight:800;">✨ 보유 특성 &amp; 고유 능력 (터치 시 설명)</div>
-        <div class="flex gap-1" style="flex-wrap:wrap;">
-          ${tags.map(t => `<button type="button" class="rule-pill rule-pill-cyan" onclick="openRulePopup('trait','${jsStr(t)}',event)">${esc(t)} ?</button>`).join('')}
-        </div>
+    ${hasAnyFeature ? `
+      <div class="space-y-2">
+        <div class="mono" style="font-size:10.5px;color:var(--orange);font-weight:900;">✨ 보유 특성 &amp; 고유 기능</div>
+        ${passiveCardsHtml}
+        ${traitCardsHtml}
+        ${abilityCardsHtml}
       </div>
     ` : ''}
 
