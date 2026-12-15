@@ -1,5 +1,5 @@
 /* ============================================================================
-   KILL TEAM 3RD (KT24) v6.28 - 코어 애플리케이션 모듈 (app.js)
+   KILL TEAM 3RD (KT24) v6.29 - 코어 애플리케이션 모듈 (app.js)
    유틸리티 / 상태 관리 / 사진(IndexedDB) / 홈·가이드·로스터 / 설정·슬롯·로그·뒤로가기 차단
    * 분리 모듈: tracker.js · combat.js · ops.js · devlan.js · tutorial.js *
    ============================================================================ */
@@ -722,7 +722,7 @@ function registerOfflineServiceWorker() {
     updateOfflinePillUi();
     return;
   }
-  navigator.serviceWorker.register('./sw.js?v=6.28')
+  navigator.serviceWorker.register('./sw.js?v=6.29')
     .then((reg) => {
       swRegistration = reg;
       updateOfflinePillUi();
@@ -1207,8 +1207,8 @@ function switchAppMode(mode) {
 }
 
 let currentActiveView = 'home';
-let rosterBriefingOpen = (state.matchFlow === 'guide_preview');
-  rosterBriefingTab = 'overview';
+let rosterBriefingOpen = false;
+let rosterBriefingTab = 'overview';
 
 function goToView(v) {
   currentActiveView = v;
@@ -1394,7 +1394,6 @@ function renderGuideView() {
 }
 
 let factionGuideCtx = { fid: null, tab: 'overview' };
-let rosterBriefingTab = 'overview';
 
 function formatGuideEquipScope(eq) {
   if (!eq) return '상시';
@@ -1603,15 +1602,17 @@ function openOperativeGuideDetailModal(fid, tplKey, ev) {
 
   const renderWeaponRow = (w) => {
     if (!w) return '';
-    const rules = (w.rules || []).join(', ');
-    return `
+    const profs = Array.isArray(w.profiles) && w.profiles.length
+      ? w.profiles
+      : [{ name: w.name, atk: w.atk, hit: w.hit, dmg: w.dmg, wr: w.wr || '-' }];
+    return profs.map(p => `
       <div class="card" style="padding:8px 10px;background:var(--deep);">
         <div class="flex items-center justify-between gap-2">
-          <span style="font-weight:800;font-size:12px;color:#fff;">${w.type === 'ranged' ? '🎯' : '⚔️'} ${esc(w.name)}</span>
-          <span class="mono" style="font-size:11px;color:${w.type === 'ranged' ? 'var(--cyan)' : 'var(--orange)'};font-weight:900;">A${w.atk} · ${w.hit}+ · ${w.dmg}/${w.crit}</span>
+          <span style="font-weight:800;font-size:12px;color:#fff;">${w.type === 'ranged' ? '🎯' : '⚔️'} ${esc(p.name || w.name)}</span>
+          <span class="mono shrink-0" style="font-size:11px;color:${w.type === 'ranged' ? 'var(--cyan)' : 'var(--orange)'};font-weight:900;">A${esc(String(p.atk ?? '-'))} · ${esc(String(p.hit ?? '-'))} · ${esc(String(p.dmg ?? '-'))}</span>
         </div>
-        ${rules ? `<div style="font-size:10.5px;color:#cbd5e1;margin-top:3px;">특수 규칙: ${esc(rules)}</div>` : ''}
-      </div>`;
+        ${renderWeaponRuleChipsHtml(p.wr)}
+      </div>`).join('');
   };
 
   const fixedWeaponsHtml = (tpl.fixedWeapons || []).length
@@ -1890,7 +1891,8 @@ function setRosterBriefingTab(tab) {
 function openRosterPicker(fid) {
   const f = FACTIONS[fid];
   if (!f) return;
-  rosterBriefingOpen = false;
+  rosterBriefingOpen = (state.matchFlow === 'guide_preview');
+  rosterBriefingTab = 'overview';
   draft = {
     factionId: fid,
     leaderKey: f.leaders.length > 0 ? f.leaders[0].key : null,
