@@ -1,5 +1,5 @@
 /* ============================================================================
-   KILL TEAM 3RD (KT24) v6.12 - 코어 애플리케이션 모듈 (app.js)
+   KILL TEAM 3RD (KT24) v6.23 - 코어 애플리케이션 모듈 (app.js)
    유틸리티 / 상태 관리 / 사진(IndexedDB) / 홈·가이드·로스터 / 설정·슬롯·로그·뒤로가기 차단
    * 분리 모듈: tracker.js · combat.js · ops.js · devlan.js · tutorial.js *
    ============================================================================ */
@@ -97,11 +97,12 @@ function getAbilityStatus(ab, team, op) {
   if (ab.maxPerTp === null) {
     return { canUse: true, badge: '조건부 상시', exhaustedReason: '' };
   }
-  const rem = Math.max(0, ab.maxPerTp - used);
+  const effMax = (ab.id === 'dw_sia' && team && team.ammoReserveTp === state.tp) ? 2 : ab.maxPerTp;
+  const rem = Math.max(0, effMax - used);
   return {
     canUse: rem > 0,
-    badge: `이번 TP ${rem}/${ab.maxPerTp}`,
-    exhaustedReason: rem <= 0 ? `이번 TP 사용 완료 (0/${ab.maxPerTp})` : ''
+    badge: `이번 TP ${rem}/${effMax}`,
+    exhaustedReason: rem <= 0 ? `이번 TP 사용 완료 (0/${effMax})` : ''
   };
 }
 
@@ -242,11 +243,15 @@ const KT24_KILL_THRESHOLDS = {
 
 function defaultTeamEquip() {
   return [
-    { id: 'frag', name: '프래그 수류탄', icon: '💥', count: 2, max: 2, desc: 'Range 6", Blast 2", 4A 4+ 2/4' },
-    { id: 'krak', name: '크랙 수류탄', icon: '🎯', count: 2, max: 2, desc: 'Range 6", Piercing 1, 4A 4+ 4/5' },
-    { id: 'smoke', name: '연막탄', icon: '💨', count: 2, max: 2, isSmoke: true, desc: '사용 시 반경 1" 연막 구역 자동 등록 (다음 TP 소멸 체크)' },
-    { id: 'stun', name: '섬광탄', icon: '⚡', count: 2, max: 2, isStun: true, desc: '사거리 6", 유효 대상 2+ / 그 외 3+ 시 혼미(APL -1) [26.12 패치]' }
+    { id: 'frag', name: '프래그 수류탄', icon: '💥', count: 2, max: 2, desc: '사거리 6", 폭발 2", 포화(Saturate) · 4A 4+ 2/4' },
+    { id: 'krak', name: '크랙 수류탄', icon: '🎯', count: 2, max: 2, desc: '사거리 6", 관통 1, 포화(Saturate) · 4A 4+ 4/5' },
+    { id: 'smoke', name: '연막탄', icon: '💨', count: 2, max: 2, isSmoke: true, desc: '사거리 6" 배치 · 1" 내 연막 구역 자동 등록 (2" 밖 차폐)' },
+    { id: 'stun', name: '섬광탄', icon: '⚡', count: 2, max: 2, isStun: true, desc: '사거리 6", 1" 스플래시 · 유효 대상 2+ / 그 외 3+ 혼미 [26.12 패치]' }
   ];
+}
+
+function defaultInitCards() {
+  return { reroll: 0, mod1: 0, mod2: 0, mod3: 0 };
 }
 
 function defaultTeamScores() {
@@ -304,7 +309,6 @@ function ensureOpStatusFields(o) {
     if (typeof o.statusTags[k] !== 'boolean') o.statusTags[k] = false;
   });
   if (typeof o.chaosMark !== 'string') o.chaosMark = '';
-  if (typeof o.manifested !== 'boolean') o.manifested = true;
   if (typeof o.counteracted !== 'boolean') o.counteracted = false;
   if (typeof o.counteracting !== 'boolean') o.counteracting = false;
   if (typeof o.lastShotWasBolt !== 'boolean') o.lastShotWasBolt = false;
@@ -718,7 +722,7 @@ function registerOfflineServiceWorker() {
     updateOfflinePillUi();
     return;
   }
-  navigator.serviceWorker.register('./sw.js?v=6.13')
+  navigator.serviceWorker.register('./sw.js?v=6.23')
     .then((reg) => {
       swRegistration = reg;
       updateOfflinePillUi();
@@ -815,13 +819,33 @@ function defaultState() {
       beaconDamage: 0,
       rtTotalRegen: 0,
       branchOutcome: null,
-      nextMissionId: null
+      nextMissionId: null,
+      topMapOpen: true,
+      escapedAllyIds: [],
+      m1SpawnAssignments: [],
+      m2Tunnels: [
+        { id: 1, label: '터널 #1 (상단)', x: 142, y: 78, destroyed: false },
+        { id: 2, label: '터널 #2 (하단)', x: 142, y: 182, destroyed: false },
+        { id: 3, label: '터널 #3 (우측)', x: 252, y: 126, destroyed: false }
+      ],
+      m3ScannedOpIds: [],
+      m4Lairs: [],
+      m4IgnoreRedrawUses: 0,
+      m4PeekCard: null,
+      m5Zones: { 1: { checked: false, card: null }, 2: { checked: false, card: null }, 3: { checked: false, card: null } },
+      m5RtRevealed: false,
+      m6SelectedZone: 1,
+      m6OpZones: {},
+      quarrySighted: false,
+      m8Beacons: [],
+      m9DefianceUsedOpIds: [],
+      m9DefianceHistory: []
     },
     mission: defaultMissionState(),
     board: defaultBoardState(),
     teams: {
-      my: { factionId:null, label:'미편성', cp:3, vp:0, startingCount:0, scores: defaultTeamScores(), equip: defaultTeamEquip(), ruleOption:'', tpUses:{}, prescience:0, operatives:[] },
-      enemy: { factionId:null, label:'미편성', cp:3, vp:0, startingCount:0, scores: defaultTeamScores(), equip: defaultTeamEquip(), ruleOption:'', tpUses:{}, prescience:0, operatives:[] }
+      my: { factionId:null, label:'미편성', cp:3, vp:0, startingCount:0, scores: defaultTeamScores(), equip: defaultTeamEquip(), initCards: defaultInitCards(), ruleOption:'', tpUses:{}, prescience:0, operatives:[] },
+      enemy: { factionId:null, label:'미편성', cp:3, vp:0, startingCount:0, scores: defaultTeamScores(), equip: defaultTeamEquip(), initCards: defaultInitCards(), ruleOption:'', tpUses:{}, prescience:0, operatives:[] }
     }
   };
 }
@@ -835,10 +859,20 @@ function toggleFoldView() {
 }
 
 function getMaxAp(op) {
+  const baseApl = (op && op.apl) || 2;
+  const ownerTeam = (typeof state !== 'undefined' && state && state.teams && op)
+    ? ['my', 'enemy'].map(k => state.teams[k]).find(t => t && Array.isArray(t.operatives) && t.operatives.some(o => o.id === op.id))
+    : null;
+  if (ownerTeam && ownerTeam.factionId === 'exaction_squad' && typeof hasSelectedTeamEquip === 'function' && hasSelectedTeamEquip(ownerTeam, 'ex_e4')) {
+    return Math.max(1, baseApl);
+  }
+  if (op && op.progenaTp === state.tp) {
+    return Math.max(1, baseApl);
+  }
   const stunPen = (op && op.statusTags && op.statusTags.stunned) ? 1 : 0;
-  const pyroStage = (typeof getPyromortisStage === 'function') ? getPyromortisStage(op) : 0;
-  const baseApl = (pyroStage >= 2) ? Math.max(3, op.apl || 2) : (op.apl || 2);
-  return Math.max(1, baseApl + (op.aplMod || 0) - stunPen);
+  // KT24 공식 코어 룰: 중첩되는 모든 APL 보정의 순합은 기본 APL 대비 +1 / -1을 초과할 수 없음
+  const netMod = Math.max(-1, Math.min(1, (op.aplMod || 0) - stunPen));
+  return Math.max(1, baseApl + netMod);
 }
 function getRemAp(op) {
   if (typeof op.remAp !== 'number') op.remAp = op.ready ? getMaxAp(op) : 0;
@@ -1004,6 +1038,30 @@ function normalizeState(p) {
   if (typeof p.devlan.prologueOpen !== 'boolean') p.devlan.prologueOpen = false;
   if (typeof p.devlan.activeTargetType === 'undefined') p.devlan.activeTargetType = null;
   if (typeof p.devlan.activeCardBuff !== 'string') p.devlan.activeCardBuff = '';
+  if (typeof p.devlan.topMapOpen !== 'boolean') p.devlan.topMapOpen = true;
+  if (!Array.isArray(p.devlan.escapedAllyIds)) p.devlan.escapedAllyIds = [];
+  if (!Array.isArray(p.devlan.m1SpawnAssignments)) p.devlan.m1SpawnAssignments = [];
+  if (!Array.isArray(p.devlan.m2Tunnels) || p.devlan.m2Tunnels.length !== 3) {
+    p.devlan.m2Tunnels = [
+      { id: 1, label: '터널 #1 (상단)', x: 142, y: 78, destroyed: false },
+      { id: 2, label: '터널 #2 (하단)', x: 142, y: 182, destroyed: false },
+      { id: 3, label: '터널 #3 (우측)', x: 252, y: 126, destroyed: false }
+    ];
+  }
+  if (!Array.isArray(p.devlan.m3ScannedOpIds)) p.devlan.m3ScannedOpIds = [];
+  if (!Array.isArray(p.devlan.m4Lairs)) p.devlan.m4Lairs = [];
+  if (typeof p.devlan.m4IgnoreRedrawUses !== 'number') p.devlan.m4IgnoreRedrawUses = 0;
+  if (typeof p.devlan.m4PeekCard === 'undefined') p.devlan.m4PeekCard = null;
+  if (!p.devlan.m5Zones || typeof p.devlan.m5Zones !== 'object') {
+    p.devlan.m5Zones = { 1: { checked: false, card: null }, 2: { checked: false, card: null }, 3: { checked: false, card: null } };
+  }
+  if (typeof p.devlan.m5RtRevealed !== 'boolean') p.devlan.m5RtRevealed = false;
+  if (typeof p.devlan.m6SelectedZone !== 'number') p.devlan.m6SelectedZone = 1;
+  if (!p.devlan.m6OpZones || typeof p.devlan.m6OpZones !== 'object') p.devlan.m6OpZones = {};
+  if (typeof p.devlan.quarrySighted !== 'boolean') p.devlan.quarrySighted = false;
+  if (!Array.isArray(p.devlan.m8Beacons)) p.devlan.m8Beacons = [];
+  if (!Array.isArray(p.devlan.m9DefianceUsedOpIds)) p.devlan.m9DefianceUsedOpIds = [];
+  if (!Array.isArray(p.devlan.m9DefianceHistory)) p.devlan.m9DefianceHistory = [];
   if (!Array.isArray(p.snapshots) || p.snapshots.length !== 3) p.snapshots = [null, null, null];
   if (!p.mission) p.mission = defaultMissionState();
   p.mission.pack = '2026';
@@ -1028,7 +1086,16 @@ function normalizeState(p) {
   if (!Array.isArray(p.board.smokes)) p.board.smokes = [];
   if (!Array.isArray(p.board.markers)) p.board.markers = [];
   ['my','enemy'].forEach(k => {
+    if (p.teams[k].factionId === 'legion_of_the_damned') {
+      p.teams[k].factionId = 'custom';
+      p.teams[k].label = '자유 편성 (이전 팀 변환)';
+      p.teams[k].activeStratPloys = [];
+      p.teams[k].usedFirefightPloys = [];
+      p.teams[k].selectedEquipIds = (p.teams[k].selectedEquipIds || []).filter(id => !String(id).startsWith('lotd_'));
+    }
     if (!p.teams[k].tpUses) p.teams[k].tpUses = {};
+    if (!p.teams[k].initCards || typeof p.teams[k].initCards !== 'object') p.teams[k].initCards = defaultInitCards();
+    ['reroll','mod1','mod2','mod3'].forEach(ck => { if (typeof p.teams[k].initCards[ck] !== 'number') p.teams[k].initCards[ck] = 0; });
     if (!p.teams[k].scores) p.teams[k].scores = defaultTeamScores();
     const sc = p.teams[k].scores;
     if (typeof sc.primaryLocked !== 'boolean') sc.primaryLocked = false;
@@ -1038,6 +1105,9 @@ function normalizeState(p) {
     if (typeof sc.tacRevealed !== 'boolean') sc.tacRevealed = false;
     if (!sc.tacProgress || typeof sc.tacProgress !== 'object') sc.tacProgress = {};
     if (!sc.tacTrack || typeof sc.tacTrack !== 'object') sc.tacTrack = { kills: 0, objectives: 0, positions: 0, actions: 0, note: '' };
+    if (!sc.customTacMeta || typeof sc.customTacMeta !== 'object') sc.customTacMeta = {};
+    if (!p.teams[k].tpEquipUsed || typeof p.teams[k].tpEquipUsed !== 'object') p.teams[k].tpEquipUsed = {};
+    if (!Array.isArray(p.teams[k].equipUsageLog)) p.teams[k].equipUsageLog = [];
     if (!Array.isArray(p.teams[k].equip)) p.teams[k].equip = defaultTeamEquip();
     p.teams[k].equip.forEach(eq => {
       if (eq && eq.id === 'stun') {
@@ -1160,7 +1230,7 @@ function goToView(v) {
 }
 
 // ============================================================================
-// 4-B. 메인 홈 화면 (view-home) & 13개 팩션 입문 가이드 (view-guide / 팝업)
+// 4-B. 메인 홈 화면 (view-home) & 12개 팩션 입문 가이드 (view-guide / 팝업)
 // ============================================================================
 function startNewMatchFlow() {
   state.appMode = 'killteam';
@@ -1252,7 +1322,7 @@ function renderGuideView() {
   const curFilter = state.guideFilter || 'all';
 
   const filterCats = [
-    { id: 'all', name: '전체 13개', icon: '📖', cnt: playableFactions.length },
+    { id: 'all', name: '전체 12개', icon: '📖', cnt: playableFactions.length },
     { id: 'imperium', name: '제국', icon: '🦅', cnt: playableFactions.filter(f => f.army === 'imperium').length },
     { id: 'chaos', name: '카오스', icon: '✴️', cnt: playableFactions.filter(f => f.army === 'chaos').length },
     { id: 'npo', name: 'NPO AI', icon: '🤖', cnt: npoFactions.length }
@@ -1894,10 +1964,6 @@ function deployRoster() {
       ops.push(makeOperative(tpl, c > 1 ? i : ''));
     }
   });
-
-  if (f.id === 'legion_of_the_damned') {
-    ops.forEach((o, idx) => { o.manifested = idx < 2; });
-  }
 
   const hasSpectreVox = f.id === 'spectre_squad' && ops.some(o => o.name.includes('복스'));
   const k = state.pickerTarget;

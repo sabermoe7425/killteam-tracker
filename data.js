@@ -1,5 +1,5 @@
 /* ============================================================================
-   KILL TEAM 3RD (KT24) v6.12 - 데이터 모듈 (data.js)
+   KILL TEAM 3RD (KT24) v6.22 - 데이터 모듈 (data.js)
    무기 / 팩션 / SVG 엠블럼 / 데블란 미션 01~09 / 특성·무기 사전 / 9개 킬팀 전투 특성
    ============================================================================ */
 
@@ -132,15 +132,18 @@ const W = {
     { name:'유탄 발사기 (크랙)', atk:4, hit:'3+', dmg:'4/5', wr:'관통 1' }
   ]},
   aodGrenades: { name:'크랙/프래그 수류탄 (명중+1)', type:'ranged', profiles:[
-    { name:'프래그 수류탄', atk:4, hit:'3+', dmg:'2/4', wr:'사거리 6", 폭발 2"' },
-    { name:'크랙 수류탄', atk:4, hit:'3+', dmg:'4/5', wr:'사거리 6", 관통 1' }
+    { name:'프래그 수류탄', atk:4, hit:'3+', dmg:'2/4', wr:'사거리 6", 폭발 2", 포화' },
+    { name:'크랙 수류탄', atk:4, hit:'3+', dmg:'4/5', wr:'사거리 6", 관통 1, 포화' }
   ]},
   aodSniperRifle: { name:'볼트 스나이퍼 라이플', type:'ranged', profiles:[
     { name:'볼트 스나이퍼 (처형)', atk:4, hit:'2+', dmg:'3/4', wr:'중화기 (질주 한정), 포화, 저밀도 색적, 무성' },
     { name:'볼트 스나이퍼 (하이퍼프래그)', atk:4, hit:'2+', dmg:'2/4', wr:'폭발 1", 중화기 (질주 한정), 무성' },
     { name:'볼트 스나이퍼 (모티스)', atk:4, hit:'2+', dmg:'3/3', wr:'궤멸 3, 중화기 (질주 한정), 관통 1, 무성' }
   ]},
-  aodSgtChainsword: { name:'체인소드', type:'melee', profiles:[{ name:'체인소드', atk:4, hit:'3+', dmg:'4/5', wr:'-' }] },
+  aodSgtChainsword: { name:'체인소드 (4A)', type:'melee', profiles:[{ name:'체인소드', atk:4, hit:'3+', dmg:'4/5', wr:'-' }] },
+  aodIntSgtPowerWeapon: { name:'파워 웨폰 (4A)', type:'melee', profiles:[{ name:'파워 웨폰', atk:4, hit:'3+', dmg:'4/6', wr:'살상 5+' }] },
+  aodIntSgtPowerFist: { name:'파워 피스트 (4A)', type:'melee', profiles:[{ name:'파워 피스트', atk:4, hit:'4+', dmg:'5/7', wr:'무자비' }] },
+  aodIntSgtThunderHammer: { name:'썬더 해머 (4A)', type:'melee', profiles:[{ name:'썬더 해머', atk:4, hit:'4+', dmg:'5/6', wr:'충격, 혼미' }] },
   aodChainsword: { name:'체인소드', type:'melee', profiles:[{ name:'체인소드', atk:5, hit:'3+', dmg:'4/5', wr:'-' }] },
   aodPowerWeapon: { name:'파워 웨폰', type:'melee', profiles:[{ name:'파워 웨폰', atk:5, hit:'3+', dmg:'4/6', wr:'살상 5+' }] },
 
@@ -316,14 +319,6 @@ const W = {
   pmPlagueWind: { name:'역병의 바람', type:'ranged', profiles:[{ name:'역병의 바람', atk:6, hit:'3+', dmg:'2/3', wr:'사이킥, 포화, 중상, 격류 1", 독성' }] },
   pmCorruptedStaff: { name:'부패한 지팡이', type:'melee', profiles:[{ name:'부패한 지팡이', atk:4, hit:'3+', dmg:'3/4', wr:'사이킥, 중상, 충격, 혼미, 독성' }] },
 
-  // --- 리전 오브 더 댐드 (Legion of the Damned) ---
-  lotdBlazingBlade: { name:'블레이징 블레이드', type:'melee', profiles:[{ name:'블레이징 블레이드', atk:5, hit:'3+', dmg:'4/6', wr:'살상 5+' }] },
-  lotdSpectralWeapons: { name:'스펙트럴 웨폰', type:'melee', profiles:[{ name:'스펙트럴 웨폰', atk:4, hit:'3+', dmg:'3/4', wr:'무자비' }] },
-  lotdHeavyFlamer: { name:'헤비 플레이머', type:'ranged', profiles:[
-    { name:'헤비 플레이머 (표준)', atk:5, hit:'2+', dmg:'3/3', wr:'사거리 8", 중화기 (재배치 한정), 포화, 격류 2"' },
-    { name:'헤비 플레이머 (집중 분사)', atk:4, hit:'2+', dmg:'3/3', wr:'사거리 4", 중화기 (재배치 한정), 포화, 저밀도 색적, 격류 0"' }
-  ]},
-
   // --- 이그잭션 스쿼드 (Exaction Squad) ---
   exShotgunProctor: { name:'컴뱃 샷건 (프록터)', type:'ranged', profiles:[
     { name:'컴뱃 샷건 (근거리)', atk:4, hit:'2+', dmg:'4/4', wr:'사거리 6"' },
@@ -458,11 +453,6 @@ const FACTION_ICONS = {
     <circle cx="18" cy="12" r="5.5" stroke="currentColor" stroke-width="2" fill="currentColor" fill-opacity="0.18"/>
     <circle cx="11.5" cy="23" r="5.5" stroke="currentColor" stroke-width="2" fill="currentColor" fill-opacity="0.18"/>
     <circle cx="24.5" cy="23" r="5.5" stroke="currentColor" stroke-width="2" fill="currentColor" fill-opacity="0.18"/>
-  </svg>`,
-  legion_of_the_damned: `<svg viewBox="0 0 36 36" fill="none">
-    <path d="M18 4C21 9 26 11 26 18C26 23 23 26 22 27V31H14V27C13 26 10 23 10 18C10 11 15 9 18 4Z" stroke="currentColor" stroke-width="1.9" fill="currentColor" fill-opacity="0.16" stroke-linejoin="round"/>
-    <circle cx="14.8" cy="19" r="1.8" fill="currentColor"/><circle cx="21.2" cy="19" r="1.8" fill="currentColor"/>
-    <path d="M16 27V31M20 27V31" stroke="currentColor" stroke-width="1.6"/>
   </svg>`,
   exaction_squad: `<svg viewBox="0 0 36 36" fill="none">
     <path d="M8 6H28V19C28 26 18 32 18 32C18 32 8 26 8 19V6Z" stroke="currentColor" stroke-width="2" fill="currentColor" fill-opacity="0.15" stroke-linejoin="round"/>
@@ -767,7 +757,7 @@ const FACTIONS = {
       { key:'aq_gunfighter', name:'건파이터', role:'쌍권총', w:8, apl:2, sv:'4+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['강하 투입'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.aqTwinLaspistols, W.aqKnife] },
       { key:'aq_grenadier', name:'그레네디어', role:'폭발물', w:8, apl:2, sv:'4+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['강하 투입','수류탄 명중+1'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.aqLaspistol, W.aqMeltaBomb, W.aqKnife] },
       { key:'aq_marksman', name:'마크스맨', role:'저격', w:8, apl:2, sv:'4+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['강하 투입'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.aqLongLas, W.aqKnife] },
-      { key:'aq_precursor', name:'프리커서', role:'근접', w:8, apl:2, sv:'4+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['강하 투입','근접 반격'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.aqLaspistol, W.aqDagger] },
+      { key:'aq_precursor', name:'프리커서', role:'근접', w:8, apl:2, sv:'4+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['강하 투입','다이내믹(사격/근접 후 무료 3" 질주 · 26.08)'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.aqLaspistol, W.aqDagger] },
       { key:'aq_gunner_plasma', name:'거너 (플라즈마)', role:'특수화기', w:8, apl:2, sv:'4+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['강하 투입'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.aqPlasmaCarbine, W.aqKnife] },
       { key:'aq_gunner_melta', name:'거너 (멜타)', role:'특수화기', w:8, apl:2, sv:'4+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['강하 투입'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.aqMeltaCarbine, W.aqKnife] },
       { key:'aq_trooper', name:'트루퍼', role:'강습병', w:8, apl:2, sv:'4+', m:'6"', duplicate:true, triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['강하 투입'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.aqLascarbine, W.aqKnife] }
@@ -789,26 +779,26 @@ const FACTIONS = {
             { id:'auto', label:'오토 볼트 라이플', weapons:[W.aodAutoBoltRifle] },
             { id:'stalker', label:'스토커 볼트 라이플', weapons:[W.aodStalkerBoltRifle] }
           ]},
-          { id:'melee', label:'근접 무장', selected:'power', options:[
-            { id:'power', label:'파워 웨폰', weapons:[W.aodPowerWeapon] },
-            { id:'fist', label:'파워 피스트', weapons:[W.aodSgtPowerFist] },
-            { id:'hammer', label:'썬더 해머', weapons:[W.aodThunderHammer] },
-            { id:'chain', label:'체인소드', weapons:[W.aodSgtChainsword] },
-            { id:'fists', label:'피스트', weapons:[W.ncFists] }
+          { id:'melee', label:'근접 무장 (4A)', selected:'power', options:[
+            { id:'power', label:'파워 웨폰 (4A)', weapons:[W.aodIntSgtPowerWeapon] },
+            { id:'fist', label:'파워 피스트 (4A)', weapons:[W.aodIntSgtPowerFist] },
+            { id:'hammer', label:'썬더 해머 (4A)', weapons:[W.aodIntSgtThunderHammer] },
+            { id:'chain', label:'체인소드 (4A)', weapons:[W.aodSgtChainsword] },
+            { id:'fists', label:'피스트 (4A)', weapons:[W.ncFists] }
           ]}
         ], fixedWeapons:[] },
       { key:'aod_assault_sgt', name:'어썰트 서전트', role:'리더', w:15, apl:3, sv:'3+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['아스타르테스'], customAlert:'', customCond:'' },
         slots:[
-          { id:'ranged', label:'피스톨', selected:'plasma', options:[
-            { id:'plasma', label:'플라즈마 피스톨', weapons:[W.ncPlasmaPistol] },
-            { id:'heavy_bolt', label:'헤비 볼트 피스톨', weapons:[W.aodHeavyBoltPistol] },
-            { id:'flamer', label:'핸드 플레이머', weapons:[W.aodHandFlamer] }
-          ]},
-          { id:'melee', label:'근접 무장', selected:'fist', options:[
-            { id:'fist', label:'파워 피스트', weapons:[W.aodSgtPowerFist] },
-            { id:'power', label:'파워 웨폰', weapons:[W.aodPowerWeapon] },
-            { id:'hammer', label:'썬더 해머', weapons:[W.aodThunderHammer] },
-            { id:'chain', label:'체인소드', weapons:[W.aodChainsword] }
+          { id:'kit', label:'공식 합법 무장 조합 (5A)', selected:'plasma_chain', options:[
+            { id:'plasma_chain', label:'플라즈마 피스톨 & 체인소드', weapons:[W.ncPlasmaPistol, W.aodChainsword] },
+            { id:'hbolt_fist', label:'헤비 볼트 피스톨 & 파워 피스트', weapons:[W.aodHeavyBoltPistol, W.aodSgtPowerFist] },
+            { id:'hbolt_power', label:'헤비 볼트 피스톨 & 파워 웨폰', weapons:[W.aodHeavyBoltPistol, W.aodPowerWeapon] },
+            { id:'hbolt_hammer', label:'헤비 볼트 피스톨 & 썬더 해머', weapons:[W.aodHeavyBoltPistol, W.aodThunderHammer] },
+            { id:'hbolt_chain', label:'헤비 볼트 피스톨 & 체인소드', weapons:[W.aodHeavyBoltPistol, W.aodChainsword] },
+            { id:'flamer_fist', label:'핸드 플레이머 & 파워 피스트', weapons:[W.aodHandFlamer, W.aodSgtPowerFist] },
+            { id:'flamer_power', label:'핸드 플레이머 & 파워 웨폰', weapons:[W.aodHandFlamer, W.aodPowerWeapon] },
+            { id:'flamer_hammer', label:'핸드 플레이머 & 썬더 해머', weapons:[W.aodHandFlamer, W.aodThunderHammer] },
+            { id:'flamer_chain', label:'핸드 플레이머 & 체인소드', weapons:[W.aodHandFlamer, W.aodChainsword] }
           ]}
         ], fixedWeapons:[] }
     ],
@@ -835,7 +825,7 @@ const FACTIONS = {
   deathwatch: {
     id:'deathwatch', army:'imperium', name:'데스워치', eng:'Deathwatch', tag:'외계인 사냥꾼', color:'#64748b',
     minSize:5, maxSize:5, leaderMode:'none',
-    ruleSummary:'베테랑 아스타르테스(2회 사격/근접) · 특수 탄약(특수 탄약) · 외계인 상대 혹독 (26.12 패치)',
+    ruleSummary:'베테랑 아스타르테스(2회 사격/근접) · 특수 탄약(SIA) · Suffer Not the Alien(비제국 집요 / 제노스 혹독 · 26.12.02)',
     ruleText:'11종 중 중복 없이 5명 선택 (그라비스 최대 1명)',
     recommended:['dw_sergeant','dw_aegis','dw_blademaster','dw_bombard','dw_gunner'],
     leaders:[],
@@ -857,7 +847,7 @@ const FACTIONS = {
   murderwing: {
     id:'murderwing', army:'chaos', name:'머더윙', eng:'Murderwing', tag:'카오스 랩터', color:'#9333ea',
     minSize:6, maxSize:6, leaderMode:'fixed',
-    ruleSummary:'점프 팩(도약 & 공중 행동) · 아스타르테스(2회 사격/근접)',
+    ruleSummary:'점프 팩(BOOST 도약 돌격 7" 상향 · 일반 돌격 8" 유지 [26.12.02 패치]) · 아스타르테스(2회 사격/근접)',
     ruleText:'카오스 로드(필수) + 5명 선택 (총 6명 · 플라즈마/멜타 최대 2명)',
     recommended:['mw_lord','mw_champion','mw_curseclaw','mw_depredator','mw_skysear','mw_warptalon'],
     leaders:[{
@@ -907,7 +897,7 @@ const FACTIONS = {
   celestian_insidiants: {
     id:'celestian_insidiants', army:'imperium', name:'셀레스티안 인시디언트', eng:'Celestian Insidiants', tag:'마녀 사냥꾼', color:'#e11d48',
     minSize:9, maxSize:9, leaderMode:'fixed',
-    ruleSummary:'고무(중상) · 순교(6" 축복) · 성유물 TP당 1주사위 무시 (26.12 패치)',
+    ruleSummary:'고무(중상) · 순교(6" 축복) · 성유물(행동당 1회·전투당 2회 6+ 무시)',
     ruleText:'슈페리어(필수) + 8명 선택 (총 9명 · 크리메이터 최대 2명)',
     recommended:['ci_superior','ci_abjuror','ci_censor','ci_cremator','ci_denuncia','ci_mortisanctus','ci_reliquarius','ci_warrior','ci_warrior'],
     leaders:[{
@@ -941,7 +931,7 @@ const FACTIONS = {
       slots:[], fixedWeapons:[W.spScopedCarbine, W.spBionicArm]
     }],
     pool:[
-      { key:'sp_beacon', name:'복스-릴레이 비콘', role:'필수 장치', w:3, apl:1, sv:'5+', m:'0"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['선배치','6" 신호(APL+1)','소모품'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[] },
+      { key:'sp_beacon', name:'복스-릴레이 비콘', role:'필수 장치', w:3, apl:1, sv:'5+', m:'0"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['선배치','6" 신호(APL+1)','소모품(본체 통과 가능·26.10)'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[] },
       { key:'sp_medicae', name:'야전 의무병', role:'의무병', w:8, apl:2, sv:'5+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, isMedic:true, medicUsed:false, tags:['메딕!','메디킷(2D3)','위장 망토'], customAlert:'', customCond:'' },
         slots:[{ id:'main', label:'주무기 선택', selected:'carbine', options:[
           { id:'carbine', label:'라스카빈 & 개머리판', weapons:[W.spLascarbine, W.spGunButt] },
@@ -1115,33 +1105,6 @@ const FACTIONS = {
     ]
   },
 
-  legion_of_the_damned: {
-    id:'legion_of_the_damned', army:'imperium', name:'리전 오브 더 댐드', eng:'Legion of the Damned', tag:'망령 마린', color:'#ea580c',
-    minSize:8, maxSize:8, leaderMode:'fixed',
-    ruleSummary:'현현(TP 1~3 매 턴 2명 증원) · 파이로모티스(턴마다 APL3→2회공격→피해+1)',
-    ruleText:'서전트(필수) + 7명 선택 (스펙트럴 중복 가능, 총 8명)',
-    recommended:['lotd_sgt','lotd_ancient','lotd_gunner','lotd_incinerator','lotd_spectral','lotd_spectral','lotd_spectral','lotd_spectral'],
-    leaders:[{
-      key:'lotd_sgt', name:'리지오네어 서전트', role:'리더', w:13, apl:3, sv:'3+', m:'6"',
-      triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['파이로모티스+1','아이언 헤일로','대응 시 명령 변경'], customAlert:'', customCond:'' },
-      slots:[{ id:'loadout', label:'무장 조합', selected:'blade', options:[
-        { id:'blade', label:'볼트 피스톨 + 블레이징 블레이드', weapons:[W.legBoltPistol, W.lotdBlazingBlade] },
-        { id:'plasma', label:'플라즈마 피스톨 + 체인소드', weapons:[W.legPlasmaPistol, W.legChainsword] }
-      ]}], fixedWeapons:[]
-    }],
-    pool:[
-      { key:'lotd_ancient', name:'리지오네어 에인션트', role:'깃발', w:12, apl:2, sv:'3+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['파이로모티스','벡실라 모르티스(6" 파이로+1)','아이콘 베어러(점령 APL+1)'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.legBoltgun, W.lotdSpectralWeapons] },
-      { key:'lotd_gunner', name:'리지오네어 거너', role:'화기', w:12, apl:2, sv:'3+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['파이로모티스'], customAlert:'', customCond:'' },
-        slots:[{ id:'special', label:'특수 화기', selected:'melta', options:[
-          { id:'melta', label:'멜타건', weapons:[W.legMelta] },
-          { id:'plasma', label:'플라즈마 건', weapons:[W.legPlasmaGun] }
-        ]}], fixedWeapons:[W.legBoltPistol, W.lotdSpectralWeapons]
-      },
-      { key:'lotd_incinerator', name:'리지오네어 인시너레이터', role:'중화기', w:12, apl:2, sv:'3+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['파이로모티스','불타는 선봉(현현 시 중화기 무시)'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.legBoltPistol, W.lotdHeavyFlamer, W.lotdSpectralWeapons] },
-      { key:'lotd_spectral', name:'스펙트럴 리지오네어', role:'보병', duplicate:true, w:12, apl:2, sv:'3+', m:'6"', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['파이로모티스','불꽃의 복수(현현 보너스)'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.legBoltgun, W.lotdSpectralWeapons] }
-    ]
-  },
-
   exaction_squad: {
     id:'exaction_squad', army:'imperium', name:'이그잭션 스쿼드', eng:'Exaction Squad', tag:'아뎁투스 아비테스', color:'#2563eb',
     minSize:11, maxSize:11, leaderMode:'fixed',
@@ -1186,12 +1149,12 @@ const FACTIONS = {
 // ============================================================================
 const TRAIT_GLOSSARY = {
   // 상태 & 공통 키워드
-  '부상': '현재 체력(W)이 최대 체력의 절반 미만일 때 부상 상태가 됩니다. 이동력(M) -2", 공격 명중 수치 +1 악화 페널티를 받습니다. (부상 무시 특성 보유 시 예외)',
+  '부상': '현재 체력(W)이 최대 체력의 절반 미만일 때 부상 상태가 됩니다. 이동력(M) -2"(최솟값 4" 미만으로 감소 불가), 공격 명중 수치 +1 악화 페널티를 받습니다. (부상 무시 특성 보유 시 예외)',
   '엄폐': '지형 1" 이내에 있고 사격선이 해당 지형을 통과하면 엄폐 상태가 되어 방어 주사위 1개를 일반 성공으로 자동 보전합니다. (26.12 패치: 휴대용 바리케이드는 내부에 위치해야 엄폐 인정)',
   '고지': '대상보다 2" 이상 높은 지형(고지)에서 교전 대상을 사격할 때 정확 1(4" 이상은 정확 2)을 얻습니다. 은폐 대상에는 Accurate가 적용되지 않으며, 저밀도 엄폐 뒤 은폐 적은 조준 가능하나 방어자가 강화 엄폐(일반 2개 또는 치명 1개)를 얻습니다.',
   '오라 활성': '주변 아군/적군에게 영향을 주는 오라(공포·널 필드·제압·고무 등)가 발동 중인 상태입니다. 근접전 시 공포 오라 스위치가 자동 연동됩니다.',
-  '엄호 중': '엄호 토큰 유지 상태: 적 모델이 행동을 마쳤을 때(또는 이동 중 시야에 들어왔을 때) 즉시 인터럽트하여 무료 사격/근접 행동을 수행할 수 있습니다. 수행 시 엄호 상태가 해제됩니다.',
-  '혼미': '혼미 상태 이상: 대상의 다음 운용이 끝날 때까지 APL이 1 감소합니다. (26.12 패치: 섬광탄 스턴 판정은 투척자의 유효 대상 2+, 그 외 3+)',
+  '엄호 중': '엄호 토큰 유지 상태: 적 행동 종료 시 무료 사격/근접 인터럽트를 수행할 수 있습니다. [공식 업데이트] 대응(Counteract) 중에는 엄호 불가, 엄호 인터럽트 수행 요원은 같은 TP 대응 불가.',
+  '혼미': '혼미 상태 이상: 대상의 다음 운용이 끝날 때까지 APL이 1 감소합니다. (공식 패치: 섬광탄 6" 대상 및 1" 스플래시 — 투척자의 유효 대상 2+, 비유효 3+)',
   '독성': '독성 상태 이상: 운용 종료 시 또는 팩션 규칙에 따라 추가 피해를 받거나 디버프를 체크합니다.',
   '마커 운반': '미션 목표물(전리품·스캔 데이터 등)을 운반(획득 / 운반) 중인 상태입니다. 무력화 시 그 위치에 마커를 떨어뜨립니다.',
   '대응 완료': '이번 전환점(TP)에 이미 반격(대응 · 1 AP)을 1회 수행했습니다. 요원당 턴별 1회 제한이며 다음 TP에 자동 초기화됩니다.',
@@ -1252,7 +1215,7 @@ const TRAIT_GLOSSARY = {
   '전 구역 엄호': '개방 지형(볼쿠스 등)에서도 실내전처럼 엄호 행동을 수행할 수 있습니다.',
 
   // 머더윙
-  '점프 팩': '도약 이동으로 지형과 적을 뛰어넘어 고지/후방에 급습하며, 도약 직후 강력한 공격 보너스를 얻습니다.',
+  '점프 팩': '도약(BOOST) 이동으로 지형과 적을 뛰어넘어 고지/후방에 급습합니다. [26.12.02 공식 패치] BOOST 비행 돌격 거리가 기존 6"에서 7"로 상향되었으며, 일반 지상 돌격은 기존과 동일하게 8"(M+2")입니다.',
   '저주의 길': '카오스 로드 전용(Path to Damnation): 피격 시 1D6을 굴려 현재 저주 포인트보다 높으면 피해를 경감하고, 낮으면 자해 피해를 입는 도박형 방어입니다.',
   '도전(+1CP)': '챔피언이 적 리더/엘리트를 근접전으로 격파하면 추가 CP를 획득합니다.',
   '스내치(도약)': '커스클로가 점프 팩 도약 이동 중 목표물이나 적을 낚아채며 기동합니다.',
@@ -1336,10 +1299,9 @@ const TRAIT_GLOSSARY = {
   '카디아를 위하여 (근접+1)': '카스킨 무술 숙련: 근접전 타격 시 일반 및 결정적 피해량을 각각 +1 증가시킵니다.',
   '카오스의 낙인': '리저너리 팩션 규칙: 각 요원이 코른·너글·슬라네쉬·젠취·언디바이디드 낙인을 선택해 근접/내구/기동/사격 보너스를 얻습니다.',
   '역겨운 강인함': '플레이그 마린 팩션 규칙: 3 이상의 피해를 받을 때마다 1D6을 굴려 4+가 나오면 피해 1을 경감하며, 독성 토큰으로 지속 피해를 줍니다.',
-  '파이로모티스': '리전 오브 더 댐드 팩션 규칙: TP 1~3 매 턴 증원(현현)하며 턴이 지날수록 APL 3 → 2회 공격 → 피해 +1로 단계별 강화됩니다.',
   '무자비한 효율': '이그잭션 스쿼드 팩션 규칙: 아군과 근접 교전 중인 적에게도 사격 가능하며, 방패 진압(진압*)과 정의의 표식(맹공)으로 제압합니다.',
   '정예 야전술': '스펙터 스쿼드 팩션 규칙: 야전술 포인트로 적 운용에 인터럽트하며, 위장 망토로 엄폐 방어 성공을 추가 확보합니다.',
-  '바리케이드': '저밀도 엄폐 구조물: 방어자가 바리케이드 1" 이내(휴대용 바리케이드는 내부)에 있고 사격선이 통과하면 방어 주사위 1개를 자동 성공(엄폐)으로 확보합니다.',
+  '바리케이드': '엄폐 구조물: 저밀도(×2)·고밀도(드롭존 4" 내 ×1)·휴대용(밀착 엄폐 시 보호 SV +1 최대 2+, 안쪽 밀착 시 1 AP 이동력 -2" 동반 이동)으로 구분됩니다.',
   '사다리': '고지 상층 이동 보조 장비: 사다리를 타고 올라가 아래를 쏠 때는 공격자 기준으로 2"↑ 또는 4"↑ 옵션을 켜고, 아래에서 위를 쏠 때는 동일 높이로 둡니다.'};
 
 // v6.5 팩션 옵션·배너 1줄 요약 매핑
@@ -1370,7 +1332,7 @@ const WEAPON_RULE_PATTERNS = [
   { re: /^(?:관통|piercing)\s*(\d+)/i, fn: (m) => ({ title: `관통 ${m[1]}`, desc: `방어자가 준비할 주사위가 ${m[1]}개 감소합니다. (최소 0개)` }) },
   { re: /^(\d+)"\s*(?:궤멸|devastating)\s*(\d+)/i, fn: (m) => ({ title: `${m[1]}" 궤멸 ${m[2]}`, desc: `보전한 결정적 성공마다 주요 대상과 주변 ${m[1]}인치 이내 시야에 들어오는 다른 요원에게 즉시 ${m[2]}의 피해를 입힙니다.` }) },
   { re: /^(?:궤멸|devastating)\s*(\d+)/i, fn: (m) => ({ title: `궤멸 ${m[1]}`, desc: `보전한 결정적 성공 하나마다 대상에게 즉시 ${m[1]}만큼의 피해를 입힙니다. 해당 결정적 성공은 처리 과정에서도 유지됩니다.` }) },
-  { re: /^(?:폭발|blast)\s*(\d+)/i, fn: (m) => ({ title: `폭발 ${m[1]}"`, desc: `주요 대상을 사격한 뒤, 그로부터 ${m[1]}인치 이내 시야에 들어오는 모든 요원을 2차 대상으로 사격합니다. 주요 대상이 엄폐나 차폐 중이었다면 2차 대상도 같은 방호 보너스를 받습니다.` }) },
+  { re: /^(?:폭발|blast)\s*(\d+)/i, fn: (m) => ({ title: `폭발 ${m[1]}"`, desc: `주요 대상을 사격한 뒤, 그로부터 ${m[1]}인치 이내 시야에 들어오는 모든 요원을 2차 대상으로 사격합니다. 2차 대상의 엄폐와 차폐는 사격자가 아닌 주요 대상 위치 기준으로 판정합니다.` }) },
   { re: /^(?:격류|torrent)\s*(\d+)/i, fn: (m) => ({ title: `격류 ${m[1]}"`, desc: `주요 대상과 그로부터 ${m[1]}인치 이내이며 아군의 장악 범위 바깥에 있고 시야에 들어오는 다른 적 요원을 2차 대상으로 선택해 사격합니다.` }) },
   { re: /^(?:한도|limited)\s*(\d+)/i, fn: (m) => ({ title: `한도 ${m[1]}`, desc: `전투 중 무기를 ${m[1]}번 사용하면 더 이상 사용할 수 없습니다. 폭발 등 한 번의 행동에서 여러 번 사격해도 1회 사용으로 간주합니다.` }) },
   { re: /^(?:정확|accurate)\s*(\d+)/i, fn: (m) => ({ title: `정확 ${m[1]}`, desc: `공격 주사위 굴림 전에 주사위 중 ${m[1]}개를 일반 성공으로 보전할 수 있습니다. 다수의 정확 규칙이 중첩되어도 최대 정확 2까지만 적용됩니다.` }) },
@@ -1378,7 +1340,7 @@ const WEAPON_RULE_PATTERNS = [
   { re: /^(?:중화기\s*\(재배치\s*한정\)|heavy\s*\(reposition only\))/i, fn: () => ({ title: '중화기 (재배치 한정)', desc: '운용 중 이동이나 대응 중에는 사용할 수 없으나, 재배치 이동과는 병행할 수 있습니다. 엄호 규칙은 방해하지 않습니다.' }) },
   { re: /^(?:중화기|heavy)$/i, fn: () => ({ title: '중화기', desc: '운용 중 이동했거나 대응 중에는 사용할 수 없으며, 사격 후에도 이동할 수 없습니다. 엄호 규칙은 방해하지 않습니다.' }) },
   { re: /^(?:무성|silent)/i, fn: () => ({ title: '무성', desc: '은폐 명령 상태일 때도 사격할 수 있습니다.' }) },
-  { re: /^(?:과열|hot)/i, fn: () => ({ title: '과열', desc: '사용 후 D6을 굴려 명중 수치보다 낮으면 사격한 요원 자신이 주사위 눈의 2배만큼 피해를 입습니다. 한 번의 행동에서 여러 번 사격해도 판정은 1회만 진행합니다.' }) },
+  { re: /^(?:과열|hot)/i, fn: () => ({ title: '과열', desc: '사용 후 D6을 굴려 무기의 기본 명중 수치(부상 등 보정 미적용)보다 낮으면 사격한 요원 자신이 주사위 눈의 2배만큼 피해를 입습니다. 한 번의 행동에서 여러 번 사격해도 판정은 1회만 진행합니다.' }) },
   { re: /^(?:저밀도\s*색적|seek\s+light)/i, fn: () => ({ title: '저밀도 색적', desc: '유효 대상을 정할 때 저밀도 지형으로는 엄폐 상태가 될 수 없습니다. 엄폐 방호 자체는 제거하지 않습니다.' }) },
   { re: /^(?:색적|seek|indirect)/i, fn: () => ({ title: '색적', desc: '유효 대상을 정할 때 지형으로 엄폐 상태가 될 수 없습니다. 단, 엄폐 방호는 제거하지 않습니다.' }) },
   { re: /^(?:포화|saturate)/i, fn: () => ({ title: '포화', desc: '방어자는 엄폐 방호를 받을 수 없습니다.' }) },
@@ -1628,7 +1590,7 @@ const FACTION_COMBAT_ABILITIES = [
     id: 'dw_sia', factionId: 'deathwatch', phase: 'attack', mode: 'ranged',
     name: '데스워치: 특수 탄약',
     effect: '선택한 특수 탄약(살상 5+ / 결정적 관통 1 / 파쇄 / 중상 / 궤멸 1)을 이번 사격에 즉시 적용합니다.',
-    restriction: '턴당 1회 (볼트 계열 무기 한정 · 상단 배너에서 특수 탄약 종류 선택 가능)',
+    restriction: '기본 TP당 1회 (전용 장비 [탄약 비축고(dw_e2)] 사용 시 해당 TP 최대 2회 · 서로 다른 무기 규칙 선택)',
     maxPerTp: 1,
     match: () => true,
     apply: (ctx) => {
@@ -1708,9 +1670,6 @@ const FACTION_COMBAT_ABILITIES = [
         const cut = Math.min(3, Math.ceil(ctx.dmg / 2));
         ctx.team.damnationPts = Math.min(6, pts + 1);
         ctx.reduceDmg(cut, `저주의 길 성공 (1D6=${r} > 저주 ${pts}pt)! 피해 -${cut} 경감 · 저주 ${ctx.team.damnationPts}pt로 상승`);
-      } else if (typeof hasTeamEquip === 'function' && hasTeamEquip(ctx.team, 'mw_e4')) {
-        if (typeof consumeTeamEquipOne === 'function') consumeTeamEquipOne(ctx.teamKey, 'mw_e4');
-        toast(`저주의 길 실패 (1D6=${r} ≤ 저주 ${pts}pt) — 저주받은 부적 발동으로 자해(+1) 무효화`);
       } else {
         ctx.reduceDmg(-1, `저주의 길 실패 (1D6=${r} ≤ 저주 ${pts}pt)! 어둠의 대가로 피해 +1`);
       }
@@ -1790,7 +1749,7 @@ const FACTION_COMBAT_ABILITIES = [
     effect: '엄폐 상태일 때 추가 일반 방어 성공 1개를 자동 보전합니다 (총 2개 자동 방어).',
     restriction: '비콘 제외 스펙터 모델 · 엄폐 상태일 때 조건부 상시',
     maxPerTp: null,
-    match: (ctx) => ctx.op && !ctx.op.name.includes('비콘') && combat && combat.cover && !(typeof hasTeamEquip === 'function' && hasTeamEquip(ctx.team, 'sp_e1')),
+    match: (ctx) => ctx.op && !ctx.op.name.includes('비콘') && combat && combat.cover,
     apply: () => {
       if (combat) combat.extraCoverSaves = (combat.extraCoverSaves || 0) + 1;
       toast('스펙터 위장 망토 발동! 자동 방어 +1 추가');
@@ -1901,7 +1860,7 @@ const FACTION_COMBAT_ABILITIES = [
     maxPerTp: null,
     match: (ctx) => ctx.op && ctx.op.chaosMark === 'nurgle' && ctx.dmg >= 3,
     apply: (ctx) => {
-      const need = (ctx.dmgInfo && ctx.dmgInfo.legSickeningResil) ? 4 : 5;
+      const need = 5;
       const r = rollD6();
       if (r >= need) ctx.reduceDmg(1, `역겨운 활력 1D6=${r} (${need}+ 성공${need===4?'·역겨운 복원력':''})! 피해 -1`);
       else toast(`역겨운 활력 1D6=${r} (${need}+ 실패)`);
@@ -1945,17 +1904,28 @@ const FACTION_COMBAT_ABILITIES = [
   },
   {
     id: 'ci_reliquary_ignore', factionId: 'celestian_insidiants', phase: 'damage', mode: 'any',
-    name: '성유물: 신앙의 가호 (TP당 1주사위 무시)',
-    effect: '공격 성공 주사위 1개(결정적 성공 또는 일반 명중 1회분)의 피해를 완전히 무시합니다. (26.12 패치)',
-    restriction: '셀레스티안 인시디언트 팀 전체 공유 · TP당 1회 제한',
-    maxPerTp: 1,
-    match: (ctx) => ctx.dmg > 0,
+    name: '성유물(ci_e1): 신앙의 가호 (6+ 시 1주사위 무시)',
+    effect: '1D6(고무 상태면 2D6)을 굴려 6이 나오면 공격 성공 주사위 1개의 피해를 완전히 무시합니다.',
+    restriction: '전용 장비 [성유물(ci_e1)] 선택 시에만 발동 · 성공 기준 행동당 최대 1회 · 전투당 최대 2회',
+    maxPerTp: null,
+    match: (ctx) => ctx.dmg > 0 && typeof canUseTeamEquip === 'function' && canUseTeamEquip(ctx.team, 'ci_e1'),
     apply: (ctx) => {
-      markTpUsed(ctx.team, 'ci_reliquary_ignore');
-      const blk = ctx.dmgInfo
-        ? (ctx.dmgInfo.critHits > 0 ? ctx.dmgInfo.critDmgVal : ctx.dmgInfo.normDmgVal)
-        : Math.min(ctx.dmg, 4);
-      ctx.reduceDmg(blk, `성유물 발동! 공격 1주사위(-${blk} 피해) 완전 무시`);
+      const diceCnt = (ctx.op && ctx.op.inspiring) ? 2 : 1;
+      const rolls = Array.from({ length: diceCnt }, () => rollD6());
+      if (rolls.includes(6)) {
+        if (typeof recordTeamEquipUse === 'function') {
+          recordTeamEquipUse(ctx.teamKey, 'ci_e1', `${ctx.op ? ctx.op.name : '아군'} (${rolls.join(', ')}) 6+ 성공 → 1주사위 피해 무시`);
+        }
+        const blk = ctx.dmgInfo
+          ? (ctx.dmgInfo.critHits > 0 ? ctx.dmgInfo.critDmgVal : ctx.dmgInfo.normDmgVal)
+          : Math.min(ctx.dmg, 4);
+        ctx.reduceDmg(blk, `성유물 6+ 성공 (${rolls.join(', ')})! 공격 1주사위(-${blk} 피해) 완전 무시`);
+      } else {
+        if (typeof addBattleLog === 'function') {
+          addBattleLog(`⛪ [${ctx.op ? ctx.op.name : '아군'}] 성유물 판정 실패 (${rolls.join(', ')}) — 성공 횟수 미차감`);
+        }
+        toast(`⛪ 성유물 판정 실패 (${rolls.join(', ')} · 6 미달, 횟수 유지)`);
+      }
     }
   },
   {
@@ -1982,26 +1952,22 @@ const FACTION_COMBAT_ABILITIES = [
   {
     id: 'pm_disgustingly_resilient', factionId: 'plague_marines', phase: 'damage', mode: 'any',
     name: '역겨운 강인함',
-    effect: '3 이상의 피해를 받을 때 1D6을 굴려 4+면 피해를 1 경감합니다.',
+    effect: '3 이상의 피해를 받을 때 1D6을 굴려 4+면 피해를 1 경감합니다. ([역겨운 복원력] 활성 시 굴림 없이 자동 -1, 최소 2)',
     restriction: '플레이그 마린 전원 · 피해 3 이상 시 상시',
     maxPerTp: null,
     match: (ctx) => ctx.dmg >= 3,
     apply: (ctx) => {
-      const need = (ctx.dmgInfo && ctx.dmgInfo.pmSickeningResil) ? 3 : 4;
-      const r = rollD6();
-      if (r >= need) {
-        ctx.reduceDmg(1, `역겨운 강인함 1D6=${r} (${need}+ 성공${need===3?'·역겨운 저항':''})! 피해 -1`);
+      if (ctx.dmgInfo && ctx.dmgInfo.pmSickeningResil) {
+        const red = Math.max(0, Math.min(1, ctx.dmg - 2));
+        ctx.reduceDmg(red, `역겨운 복원력(Sickening Resilience): 주사위 없이 자동 피해 -${red} (최소 2)!`);
         return;
       }
-      const hasIconEquip = typeof hasTeamEquip === 'function' && hasTeamEquip(ctx.team, 'pm_e4');
-      const hasIconOp = ctx.team && Array.isArray(ctx.team.operatives) && ctx.team.operatives.some(o => o.currentWounds > 0 && o.name.includes('아이콘'));
-      if (hasIconEquip && hasIconOp) {
-        const r2 = rollD6();
-        if (r2 >= need) ctx.reduceDmg(1, `역겨운 강인함 1D6=${r}→절망의 성상 재굴림 ${r2} (${need}+ 성공)! 피해 -1`);
-        else toast(`역겨운 강인함 1D6=${r}→절망의 성상 재굴림 ${r2} (${need}+ 실패)`);
-      } else {
-        toast(`역겨운 강인함 1D6=${r} (${need}+ 실패)`);
+      const r = rollD6();
+      if (r >= 4) {
+        ctx.reduceDmg(1, `역겨운 강인함 1D6=${r} (4+ 성공)! 피해 -1`);
+        return;
       }
+      toast(`역겨운 강인함 1D6=${r} (4+ 실패)`);
     }
   },
   {
@@ -2014,19 +1980,6 @@ const FACTION_COMBAT_ABILITIES = [
     apply: () => {
       if (combat) combat.defCritNeed = 5;
       toast('혐오스러운 불굴! 방어 5+ 결정적 방호 적용');
-    }
-  },
-  {
-    id: 'lotd_iron_halo', factionId: 'legion_of_the_damned', phase: 'damage', mode: 'any',
-    name: '서전트: 아이언 헤일로 (게임당 1회)',
-    effect: '일반 명중 주사위 1개의 피해를 완전히 무시합니다.',
-    restriction: '리지오네어 서전트 본인 · 게임당 1회 (일반 명중 피해)',
-    maxPerTp: 1,
-    match: (ctx) => ctx.op && ctx.op.name.includes('서전트') && (ctx.isManual || (ctx.dmgInfo && ctx.dmgInfo.normalHits > 0)),
-    apply: (ctx) => {
-      markTpUsed(ctx.team, 'lotd_iron_halo');
-      const blk = (ctx.dmgInfo && ctx.dmgInfo.normDmgVal) ? ctx.dmgInfo.normDmgVal : Math.min(ctx.dmg, 3);
-      ctx.reduceDmg(blk, `아이언 헤일로 발동! 일반 명중 피해 ${blk} 피해 무효화`);
     }
   },
   {
@@ -2080,7 +2033,6 @@ const FACTION_ARCHETYPES = {
   kasrkin:              ['security', 'recon'],
   legionaries:          ['security', 'seek_destroy'],
   plague_marines:       ['security', 'seek_destroy'],
-  legion_of_the_damned: ['security', 'seek_destroy'],
   exaction_squad:       ['security', 'seek_destroy'],
   npo_force:            ['recon', 'seek_destroy', 'security', 'infiltration'],
   custom:               ['recon', 'seek_destroy', 'security', 'infiltration']
@@ -2202,19 +2154,19 @@ const APPROVED_OPS_PACKS = {
     ],
     tacOps: [
       {
-        id: 'flare_signal_26', archetype: 'recon', name: '조명탄 신호', eng: '조명탄 신호',
-        trackType: 'action', revealTiming: '조명탄 발사 행동 시 공개', scoringTiming: '전환점 2~4 종료 시 (최대 2 승점/전환점)',
-        maxPerTp: 2, maxTotal: 6,
-        summary: '2026 인가 작전 정찰 전술 임무. 지정 구역·적 진영에서 조명탄 신호 행동을 수행하고 유지해 득점합니다.',
+        id: 'flare_signal_26', archetype: 'recon', name: '조명탄 신호', eng: 'Flare Signal',
+        trackType: 'action', revealTiming: '조명탄 신호 마커 배치 시 공개', scoringTiming: '전환점 2~4 종료 시 (최대 2 승점/전환점)',
+        maxPerTp: 2, maxTotal: 6, source: 'Approved Ops 2026', verifiedAt: '2026-12-14',
+        summary: '2026 인가 작전 정찰 전술 임무. 지정 구역·적 진영에 조명탄 신호 마커를 배치하고 유지해 득점합니다.',
         conditions: [
-          { id: 't1', label: '1차 조명탄 신호 조건 달성', vp: 1 },
-          { id: 't2', label: '2차 추가 조명탄 신호 / 구역 확보 조건 달성', vp: 1 }
+          { id: 't1', label: '1차 조명탄 신호 마커 배치·유지 달성', vp: 1 },
+          { id: 't2', label: '2차 추가 조명탄 신호 / 구역 확보 달성', vp: 1 }
         ]
       },
       {
-        id: 'scan_enemy_pos_26', archetype: 'recon', name: '적 위치 스캔', eng: '적 위치 스캔',
+        id: 'scan_enemy_pos_26', archetype: 'recon', name: '적 위치 스캔', eng: 'Scan Enemy Positions',
         trackType: 'action', revealTiming: '첫 스캔 행동 시 공개', scoringTiming: '전환점 2~4 종료 시 (최대 2 승점/전환점)',
-        maxPerTp: 2, maxTotal: 6,
+        maxPerTp: 2, maxTotal: 6, source: 'Approved Ops 2026', verifiedAt: '2026-12-14',
         summary: '2026 인가 작전 정찰 전술 임무. 적 요원 또는 적 진영 거점을 스캔해 정보를 확보합니다.',
         conditions: [
           { id: 't1', label: '1차 적 위치 스캔 조건 달성', vp: 1 },
@@ -2222,39 +2174,49 @@ const APPROVED_OPS_PACKS = {
         ]
       },
       {
-        id: 'custom_recon_26', archetype: 'recon', name: '정찰 실물 카드 직접 입력', eng: '정찰 직접 입력',
-        trackType: 'position', revealTiming: '실물 카드 조건 확인', scoringTiming: '전환점 2~4 종료 시 (최대 2 승점/전환점)',
-        maxPerTp: 2, maxTotal: 6, isCustomSlot: true,
-        summary: '보유 중인 2026 정찰 실물 카드 이름을 메모에 적고 전환점 2~4 조건 달성 시 체크하세요.',
+        id: 'recon_slot3_26', archetype: 'recon', name: '정찰 #3 (2026 실물 카드 편집)', eng: 'Recon #3 (Editable)',
+        trackType: 'position', revealTiming: '실물 카드 공개 시점 확인', scoringTiming: '전환점 2~4 종료 시 (최대 2 승점/전환점)',
+        maxPerTp: 2, maxTotal: 6, isEditable2026: true, source: 'Approved Ops 2026 (Slot)', verifiedAt: '2026-12-14',
+        summary: '2026 정찰 3번째 실물 카드 제목과 조건을 아래 입력창에 저장하고 전환점 2~4 달성 시 체크하세요.',
         conditions: [
           { id: 't1', label: '실물 카드 1차 조건 달성 (+1 승점)', vp: 1 },
           { id: 't2', label: '실물 카드 2차 조건 달성 (+1 승점)', vp: 1 }
         ]
       },
       {
-        id: 'blood_rites_26', archetype: 'seek_destroy', name: '피의 의식', eng: '피의 의식',
-        trackType: 'kill', revealTiming: '첫 의식 처치 조건 달성 시 공개', scoringTiming: '전환점 2~4 종료 시 (최대 2 승점/전환점)',
-        maxPerTp: 2, maxTotal: 6,
-        summary: '2026 인가 작전 수색 및 섬멸 전술 임무. 전투 무력화로 피의 의식 조건을 달성합니다.',
+        id: 'blood_rites_26', archetype: 'seek_destroy', name: '피의 의식', eng: 'Blood Rites',
+        trackType: 'kill', revealTiming: '목표물 인근 첫 적 무력화 시 공개', scoringTiming: '전환점 2~4 종료 시 (최대 2 승점/전환점)',
+        maxPerTp: 2, maxTotal: 6, source: 'Approved Ops 2026', verifiedAt: '2026-12-14',
+        summary: '2026 인가 작전 수색 및 섬멸 전술 임무. 목표물 인근 의식 구역에서 적을 무력화해 득점합니다.',
         conditions: [
-          { id: 't1', label: '피의 의식 1차 처치 조건 달성 (적 1명+ 무력화)', vp: 1, minKills: 1 },
-          { id: 't2', label: '피의 의식 2차 추가 처치 조건 달성 (적 2명+ 무력화)', vp: 1, minKills: 2 }
+          { id: 't1', label: '의식 구역 내 적 1명 무력화', vp: 1, minKills: 1 },
+          { id: 't2', label: '의식 구역 내 적 2명 이상 무력화', vp: 1, minKills: 2 }
         ]
       },
       {
-        id: 'custom_sd_1_26', archetype: 'seek_destroy', name: '수색·섬멸 실물 카드 직접 입력', eng: '수색·섬멸 직접 입력',
-        trackType: 'kill', revealTiming: '실물 카드 조건 확인', scoringTiming: '전환점 2~4 종료 시 (최대 2 승점/전환점)',
-        maxPerTp: 2, maxTotal: 6, isCustomSlot: true,
-        summary: '보유 중인 2026 수색·섬멸 실물 카드 이름을 메모에 적고 처치 조건 달성 시 체크하세요.',
+        id: 'sd_slot2_26', archetype: 'seek_destroy', name: '수색·섬멸 #2 (2026 실물 카드 편집)', eng: 'Seek & Destroy #2 (Editable)',
+        trackType: 'kill', revealTiming: '실물 카드 공개 시점 확인', scoringTiming: '전환점 2~4 종료 시 (최대 2 승점/전환점)',
+        maxPerTp: 2, maxTotal: 6, isEditable2026: true, source: 'Approved Ops 2026 (Slot)', verifiedAt: '2026-12-14',
+        summary: '2026 수색·섬멸 2번째 실물 카드 제목과 조건을 아래 입력창에 저장하고 달성 시 체크하세요.',
         conditions: [
           { id: 't1', label: '실물 카드 1차 처치 조건 달성 (+1 승점)', vp: 1, minKills: 1 },
           { id: 't2', label: '실물 카드 2차 조건 달성 (+1 승점)', vp: 1 }
         ]
       },
       {
-        id: 'secure_perimeter_26', archetype: 'security', name: '외곽 방어선 확보', eng: '외곽 방어선 확보',
+        id: 'sd_slot3_26', archetype: 'seek_destroy', name: '수색·섬멸 #3 (2026 실물 카드 편집)', eng: 'Seek & Destroy #3 (Editable)',
+        trackType: 'kill', revealTiming: '실물 카드 공개 시점 확인', scoringTiming: '전환점 2~4 종료 시 (최대 2 승점/전환점)',
+        maxPerTp: 2, maxTotal: 6, isEditable2026: true, source: 'Approved Ops 2026 (Slot)', verifiedAt: '2026-12-14',
+        summary: '2026 수색·섬멸 3번째 실물 카드 제목과 조건을 아래 입력창에 저장하고 달성 시 체크하세요.',
+        conditions: [
+          { id: 't1', label: '실물 카드 1차 처치 조건 달성 (+1 승점)', vp: 1, minKills: 1 },
+          { id: 't2', label: '실물 카드 2차 조건 달성 (+1 승점)', vp: 1 }
+        ]
+      },
+      {
+        id: 'secure_perimeter_26', archetype: 'security', name: '외곽 방어선 확보', eng: 'Secure Perimeter',
         trackType: 'position', revealTiming: '첫 승점 획득 시 공개', scoringTiming: '전환점 2~4 종료 시 (최대 2 승점/전환점)',
-        maxPerTp: 2, maxTotal: 6,
+        maxPerTp: 2, maxTotal: 6, source: 'Approved Ops 2026', verifiedAt: '2026-12-14',
         summary: '2026 인가 작전 보안 전술 임무. 아군 외곽 엄호 구역을 적 침입으로부터 방어·장악합니다.',
         conditions: [
           { id: 't1', label: '1차 외곽 방어선 확보 조건 달성', vp: 1 },
@@ -2262,19 +2224,29 @@ const APPROVED_OPS_PACKS = {
         ]
       },
       {
-        id: 'custom_sec_1_26', archetype: 'security', name: '보안 실물 카드 직접 입력', eng: '보안 직접 입력',
-        trackType: 'objective', revealTiming: '실물 카드 조건 확인', scoringTiming: '전환점 2~4 종료 시 (최대 2 승점/전환점)',
-        maxPerTp: 2, maxTotal: 6, isCustomSlot: true,
-        summary: '보유 중인 2026 보안 실물 카드 이름을 메모에 적고 조건 달성 시 체크하세요.',
+        id: 'seekers_26', archetype: 'security', name: '수색자 확보', eng: 'Seekers',
+        trackType: 'objective', revealTiming: '수색자(Seeker) 지정 시 공개', scoringTiming: '전환점 2~4 종료 시 (최대 2 승점/전환점)',
+        maxPerTp: 2, maxTotal: 6, source: 'Approved Ops 2026', verifiedAt: '2026-12-14',
+        summary: '2026 인가 작전 보안 전술 임무. 지정한 수색자(Seeker) 요원들이 서로 다른 목표물 마커를 경합·확보해 득점합니다.',
+        conditions: [
+          { id: 't1', label: '수색자 요원 1명이 목표물 경합·확보', vp: 1, minObj: 1 },
+          { id: 't2', label: '서로 다른 목표물을 각각 수색자 요원이 경합·확보', vp: 1, minObj: 2 }
+        ]
+      },
+      {
+        id: 'sec_slot3_26', archetype: 'security', name: '보안 #3 (2026 실물 카드 편집)', eng: 'Security #3 (Editable)',
+        trackType: 'objective', revealTiming: '실물 카드 공개 시점 확인', scoringTiming: '전환점 2~4 종료 시 (최대 2 승점/전환점)',
+        maxPerTp: 2, maxTotal: 6, isEditable2026: true, source: 'Approved Ops 2026 (Slot)', verifiedAt: '2026-12-14',
+        summary: '2026 보안 3번째 실물 카드 제목과 조건을 아래 입력창에 저장하고 달성 시 체크하세요.',
         conditions: [
           { id: 't1', label: '실물 카드 1차 조건 달성 (+1 승점)', vp: 1 },
           { id: 't2', label: '실물 카드 2차 조건 달성 (+1 승점)', vp: 1 }
         ]
       },
       {
-        id: 'sabotage_26', archetype: 'infiltration', name: '사보타주', eng: '사보타주',
+        id: 'sabotage_26', archetype: 'infiltration', name: '사보타주', eng: 'Sabotage',
         trackType: 'action', revealTiming: '첫 사보타주 행동 시 공개', scoringTiming: '전환점 2~4 종료 시 (최대 2 승점/전환점)',
-        maxPerTp: 2, maxTotal: 6,
+        maxPerTp: 2, maxTotal: 6, source: 'Approved Ops 2026', verifiedAt: '2026-12-14',
         summary: '2026 인가 작전 침투 전술 임무. 적 진영 지형·시설에 사보타주 공작을 수행해 득점합니다.',
         conditions: [
           { id: 't1', label: '1차 사보타주 공작 조건 달성', vp: 1 },
@@ -2282,9 +2254,9 @@ const APPROVED_OPS_PACKS = {
         ]
       },
       {
-        id: 'intercept_plans_26', archetype: 'infiltration', name: '적 작전 탈취', eng: '적 작전 탈취',
+        id: 'intercept_plans_26', archetype: 'infiltration', name: '적 작전 탈취', eng: 'Intercept Plans',
         trackType: 'action', revealTiming: '첫 탈취 조건 달성 시 공개', scoringTiming: '전환점 2~4 종료 시 (최대 2 승점/전환점)',
-        maxPerTp: 2, maxTotal: 6,
+        maxPerTp: 2, maxTotal: 6, source: 'Approved Ops 2026', verifiedAt: '2026-12-14',
         summary: '2026 인가 작전 침투 전술 임무. 적 요원·거점으로부터 작전 정보를 탈취합니다.',
         conditions: [
           { id: 't1', label: '1차 적 작전 정보 탈취 조건 달성', vp: 1 },
@@ -2292,10 +2264,10 @@ const APPROVED_OPS_PACKS = {
         ]
       },
       {
-        id: 'custom_inf_1_26', archetype: 'infiltration', name: '침투 실물 카드 직접 입력', eng: '침투 직접 입력',
-        trackType: 'action', revealTiming: '실물 카드 조건 확인', scoringTiming: '전환점 2~4 종료 시 (최대 2 승점/전환점)',
-        maxPerTp: 2, maxTotal: 6, isCustomSlot: true,
-        summary: '보유 중인 2026 침투 실물 카드 이름을 메모에 적고 조건 달성 시 체크하세요.',
+        id: 'inf_slot3_26', archetype: 'infiltration', name: '침투 #3 (2026 실물 카드 편집)', eng: 'Infiltration #3 (Editable)',
+        trackType: 'action', revealTiming: '실물 카드 공개 시점 확인', scoringTiming: '전환점 2~4 종료 시 (최대 2 승점/전환점)',
+        maxPerTp: 2, maxTotal: 6, isEditable2026: true, source: 'Approved Ops 2026 (Slot)', verifiedAt: '2026-12-14',
+        summary: '2026 침투 3번째 실물 카드 제목과 조건을 아래 입력창에 저장하고 달성 시 체크하세요.',
         conditions: [
           { id: 't1', label: '실물 카드 1차 조건 달성 (+1 승점)', vp: 1 },
           { id: 't2', label: '실물 카드 2차 조건 달성 (+1 승점)', vp: 1 }
@@ -2308,7 +2280,7 @@ Object.defineProperty(APPROVED_OPS_PACKS, '2024', { get: () => APPROVED_OPS_PACK
 Object.defineProperty(APPROVED_OPS_PACKS, '2025', { get: () => APPROVED_OPS_PACKS['2026'], enumerable: false });
 
 // ============================================================================
-// 2-F. 전 13개 킬팀 입문 가이드 (3단 구성: 한 줄 컨셉 · 핵심 전술 운영법 · 추천 성향)
+// 2-F. 전 12개 킬팀 입문 가이드 (3단 구성: 한 줄 컨셉 · 핵심 전술 운영법 · 추천 성향)
 //      * 모델 수·도색 규모·난이도 제외 · 매력과 실전 운영 감성 중심 *
 // ============================================================================
 const FACTION_GUIDES = {
@@ -2343,9 +2315,9 @@ const FACTION_GUIDES = {
     recommend: '요원 한 명 한 명이 주인공급 개성과 특수 장비를 갖춘 "소수 정예 어벤저스" 같은 팀을 굴리고 싶은 분께 추천합니다.'
   },
   murderwing: {
-    tags: ['#점프팩강습', '#공중기동', '#고화력근접'],
+    tags: ['#점프팩강습', '#Charge7인치', '#고화력근접'],
     concept: '찢어지는 비명과 함께 하늘에서 내리꽂혀 전장을 피바다로 만드는 카오스 랩터 강습대.',
-    tactics: '[점프 팩 도약] 도약 이동으로 지형과 엄폐 벽을 단숨에 뛰어넘어 적 후방 저격수나 지원 병종을 덮치는 초고속 기습이 핵심입니다. [워프 탈론]의 TP 2 워프 매복과 3" 밖 차폐로 사격을 피하고, [카오스 로드]·[챔피언]·[데프레데이터]가 아스타르테스 2회 근접으로 적 진영을 한순간에 붕괴시키세요.',
+    tactics: '[점프 팩 도약] 이동으로 지형과 엄폐 벽을 단숨에 뛰어넘어 적 후방 저격수나 지원 병종을 덮치는 초고속 기습이 핵심입니다. [26.12.02 공식 패치] 머더윙의 BOOST 비행 돌격 거리가 기존 6"에서 7"로 상향되었습니다(일반 지상 돌격은 8" 유지). [워프 탈론]의 TP 2 워프 매복과 3" 밖 차폐로 사격을 피하고, [카오스 로드]·[챔피언]·[데프레데이터]가 아스타르테스 2회 근접으로 적 진영을 한순간에 붕괴시키세요.',
     recommend: '지형을 무시하고 날아다니는 폭발적인 기동성과, 공격적이고 화끈한 카오스 근접 강습 스타일을 좋아하시는 분께 추천합니다.'
   },
   celestian_insidiants: {
@@ -2377,12 +2349,6 @@ const FACTION_GUIDES = {
     concept: '총탄과 포화를 몸으로 받아내며 전장을 썩어들어가게 만드는 너글의 불사 역병 전사단.',
     tactics: '이동력은 조금 느리지만 3 이상 피해를 4+로 튕겨내는 [역겨운 강인함] 덕분에 거점에 한 번 자리 잡으면 좀처럼 밀려나지 않습니다. 사격과 근접으로 적에게 [독성] 토큰을 묻혀 운용할 때마다 체력을 갉아먹고, 독성 걸린 적에게 추가 피해가 터지는 [맹독*] 무기와 [플레이그캐스터]의 치유·광역기로 장기전을 완전히 지배하세요.',
     recommend: '쉽게 쓰러지지 않는 압도적인 탱킹력과, 독성 디버프로 상대를 서서히 말려 죽이는 끈질긴 운영을 선호하는 분께 추천합니다.'
-  },
-  legion_of_the_damned: {
-    tags: ['#후반왕귀', '#매턴망령증원', '#불꽃각성'],
-    concept: '절망의 순간 화염 속에서 현현해 턴이 지날수록 악몽처럼 강해지는 저주받은 망령 마린.',
-    tactics: 'TP 1~3 매 턴마다 망령 요원 2명씩 전장에 [현현]해 원하는 지점에 증원되는 독특한 리듬이 특징입니다. 턴이 거듭될수록 [파이로모티스] 단계가 올라 APL 3 → 2회 공격 → 피해 +1로 점점 괴물처럼 강해지므로, 초반에는 무리하지 않고 핵심 거점을 노리다 중후반 폭발적인 화염과 근접 화력으로 전장을 뒤집으세요.',
-    recommend: '남들과 다른 독특한 후반 폭발형 컨셉과, 불타는 해골 망령 마린이라는 강렬한 비주얼에 끌리는 분께 추천합니다.'
   },
   exaction_squad: {
     tags: ['#근접사격허용', '#방패진압', '#법집행관'],

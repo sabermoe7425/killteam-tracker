@@ -1,5 +1,5 @@
 /* ============================================================================
-   KILL TEAM 3RD (KT24) v6.12 - 미션·점수·장비·NPO 가이드 모듈 (ops.js)
+   KILL TEAM 3RD (KT24) v6.15 - 미션·점수·장비·NPO 가이드 모듈 (ops.js)
    2026 인가 작전 / Kill Op 점수판 / 공용 장비·섬광탄 / 맵 마커 / NPO AI 가이드
    * 선행 로드 필수: data.js, app.js *
    ============================================================================ */
@@ -510,6 +510,15 @@ function updateTacTrackNote(teamKey, val) {
   saveState();
 }
 
+function saveCustom2026TacOpMeta(teamKey, field, val) {
+  const t = state.teams[teamKey];
+  if (!t || !t.scores || !t.scores.tacOpId) return;
+  if (!t.scores.customTacMeta) t.scores.customTacMeta = {};
+  if (!t.scores.customTacMeta[t.scores.tacOpId]) t.scores.customTacMeta[t.scores.tacOpId] = {};
+  t.scores.customTacMeta[t.scores.tacOpId][field] = val;
+  saveState();
+}
+
 function toggleTacConditionClaim(teamKey, condId) {
   const t = state.teams[teamKey];
   const tac = getTeamTacOp(teamKey);
@@ -693,14 +702,16 @@ function adjustEquipCount(teamKey, eqId, delta) {
 // 2026년 12월 2일 공식 Balance Dataslate: 섬광탄(Stun Grenade) 유효 타겟 2+ / 그 외 3+
 let stunGrenadeCtx = { throwerTeam: 'my', oppTeam: 'enemy', targetId: '', isValidTarget: true };
 
-function openStunGrenadeModal(throwerTeam = 'my') {
+function openStunGrenadeModal(throwerTeam = 'my', opts = {}) {
   const oppTeam = throwerTeam === 'my' ? 'enemy' : 'my';
   const aliveOpp = (state.teams[oppTeam] && state.teams[oppTeam].operatives || []).filter(o => o.currentWounds > 0);
   stunGrenadeCtx = {
     throwerTeam,
     oppTeam,
     targetId: aliveOpp.length ? aliveOpp[0].id : '',
-    isValidTarget: true
+    isValidTarget: true,
+    fromStarshell: !!(opts && opts.fromStarshell),
+    fromPsykOut: !!(opts && opts.fromPsykOut)
   };
   renderStunGrenadeModal();
   document.getElementById('modal-trigger').classList.remove('hidden');
@@ -715,7 +726,7 @@ function renderStunGrenadeModal() {
     <div class="rule-alert-cyan" style="font-size:11.5px;line-height:1.45;">
       <b>📘 2026년 12월 공식 밸런스 패치 반영:</b><br>
       • 투척자의 <b>유효 대상(유효 대상)</b>: <b>2+</b> 시 혼미(APL -1)<br>
-      • 유효 대상이 아닌 대상(2" 반경 스플래시 등): <b>3+</b> 시 혼미(APL -1)
+      • 유효 대상이 아닌 대상(1" 반경 스플래시 등): <b>3+</b> 시 혼미(APL -1)
     </div>
     <div class="space-y-2">
       <div>
@@ -741,21 +752,36 @@ function rollStunGrenadeTest(need) {
   const target = targetId ? getOp(targetId, oppTeam) : null;
   const d = rollD6();
   const ok = d >= need;
+  const throwerTeamObj = state.teams[stunGrenadeCtx.throwerTeam];
+  let extraNote = '';
   if (ok && target) {
     ensureOpStatusFields(target);
     target.statusTags.stunned = true;
     target.remAp = Math.min(getMaxAp(target), getRemAp(target));
     addBattleLog(`⚡ 섬광탄(${need}+) 1D6=${d} 성공! [${target.name}] 혼미(APL -1) 부여`);
+    if (stunGrenadeCtx.fromStarshell && typeof canUseTeamEquip === 'function' && canUseTeamEquip(throwerTeamObj, 'sp_e3')) {
+      recordTeamEquipUse(stunGrenadeCtx.throwerTeam, 'sp_e3', `[${target.name}] APL 감소 성공 → 전투 종료까지 소진`);
+      extraNote += ' · 스타쉘 성공 소진';
+    }
     saveState();
     renderTracker();
   } else {
     addBattleLog(`⚡ 섬광탄(${need}+) 1D6=${d} 실패 (${target ? target.name : '대상'})`);
     saveState();
   }
+  if (target && d >= 3 && typeof hasSelectedTeamEquip === 'function' && hasSelectedTeamEquip(throwerTeamObj, 'ci_e3')) {
+    const isPsyk = typeof isPsykerOp === 'function' && isPsykerOp(target);
+    const psykDmg = isPsyk ? d : Math.ceil(d / 2);
+    extraNote += ` · 💥 사이크-아웃 ${psykDmg} 피해${isPsyk ? '(사이커 특효)' : ''}`;
+    addBattleLog(`💥 사이크-아웃 수류탄(1D6=${d}): [${target.name}]에게 ${psykDmg} 피해${isPsyk ? ' (사이커)' : ''}`);
+    target.currentWounds = Math.max(0, target.currentWounds - psykDmg);
+    saveState();
+    renderTracker();
+  }
   document.getElementById('stun-dice-area').innerHTML = `
     <div class="dice-row"><div class="die ${ok?'die-crit':'die-miss'} die-anim"><span>${d}</span><span class="die-tag">${need}+ 판정</span></div></div>
     <div class="rule-alert text-center" style="font-size:12.5px;font-weight:800;${ok?'border-color:var(--emerald);background:var(--emerald-bg);color:#a7f3d0;':''}">
-      ${ok ? `💫 스턴 성공! [${esc(target?target.name:'대상')}]에게 혼미(APL -1) 자동 적용됨` : `🛡️ 스턴 저항 (${d} < ${need}) — 혼미 미적용`}
+      ${ok ? `💫 스턴 성공! [${esc(target?target.name:'대상')}]에게 혼미(APL -1) 자동 적용됨${esc(extraNote)}` : `🛡️ 스턴 저항 (${d} < ${need}) — 혼미 미적용`}
     </div>`;
   document.getElementById('stun-btn-area').innerHTML = `
     <button class="btn btn-cyan" onclick="renderStunGrenadeModal()">다른 대상 추가 판정</button>
@@ -1044,10 +1070,16 @@ function renderMissionTabHtml() {
       ${curTac ? `
         <div class="op-section-box space-y-2">
           <div class="flex items-center justify-between gap-2">
-            <span style="font-weight:900;font-size:12.5px;color:#fff;">${sc.tacRevealed ? '🔓' : '🔒'} ${esc(curTac.name)}</span>
+            <span style="font-weight:900;font-size:12.5px;color:#fff;">${sc.tacRevealed ? '🔓' : '🔒'} ${esc((sc.customTacMeta && sc.customTacMeta[curTac.id] && sc.customTacMeta[curTac.id].name) || curTac.name)}</span>
             <button class="btn btn-xs ${sc.tacRevealed?'btn-emerald':'btn-ghost-orange'}" style="min-height:26px;" onclick="toggleTacRevealed('${tk}')">${sc.tacRevealed?'🔓 공개됨':'🔒 비공개 (공개하기)'}</button>
           </div>
           <div style="font-size:11px;color:#cbd5e1;line-height:1.45;">${esc(curTac.summary)}</div>
+          ${curTac.isEditable2026 ? `
+            <div class="space-y-1" style="padding:6px;border-radius:8px;background:rgba(245,158,11,0.08);border:1px dashed rgba(245,158,11,0.45);">
+              <input type="text" value="${esc((sc.customTacMeta && sc.customTacMeta[curTac.id] && sc.customTacMeta[curTac.id].name) || '')}" oninput="saveCustom2026TacOpMeta('${tk}','name',this.value)" placeholder="2026 실물 카드 이름 입력..." style="min-height:32px;font-size:11px;">
+              <input type="text" value="${esc((sc.customTacMeta && sc.customTacMeta[curTac.id] && sc.customTacMeta[curTac.id].cond1) || '')}" oninput="saveCustom2026TacOpMeta('${tk}','cond1',this.value)" placeholder="1차 득점 조건 메모..." style="min-height:30px;font-size:10.5px;">
+              <input type="text" value="${esc((sc.customTacMeta && sc.customTacMeta[curTac.id] && sc.customTacMeta[curTac.id].cond2) || '')}" oninput="saveCustom2026TacOpMeta('${tk}','cond2',this.value)" placeholder="2차 득점 조건 메모..." style="min-height:30px;font-size:10.5px;">
+            </div>` : ''}
           <div style="font-size:10px;color:var(--muted);">• 공개 시점: <b>${esc(curTac.revealTiming)}</b> · 점수 시점: <b>${esc(curTac.scoringTiming)}</b></div>
 
           <!-- 조건 추적 카운터 (처치 · 목표물 · 위치 · 액션) -->
@@ -1072,7 +1104,10 @@ function renderMissionTabHtml() {
           <input type="text" value="${esc(trk.note||'')}" oninput="updateTacTrackNote('${tk}',this.value)" placeholder="지정 요원(챔피언/특사) 또는 마커 위치 메모..." style="min-height:34px;font-size:11px;">
 
           <div class="space-y-1">
-            ${curTac.conditions.map(c => {
+            ${curTac.conditions.map((c, cIdx) => {
+              const customMeta = (sc.customTacMeta && sc.customTacMeta[curTac.id]) || {};
+              const displayLabel = (curTac.isEditable2026 && cIdx === 0 && customMeta.cond1) ? customMeta.cond1
+                : ((curTac.isEditable2026 && cIdx === 1 && customMeta.cond2) ? customMeta.cond2 : c.label);
               const done = !!tacClaims[c.id];
               const lockedTp1 = state.tp < 2;
               const killMiss = c.minKills && sBreak.deadCount < c.minKills;
@@ -1087,7 +1122,7 @@ function renderMissionTabHtml() {
               return `
                 <div class="op-cond-row ${done?'claimed':(blocked?'blocked':'met')}">
                   <div class="flex-1" style="min-width:0;">
-                    <div style="font-weight:800;color:#fff;">${esc(c.label)} <span class="badge badge-orange mono">+${c.vp} VP</span></div>
+                    <div style="font-weight:800;color:#fff;">${esc(displayLabel)} <span class="badge badge-orange mono">+${c.vp} VP</span></div>
                     <div style="font-size:10px;color:${done?'#fde68a':(blocked?'#fca5a5':'#6ee7b7')};">${subMsg}</div>
                   </div>
                   <button class="btn btn-xs ${done?'btn-orange':(blocked?'':'btn-emerald')} shrink-0" style="min-height:28px;" onclick="toggleTacConditionClaim('${tk}','${c.id}')">${done?'✓ 달성':(blocked?'미충족':'달성 +1')}</button>
