@@ -582,7 +582,7 @@ function buildDevlanMissionLiveControlsHtml(m, dv) {
           <span class="badge ${destCnt>=3?'badge-emerald':'badge-orange'} mono">파괴 ${destCnt}/3</span>
         </div>
         ${destCnt >= 3 ? `<div class="badge badge-emerald w-full" style="justify-content:center;padding:6px;">🏆 모든 터널(3/3) 파괴 완료! M02 즉시 승리!</div>` : ''}
-        ${tpBlocked ? `<div style="font-size:10.5px;color:#fca5a5;">⛔ 공식 규칙: TP 1에는 Destroy Tunnel 미션 액션을 사용할 수 없습니다. (TP 2부터 활성화)</div>` : ''}
+        ${tpBlocked ? `<div style="font-size:10.5px;color:#fca5a5;">⛔ 공식 규칙: TP 1에는 Destroy Tunnel 미션 행동을 사용할 수 없습니다. (TP 2부터 활성화)</div>` : ''}
         <div class="grid-3">
           ${dv.m2Tunnels.map(t => `
             <button type="button" class="btn btn-xs ${t.destroyed?'btn-emerald':'btn-orange'}" ${(tpBlocked || t.destroyed)?'disabled':''} onclick="openM2DestroyTunnelModal(${t.id})">
@@ -603,7 +603,7 @@ function buildDevlanMissionLiveControlsHtml(m, dv) {
       <div class="op-section-box space-y-2">
         <div class="flex items-center justify-between gap-2">
           <span class="mono" style="font-size:10.5px;color:var(--cyan);font-weight:900;">📡 M03 SCAN &amp; 탈출 기록</span>
-          <button type="button" class="btn btn-xs btn-cyan shrink-0" onclick="openM3ScanModal()">📡 SCAN 액션 (1AP)</button>
+          <button type="button" class="btn btn-xs btn-cyan shrink-0" onclick="openM3ScanModal()">📡 SCAN 행동 (1AP)</button>
         </div>
         <div style="font-size:10.5px;color:#cbd5e1;">스캔 보유: <b>${dv.m3ScannedOpIds.length}명</b> · 탈출: <b>${escCnt}/${totalAllies}</b> (목표 ${needEsc}명+ · 스캔 보유 탈출 <b>${escWithScan}명</b>)</div>
         ${won ? `<div class="badge badge-emerald w-full" style="justify-content:center;padding:6px;">🏆 M03 승리! 스캔 마커 보유 요원 탈출 완료!</div>` : ''}
@@ -667,7 +667,7 @@ function buildDevlanMissionLiveControlsHtml(m, dv) {
     return `
       <div class="op-section-box space-y-2">
         <div class="flex items-center justify-between gap-2">
-          <span class="mono" style="font-size:10.5px;color:var(--cyan);font-weight:900;">🧭 M06 구역별 승리 판정 (적 통제 범위 제외)</span>
+          <span class="mono" style="font-size:10.5px;color:var(--cyan);font-weight:900;">🧭 M06 구역별 승리 판정 (적 장악 범위 제외)</span>
           <button type="button" class="btn btn-xs btn-cyan shrink-0" onclick="openM6ZoneTrackerModal()">구역·통제 편집</button>
         </div>
         <div class="grid-4">
@@ -707,13 +707,13 @@ function buildDevlanMissionLiveControlsHtml(m, dv) {
           <div class="flex items-center justify-between gap-2" style="background:var(--card);border:1px solid rgba(245,158,11,0.5);border-radius:8px;padding:5px 8px;">
             <div style="font-size:11px;min-width:0;" class="flex-1">
               <b style="color:#fde68a;">📡 비콘 #${b.num}</b> (${esc(b.planterName)} · ${esc(b.locationNote)})
-              <div class="mono" style="font-size:10px;color:${b.countdown<=1?'#fca5a5':'var(--cyan)'};">폭발까지 남은 활성화/대응: <b>${b.countdown}</b></div>
+              <div class="mono" style="font-size:10px;color:${b.countdown<=1?'#fca5a5':'var(--cyan)'};">폭발까지 남은 운용/대응: <b>${b.countdown}</b></div>
             </div>
             <div class="flex gap-1 shrink-0">
               <button type="button" class="btn btn-xs" onclick="decrementM8BeaconManual('${b.id}')">-1</button>
               <button type="button" class="btn btn-xs btn-red" onclick="openM8BeaconDetonateModal('${b.id}')">💥 폭발</button>
             </div>
-          </div>`).join('') : `<div style="font-size:10.5px;color:var(--dim);">설치된 활성 비콘 없음. [비콘 설치 (1AP)]로 설치하면 매 활성화·대응 종료 시 카운트다운이 자동 감소합니다.</div>`}
+          </div>`).join('') : `<div style="font-size:10.5px;color:var(--dim);">설치된 활성 비콘 없음. [비콘 설치 (1AP)]로 설치하면 매 운용·대응 종료 시 카운트다운이 자동 감소합니다.</div>`}
       </div>`;
   }
 
@@ -759,11 +759,11 @@ function toggleDevlanAllyEscaped(opId) {
   if (!document.getElementById('modal-devlan-deck').classList.contains('hidden')) renderDevlanDeckModal();
 }
 
-// M02: Destroy Tunnel (TP1 금지, 적 통제 범위 내 금지, 기파괴 금지, 증원 + D3+2 피해)
+// M02: Destroy Tunnel (TP1 금지, 적 장악 범위 내 금지, 기파괴 금지, 증원 + D3+2 피해)
 function openM2DestroyTunnelModal(tunnelId) {
   const dv = state.devlan;
   ensureDevlanStateFields(dv);
-  if (state.tp < 2) { toastWarn('⛔ TP 1에는 Destroy Tunnel 액션을 사용할 수 없습니다.'); return; }
+  if (state.tp < 2) { toastWarn('⛔ TP 1에는 Destroy Tunnel 행동을 사용할 수 없습니다.'); return; }
   const tunnel = dv.m2Tunnels.find(t => t.id === tunnelId);
   if (!tunnel || tunnel.destroyed) { toastWarn('이미 파괴된 터널입니다.'); return; }
   const eligible = state.teams.my.operatives.filter(o => o.currentWounds > 0);
@@ -779,7 +779,7 @@ function openM2DestroyTunnelModal(tunnelId) {
       </div>
       <label class="flex items-center gap-2" style="background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.45);border-radius:9px;padding:8px;cursor:pointer;">
         <input type="checkbox" id="m2-dt-in-ctrl" style="width:18px;min-height:18px;">
-        <span style="color:#fecaca;font-size:11.5px;"><b>적 통제 범위(1") 안에 있음</b> (체크 시 공식 규칙상 사용 차단)</span>
+        <span style="color:#fecaca;font-size:11.5px;"><b>적 장악 범위(1") 안에 있음</b> (체크 시 공식 규칙상 사용 차단)</span>
       </label>
     </div>
     <div class="grid-2 mt-2">
@@ -793,7 +793,7 @@ function executeM2DestroyTunnel(tunnelId) {
   const dv = state.devlan;
   ensureDevlanStateFields(dv);
   const inCtrl = document.getElementById('m2-dt-in-ctrl') && document.getElementById('m2-dt-in-ctrl').checked;
-  if (inCtrl) { toastWarn('⛔ 적 통제 범위 안에 있는 요원은 Destroy Tunnel을 사용할 수 없습니다.'); return; }
+  if (inCtrl) { toastWarn('⛔ 적 장악 범위 안에 있는 요원은 Destroy Tunnel을 사용할 수 없습니다.'); return; }
   const opId = document.getElementById('m2-dt-op') ? document.getElementById('m2-dt-op').value : '';
   const op = getOp(opId, 'my');
   const tunnel = dv.m2Tunnels.find(t => t.id === tunnelId);
@@ -832,17 +832,17 @@ function executeM2DestroyTunnel(tunnelId) {
   if (allDestroyed) setTimeout(() => checkDevlanAutoOutcome('tunnel'), 250);
 }
 
-// M03: SCAN 액션 (레드 테러 유효 타겟 + 1D6 + 거리 <= 9)
+// M03: SCAN 행동 (레드 테러 유효 대상 + 1D6 + 거리 <= 9)
 function openM3ScanModal() {
   const dv = state.devlan;
   ensureDevlanStateFields(dv);
   const rt = state.teams.enemy.operatives.find(o => o.isRedTerror);
   if (!rt || rt.rtUnderground) {
-    toastWarn('⚠️ 레드 테러가 현재 지하에 있어 유효 타겟이 아닙니다! 지상 출현 후 스캔하세요.');
+    toastWarn('⚠️ 레드 테러가 현재 지하에 있어 유효 대상이 아닙니다! 지상 출현 후 스캔하세요.');
     return;
   }
   const eligible = state.teams.my.operatives.filter(o => o.currentWounds > 0 && !dv.escapedAllyIds.includes(o.id));
-  document.getElementById('tr-title').textContent = '📡 M03 SCAN 액션 (1 AP)';
+  document.getElementById('tr-title').textContent = '📡 M03 SCAN 행동 (1 AP)';
   document.getElementById('tr-body').innerHTML = `
     <div class="space-y-2" style="font-size:12px;color:#e2e8f0;">
       <div>레드 테러가 유효 대상일 때 <b>1D6 + 거리(인치) ≤ 9</b>이면 스캔 마커를 획득합니다.</div>
@@ -1033,7 +1033,7 @@ function checkM5AmbushZone(zoneNum) {
   toast(`⚠️ 구역 ${zoneNum} 확인: ${dv.lastSpawnNote}`);
 }
 
-// M06: 구역 1~4 개별 선택 + 적 통제 범위 내 모델 제외 APL 계산 + 레드 테러 위치 확인
+// M06: 구역 1~4 개별 선택 + 적 장악 범위 내 모델 제외 APL 계산 + 레드 테러 위치 확인
 function getM6OpState(opId) {
   const dv = state.devlan;
   ensureDevlanStateFields(dv);
@@ -1139,7 +1139,7 @@ function triggerM7QuarrySighted() {
   saveState();
   renderTracker();
   if (!document.getElementById('modal-devlan-deck').classList.contains('hidden')) renderDevlanDeckModal();
-  toast('🎯 Quarry Sighted 발동! 이제 카드 7~13에서 레드 테러가 정상 활성화됩니다.');
+  toast('🎯 Quarry Sighted 발동! 이제 카드 7~13에서 레드 테러가 정상 운용됩니다.');
 }
 
 // M08: 비콘 전용 관리 (1 AP, 3" 내 메모, D6 카운트다운, 활성화/대응 종료 자동 감소, 2D6 피해·고지 아래 제외, 레드 테러 비콘 피해만 별도 누적)
@@ -1213,7 +1213,7 @@ function executeM8PlantBeacon() {
   closeTriggerModal();
   renderTracker();
   if (!document.getElementById('modal-devlan-deck').classList.contains('hidden')) renderDevlanDeckModal();
-  toast(`📡 비콘 #${num} 설치 완료! 폭발까지 ${cd} 활성화/대응 남음`);
+  toast(`📡 비콘 #${num} 설치 완료! 폭발까지 ${cd} 운용/대응 남음`);
 }
 
 function decrementM8BeaconManual(beaconId) {
@@ -1272,7 +1272,7 @@ function openM8BeaconDetonateModal(beaconId) {
     </div>
     <div class="rule-alert" style="font-size:11.5px;">
       • 위치: <b>${esc(b.locationNote)}</b> · 반경 <b>${rad}"</b> 이내 모든 요원에게 <b>${dmg} DMG</b>!<br>
-      • <b style="color:var(--cyan);">고지대(Vantage) 아래에 완전히 들어간 요원은 피해 제외</b>됩니다.<br>
+      • <b style="color:var(--cyan);">고지(Vantage) 아래에 완전히 들어간 요원은 피해 제외</b>됩니다.<br>
       • 레드 테러에게 적용된 피해만 별도 비콘 누적(목표 35)에 합산됩니다.
     </div>
     <div class="space-y-1" style="max-height:200px;overflow-y:auto;">
@@ -2090,13 +2090,13 @@ function drawDevlanCard(isForced = false) {
         dv.lastSpawnNote = '파괴되지 않은 터널 없음 (증원 생략)';
       } else {
         const added = spawnDevlanUnit('termagant', 1, true, { dzNum: dz, ready: true, order: 'conceal' });
-        forceSkipActivation = true; // 증원 카드는 Ready+Conceal 배치 후 즉시 활성화하지 않음!
+        forceSkipActivation = true; // 증원 카드는 Ready+Conceal 배치 후 즉시 운용하지 않음!
         if (added > 0) {
           dv.lastSpawnNote = `터마건트 +${added} (드롭존 ${dz}번 · Ready+Conceal)`;
           dv.lastResult = isM03Replace56
             ? {
                 title: `🔄 카드 5~6 결과 대체: 터마건트 1명 증원 [드롭존 ${dz}번]`,
-                desc: `전장에 살아 있는 터마건트가 없어 카드 ${card} 결과를 5~6으로 대체했습니다. 드롭존 ${dz}번에 Ready + Conceal 상태로 배치되었으며 이번 카드에서 즉시 활성화하지 않습니다.`
+                desc: `전장에 살아 있는 터마건트가 없어 카드 ${card} 결과를 5~6으로 대체했습니다. 드롭존 ${dz}번에 Ready + Conceal 상태로 배치되었으며 이번 카드에서 즉시 운용하지 않습니다.`
               }
             : {
                 title: `${row.title} [드롭존 ${dz}번]`,
@@ -2319,7 +2319,7 @@ function drawDevlanSideCard(activeAllyId = '') {
       dv.lastResult = { title: `🔍 수색 [10번]: +${gain} CP (D3) 획득!`, desc: `내 킬팀 CP가 ${gain} 자동 증가했습니다 (현재 ${state.teams.my.cp} CP).` };
     } else if (c === 11) {
       dv.m4Lairs.push({ card: 11, controlledBy: 'none' });
-      // 공식 규칙: Ripper Swarm은 Expended(ready:false) + Engage 오더로 소환 후 즉시 무료 Fight!
+      // 공식 규칙: Ripper Swarm은 Expended(ready:false) + 교전 명령(Engage)로 소환 후 즉시 무료 Fight!
       const spawned = spawnDevlanUnit('ripper', 1, true, { dzNum: 1, ready: false, order: 'engage', returnUnits: true });
       const rip = Array.isArray(spawned) ? spawned[0] : null;
       dv.lastSpawnNote = `Lair #${dv.m4Lairs.length} + 리퍼(소진·교전) 즉시 무료 Fight!`;

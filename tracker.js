@@ -1,5 +1,5 @@
 /* ============================================================================
-   KILL TEAM 3RD (KT24) v6.24 - 택티컬 운드표 & 조종 창 모듈 (tracker.js)
+   KILL TEAM 3RD (KT24) v6.26 - 택티컬 운드표 & 조종 창 모듈 (tracker.js)
    3단계 운드표 / 폴드 양팀 분할 뷰 / 3탭 요원 조종 창 / 전략 페이즈 3단계 체크
    * 선행 로드 필수: data.js, app.js *
    ============================================================================ */
@@ -374,7 +374,7 @@ function buildOperativeCardHtml(op, team, teamKey) {
     livePills.push(`<span class="badge pill-live-status badge-cyan">📡 스캔 마커</span>`);
   }
   if (op.statusTags && op.statusTags.cover) livePills.push(`<button type="button" class="rule-pill pill-live-status rule-pill-cyan" onclick="openRulePopup('trait','엄폐',event)">🛡️ 엄폐</button>`);
-  if (op.statusTags && op.statusTags.vantage) livePills.push(`<button type="button" class="rule-pill pill-live-status rule-pill-orange" onclick="openRulePopup('trait','고지대',event)">⬆️ 고지</button>`);
+  if (op.statusTags && op.statusTags.vantage) livePills.push(`<button type="button" class="rule-pill pill-live-status rule-pill-orange" onclick="openRulePopup('trait','고지',event)">⬆️ 고지</button>`);
   if (op.statusTags && op.statusTags.guard) livePills.push(`<button type="button" class="rule-pill pill-live-status rule-pill-emerald" onclick="openRulePopup('trait','경계 중',event)">👁️ 엄호 중</button>`);
   if (op.statusTags && op.statusTags.stunned) {
     const visorImmune = team.factionId === 'exaction_squad' && typeof hasSelectedTeamEquip === 'function' && hasSelectedTeamEquip(team, 'ex_e4');
@@ -389,7 +389,7 @@ function buildOperativeCardHtml(op, team, teamKey) {
   if (op.statusTags && op.statusTags.poisoned) livePills.push(`<button type="button" class="rule-pill pill-live-status rule-pill-purple" onclick="openRulePopup('trait','독성',event)">🧪 독성</button>`);
   if (op.statusTags && op.statusTags.carrying) livePills.push(`<button type="button" class="rule-pill pill-live-status rule-pill-orange" onclick="openRulePopup('trait','마커 운반',event)">📦 마커 운반</button>`);
   if (op.statusTags && op.statusTags.aura) livePills.push(`<button type="button" class="rule-pill pill-live-status rule-pill-purple" onclick="openRulePopup('trait','오라 활성',event)">💀 오라</button>`);
-  if (op.counteracted) livePills.push(`<button type="button" class="rule-pill pill-live-status" onclick="openRulePopup('trait','반격 완료',event)">⚡ 대응 완료</button>`);
+  if (op.counteracted) livePills.push(`<button type="button" class="rule-pill pill-live-status" onclick="openRulePopup('trait','대응 완료',event)">⚡ 대응 완료</button>`);
 
   if (team.factionId === 'tempestus_aquilons') {
     const lbl = op.dropped ? '🪂 강하 완료' : '✈️ 공중 대기';
@@ -488,7 +488,7 @@ function buildOperativeCardHtml(op, team, teamKey) {
     </article>`;
   }
 
-  // 기본 카드 모드 (시인성 강화: 교전/은신 색상 띠 · 큰 체력/AP 숫자 · 실시간 상태 분리)
+  // 기본 카드 모드 (시인성 강화: 교전/은폐 색상 띠 · 큰 체력/AP 숫자 · 실시간 상태 분리)
   const topRowsHtml = `
     <div class="flex items-center justify-between gap-2 mb-2">
       <div class="flex items-center gap-1 flex-1" style="min-width:0;flex-wrap:wrap;">
@@ -551,7 +551,7 @@ function buildOperativeCardHtml(op, team, teamKey) {
 }
 
 // ============================================================================
-// 7-B. 요원 전용 조종 창 (3탭: 이동&AP / 공격·무장 / 엄폐·은신·특성)
+// 7-B. 요원 전용 조종 창 (3탭: 이동&AP / 공격·무장 / 엄폐·은폐·특성)
 // ============================================================================
 function isOpInProgress(op, teamKey) {
   if (!op || op.currentWounds <= 0) return false;
@@ -1465,7 +1465,7 @@ function renderOpControlModal() {
             const intact = (state.devlan.m2Tunnels || []).find(t => !t.destroyed);
             dvBtn = `<button class="btn btn-sm btn-ghost-orange" ${state.tp<2||!intact||dead||readOnlyTurn||remAp<1?'disabled':''} onclick="closeOpControlModal();openM2DestroyTunnelModal(${intact?intact.id:1});">💥 터널 파괴 (1AP · TP2+)</button>`;
           } else if (mid === 3) {
-            dvBtn = `<button class="btn btn-sm btn-ghost-cyan" ${dead||readOnlyTurn||remAp<1?'disabled':''} onclick="closeOpControlModal();openM3ScanModal();">📡 SCAN 액션 (1AP)</button>`;
+            dvBtn = `<button class="btn btn-sm btn-ghost-cyan" ${dead||readOnlyTurn||remAp<1?'disabled':''} onclick="closeOpControlModal();openM3ScanModal();">📡 SCAN 행동 (1AP)</button>`;
           } else if (mid === 4) {
             dvBtn = `<button class="btn btn-sm btn-ghost-cyan" ${dead||readOnlyTurn||remAp<1?'disabled':''} onclick="closeOpControlModal();openM4SearchModal();">🔍 수색 덱 뽑기 (1AP)</button>`;
           } else if (mid === 5) {
@@ -1583,7 +1583,7 @@ function renderOpControlModal() {
       </div>
     `;
   } else {
-    // Tab 3: 엄폐 · 은신 · 특성
+    // Tab 3: 엄폐 · 은폐 · 특성
     const allTraits = [];
     if (tr.fnp > 0) allTraits.push(`FNP ${tr.fnp}+`);
     if (tr.dr > 0) allTraits.push('피해 경감 -1');
@@ -1669,7 +1669,7 @@ function renderOpControlModal() {
     `;
   }
 
-  // 하단 고정 푸터: 턴 종료(활성화 완료) 및 반격(Counteract) 전용 실행 흐름
+  // 하단 고정 푸터: 턴 종료(소진) 및 대응(Counteract) 전용 실행 흐름
   const devlanEndHint = (state.appMode === 'devlan' && teamKey === 'my') ? ' (→ NPO 카드 1장 자동 드로우)' : '';
   const teamReadyCnt = team.operatives.filter(o => o.currentWounds > 0 && o.ready).length;
   const canCounteract = !dead && !op.ready && !op.counteracting && !op.counteracted && teamReadyCnt === 0 && op.order === 'engage';

@@ -1,5 +1,5 @@
 /* ============================================================================
-   KILL TEAM 3RD (KT24) v6.24 - 전투 해결기 & 주사위 모듈 (combat.js)
+   KILL TEAM 3RD (KT24) v6.26 - 전투 해결기 & 주사위 모듈 (combat.js)
    사격·근접 전투 해결기 / 근접 대형 포커스 팝업 / 피격 반응 트리거 / 만능 주사위 트레이
    * 선행 로드 필수: data.js, app.js, tracker.js *
    ============================================================================ */
@@ -120,7 +120,7 @@ function getVantageEffects(target, wr) {
       summary: `고지(${lvl}"+) vs 교전 → 정확 ${acc} 부여`
     };
   }
-  // 대상이 은신(Conceal) 오더인 경우: Accurate 미부여! 경엄폐 은신만 타겟 가능 & 방어자 엄폐 강화(일반 2개 or 치명 1개)
+  // 대상이 은폐 명령(Conceal)인 경우: Accurate 미부여! 저밀도 엄폐 은폐만 유효 대상 가능 & 방어자 엄폐 강화(일반 2개 or 치명 1개)
   const saturateActive = wr && (wr.saturate || (combat && combat.extraSaturate)) && !(combat && (combat.ignoreSaturate || combat.ployIgnoreSaturate));
   if (combat && combat.cover) {
     if (combat.coverType === 'heavy') {
@@ -300,7 +300,7 @@ function auditWeaponRules(prof, wr, attacker, target, vFx) {
 }
 
 // ============================================================================
-// 8-B. 팩션 전략/화력 플로이 & 전용 장비 교전 계산 연동 엔진
+// 8-B. 팩션 전략/총력전 플로이 & 전용 장비 교전 계산 연동 엔진
 // ============================================================================
 function hasTeamEquip(team, eqId) {
   if (!team || !eqId) return false;
@@ -506,7 +506,7 @@ function applyActivePloysAndEquipToCombat() {
   if (defTeam && defTeam.factionId === 'death_korps') {
     if (isRanged && defStrat.includes('dk_s2') && combat.cover) {
       combat.ployDefSvBonus += 1;
-      combat.ployNotes.push('[전략] 엄폐하라(Take Cover): 엄폐 세이브 보전 가능 시 방호 수치 SV +1 향상');
+      combat.ployNotes.push('[전략] 엄폐하라(Take Cover): 엄폐 방호 보전 가능 시 방호 수치 SV +1 향상');
     }
     if (isMelee && defStrat.includes('dk_s3')) {
       combat.ployNotes.push('[전략] 전선 정리(Clear the Line): 반격(Retaliate) 근접 무기 정확 1 + 중상(Severe) 적용');
@@ -1047,7 +1047,7 @@ function applyActivePloysAndEquipToCombat() {
   // --- [7묶음] 이그잭션 스쿼드 (Exaction Squad — 공식 PDF 25.10) ---
   if (atkTeam && atkTeam.factionId === 'exaction_squad') {
     if (isRanged && atkStrat.includes('ex_s1')) {
-      combat.ployNotes.push('[전략] 죄는 스스로 드러난다(Guilt Reveals Itself): 4" 이내 적 엄폐 타겟 차단 무시 (2" 밖 세이브는 유지)');
+      combat.ployNotes.push('[전략] 죄는 스스로 드러난다(Guilt Reveals Itself): 4" 이내 적 엄폐 대상 차단 무시 (2" 밖 엄폐 방호는 유지)');
     }
     if (isMelee && atkStrat.includes('ex_s3')) {
       const autoCt = !!(attacker && attacker.counteracting);
@@ -1888,7 +1888,7 @@ function renderCombat() {
     return rows.length ? `<div style="border-top:1px solid var(--border);padding-top:6px;" class="space-y-1">${rows.join('')}</div>` : '';
   };
 
-  // 2) 무기 · 타겟 · 고지대(높이/오더/엄폐종류) · 전술 조건 카드
+  // 2) 무기 · 대상 · 고지(높이/명령/엄폐종류) · 전술 조건 카드
   html += `
   <div class="card space-y-2" style="padding:10px;">
     ${combat.aoeShotCount > 0 ? `<div class="badge badge-orange w-full" style="justify-content:center;padding:5px;">광역(폭발/격류) 연속 사격 중 · ${combat.aoeShotCount + 1}번째 대상 (추가 AP·1회용 차감 없음)</div>` : ''}
@@ -1935,7 +1935,7 @@ function renderCombat() {
     ${prof.wr && prof.wr !== '-' ? `<div><div style="font-size:10px;color:var(--muted);">무기 특수 규칙 (터치하여 설명 확인)</div>${renderWeaponRuleChipsHtml(prof.wr)}</div>` : ''}
 
     ${combat.mode === 'ranged' ? `
-      <!-- 고지대(Vantage) 공식 높이/엄폐 컨트롤 (공격자 기준 / 방어자 기준 명확 안내) -->
+      <!-- 고지(Vantage) 공식 높이/엄폐 컨트롤 (공격자 기준 / 방어자 기준 명확 안내) -->
       <div style="border-top:1px solid var(--border);padding-top:7px;" class="space-y-2">
         <div class="flex items-center justify-between gap-2">
           <span style="font-size:10.5px;font-weight:800;color:var(--cyan);">고지 높이 차이 <span style="color:#fde68a;">(공격자 기준 · 사다리 상층)</span></span>
@@ -2689,7 +2689,7 @@ function rollCombatDefense(isNpo) {
     });
   }
   if (isNpo) {
-    const coverTxt = combat.cover ? '엄폐 자동 세이브 적용' : '엄폐 없음(개활지)';
+    const coverTxt = combat.cover ? '엄폐 자동 방호 적용' : '엄폐 없음(개활지)';
     combat.npoDefNote = `<b>NPO 방어 자동/수동 구분:</b><br>• <b>앱 자동:</b> 방어 주사위 ${defCount}D6 굴림(SV ${effSv}+) 및 상쇄·관통 피해 계산 완료<br>• <b>테이블 수동 확인:</b> ${coverTxt} · 차폐(${combat.obscured ? 'ON' : 'OFF'}) 조건 확인`;
   } else {
     combat.npoDefNote = '';

@@ -1,5 +1,5 @@
 /* ============================================================================
-   KILL TEAM 3RD (KT24) v6.15 - 미션·점수·장비·NPO 가이드 모듈 (ops.js)
+   KILL TEAM 3RD (KT24) v6.26 - 미션·점수·장비·NPO 가이드 모듈 (ops.js)
    2026 인가 작전 / Kill Op 점수판 / 공용 장비·섬광탄 / 맵 마커 / NPO AI 가이드
    * 선행 로드 필수: data.js, app.js *
    ============================================================================ */
@@ -699,7 +699,7 @@ function adjustEquipCount(teamKey, eqId, delta) {
 }
 
 
-// 2026년 12월 2일 공식 Balance Dataslate: 섬광탄(Stun Grenade) 유효 타겟 2+ / 그 외 3+
+// 2026년 12월 2일 공식 Balance Dataslate: 섬광탄(Stun Grenade) 유효 대상 2+ / 그 외 3+
 let stunGrenadeCtx = { throwerTeam: 'my', oppTeam: 'enemy', targetId: '', isValidTarget: true };
 
 function openStunGrenadeModal(throwerTeam = 'my', opts = {}) {
@@ -988,7 +988,7 @@ function renderMissionTabHtml() {
           </div>
         </div>
 
-        <!-- ② 미션 액션 -->
+        <!-- ② 미션 행동 -->
         <div class="op-section-box space-y-1">
           <div class="flex items-center justify-between gap-2">
             <span class="mono" style="font-size:10px;color:var(--orange);font-weight:800;">② 미션 행동 ${critOp.missionAction ? `(${critOp.missionAction.ap} AP)` : '(전략 포석)'}</span>
@@ -1082,7 +1082,7 @@ function renderMissionTabHtml() {
             </div>` : ''}
           <div style="font-size:10px;color:var(--muted);">• 공개 시점: <b>${esc(curTac.revealTiming)}</b> · 점수 시점: <b>${esc(curTac.scoringTiming)}</b></div>
 
-          <!-- 조건 추적 카운터 (처치 · 목표물 · 위치 · 액션) -->
+          <!-- 조건 추적 카운터 (처치 · 목표물 · 위치 · 행동) -->
           <div class="tac-track-grid">
             ${[
               ['kills', '☠️ 처치', sBreak.deadCount],

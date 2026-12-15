@@ -1,5 +1,5 @@
 /* ============================================================================
-   KILL TEAM 3RD (KT24) v6.23 - 라이트 룰 입문 튜토리얼 전용 모듈 (tutorial.js)
+   KILL TEAM 3RD (KT24) v6.26 - 라이트 룰 입문 튜토리얼 전용 모듈 (tutorial.js)
    3챕터 · 10단계 정밀 체험 코스 + 자유 사거리·시야선 실험실 (순수 KT24 라이트 룰)
    * 선행 로드 필수: data.js, app.js *
    ============================================================================ */
@@ -141,21 +141,21 @@ function setupTutorialStep(idx) {
     m('e1').x = 15.2; m('e1').y = 8.4; m('e1').order = 'conceal';
     m('e2').x = 15.2; m('e2').y = 5.0; m('e2').order = 'conceal';
   } else if (idx === 1) {
-    // 2단계(신규): 전략 플로이 vs 화력 플로이 체험
+    // 2단계(신규): 전략 플로이 vs 총력전 플로이 체험
     tut.selectedId = 'a1'; tut.targetId = 'e2'; tut.cp = 3;
     m('a1').x = 5.2; m('a1').y = 6.6; m('a1').order = 'engage';
     m('a2').x = 4.4; m('a2').y = 9.4; m('a2').order = 'engage';
     m('e1').x = 13.8; m('e1').y = 8.4; m('e1').order = 'conceal';
     m('e2').x = 12.6; m('e2').y = 5.4; m('e2').order = 'engage';
   } else if (idx === 2) {
-    // 3단계: 오더(은신/교전) & 왜 멀리서 사격이 불가능할까? (은신 차단 + 사거리 6" 초과)
+    // 3단계: 명령(은폐/교전) & 왜 멀리서 사격이 불가능할까? (은폐 차단 + 사거리 6" 초과)
     tut.selectedId = 'a1';
     tut.targetId = null;
     tut.ctrlTab = 'defense';
     tut.weaponRange = 6; // 처음엔 단거리 6" 무기 장착 상태로 시작해 사거리 초과 체험!
     m('a1').x = 3.2; m('a1').y = 7.4; m('a1').order = 'conceal';
     m('a2').x = 2.4; m('a2').y = 10.2; m('a2').order = 'conceal';
-    m('e1').x = 13.5; m('e1').y = 8.6; m('e1').order = 'conceal'; // 경엄폐2 1" 뒤 은신
+    m('e1').x = 13.5; m('e1').y = 8.6; m('e1').order = 'conceal'; // 저밀도 엄폐2 1" 뒤 은폐
     m('e2').x = 13.6; m('e2').y = 5.0; m('e2').order = 'engage';  // 거리 ~10.7" (6" 단거리 초과, 무제한 라이플 가능!)
   } else if (idx === 3) {
     // 3단계: 이동 4종(재배치·대시·돌격·후퇴)과 병행 금지
@@ -175,7 +175,7 @@ function setupTutorialStep(idx) {
     m('a1').x = 6.0; m('a1').y = 6.6; m('a1').order = 'engage'; m('a1').ap = 2;
     m('a2').x = 3.2; m('a2').y = 9.8;
     m('e1').x = 14.4; m('e1').y = 3.2; m('e1').order = 'conceal';
-    m('e2').x = 13.5; m('e2').y = 8.4; m('e2').order = 'engage'; m('e2').hp = 8; // 경엄폐2 뒤 교전
+    m('e2').x = 13.5; m('e2').y = 8.4; m('e2').order = 'engage'; m('e2').hp = 8; // 저밀도 엄폐2 뒤 교전
   } else if (idx === 5) {
     // 5단계: 차폐(Obscured) 강등 체험 & 고지대(Vantage)
     tut.selectedId = 'a1';
@@ -183,7 +183,7 @@ function setupTutorialStep(idx) {
     tut.ctrlTab = 'attack';
     m('a1').x = 4.2; m('a1').y = 4.6; m('a1').order = 'engage'; m('a1').ap = 3;
     m('a2').x = 3.0; m('a2').y = 10.0;
-    m('e1').x = 13.8; m('e1').y = 4.6; m('e1').order = 'engage'; m('e1').hp = 8; // 중엄폐1 너머(>1" 떨어짐 -> 차폐!)
+    m('e1').x = 13.8; m('e1').y = 4.6; m('e1').order = 'engage'; m('e1').hp = 8; // 고밀도 엄폐1 너머(>1" 떨어짐 -> 차폐!)
     m('e2').x = 14.6; m('e2').y = 8.8; m('e2').order = 'conceal';
     tut.moveTarget = { x: 4.0, y: 2.3, label: '고지 등반' };
   } else if (idx === 6) {
@@ -216,7 +216,7 @@ function setupTutorialStep(idx) {
     m('e1').x = 14.0; m('e1').y = 4.0; m('e1').order = 'conceal';
     m('e2').x = 12.6; m('e2').y = 8.8; m('e2').hp = 0; m('e2').ready = false; m('e2').ap = 0;
   } else if (idx === 9) {
-    // 9단계: 반격(Counteract) & 턴 종료 · 다음 TP
+    // 9단계: 대응(Counteract) & 턴 종료 · 다음 TP
     tut.selectedId = 'a1';
     tut.targetId = 'e2';
     tut.ctrlTab = 'attack';
@@ -353,11 +353,11 @@ function evalTutorialLOS(atk, def, weaponRange = 0) {
   let vantageOverride = false;
   let outOfRange = false;
 
-  // 1) 공격자 은신 오더 체크
+  // 1) 공격자 은폐 명령 체크
   if (atk.order === 'conceal') {
     blockReasons.push('공격자 은폐 상태: 무성 무기가 아니면 교전 명령으로 바꿔야 사격할 수 있습니다.');
   }
-  // 2) 1" 통제 범위 체크
+  // 2) 1" 장악 범위 체크
   if (rawDist <= 1.08) {
     blockReasons.push('적 장악 범위(1") 내 근접 교전 중: 너무 가까워서 사격할 수 없습니다. 근접전만 가능합니다.');
   }
@@ -366,7 +366,7 @@ function evalTutorialLOS(atk, def, weaponRange = 0) {
     outOfRange = true;
     blockReasons.push(`무기 사거리 초과 (현재 ${dist}" > 무기 사거리 ${weaponRange}"): 피스톨·샷건·화염방사기처럼 Range 제한이 있는 무기는 사거리 밖 적을 쏠 수 없습니다. 더 가까이 이동하거나 사거리 무제한 무기를 쓰세요.`);
   }
-  // 4) 엄폐 뒤 은신 타겟 지정 불가 (멀리 떨어져 있고 시야에 보여도 못 쏘는 대표적인 이유!)
+  // 4) 엄폐 뒤 은폐 타겟 지정 불가 (멀리 떨어져 있고 시야에 보여도 못 쏘는 대표적인 이유!)
   if (def.order === 'conceal' && hasCover && rawDist > 2.0) {
     if (isVantage && coverType === 'light') {
       vantageOverride = true;
@@ -422,7 +422,7 @@ function evalTutorialLOS(atk, def, weaponRange = 0) {
 }
 
 
-// --- 이동 동적 계산 엔진 (기본 M · 부상 -2" · 경엄폐 넘기/고지대 등반 비용 · 1" 통제 범위) ---
+// --- 이동 동적 계산 엔진 (기본 M · 부상 -2" · 저밀도 엄폐 넘기/고지대 등반 비용 · 1" 장악 범위) ---
 function evalTutorialMove(model, destX, destY, moveType) {
   const baseM = model.m || 6;
   const injured = model.hp < (model.maxHp / 2);
@@ -631,7 +631,7 @@ function getTutorialStepMeta(idx) {
       ]
     },
     {
-      num: 10, chap: 3, short: '⑩ 반격·TP', title: '10단계 · 대응 & 턴 종료 · 다음 TP',
+      num: 10, chap: 3, short: '⑩ 대응·TP', title: '10단계 · 대응 & 턴 종료 · 다음 TP',
       rule: '내 팀 준비 요원이 0명이고 상대 팀에 준비 요원이 남았다면, 완료된 [교전] 요원으로 무료 1 AP [대응]을 수행합니다(요원당 TP 1회). [2026 공식 제한] 대응 중 모든 이동(등반·낙하·접근 지형 포함)은 최대 2" 제한이며 중화기(Heavy) 사격과 엄호(Guard)는 불가합니다. 반대로 엄호 인터럽트를 수행한 요원은 같은 TP에 대응 불가입니다.',
       appTip: '실제 앱은 내 팀 준비 요원이 0명일 때 교전 완료 요원을 열면 하단에 [대응 완료] 버튼을 띄워주고, 양 팀 모두 끝나면 YES/NO 다음 턴 팝업을 띄웁니다.',
       tasks: [
@@ -1005,7 +1005,7 @@ function tutStep1PickFirst(who) {
   toast(who === 'my' ? '내 팀 주도권 확정! 패배한 상대에게는 다음 턴용 [±1 보정 카드]가 지급됩니다.' : '상대에게 주도권을 넘기고 후공을 선택했습니다.');
   renderTutorialView();
 }
-// --- Step 2(신규): 전략 플로이 vs 화력 플로이 체험 액션 ---
+// --- Step 2(신규): 전략 플로이 vs 총력전 플로이 체험 액션 ---
 function tutPloyUseStrategy() {
   if (!tut || !tut.ployDemo) return;
   if (tut.ployDemo.phase !== 'strategy') { toastWarn('전략 플로이는 전략 단계에서만 선언할 수 있습니다!'); return; }
@@ -1682,7 +1682,7 @@ function renderTutorialControlPanelHtml(atk, pips, hintKey) {
   }
 
 
-  // Step 2(신규): 전략 플로이 vs 화력 플로이 체험 패널
+  // Step 2(신규): 전략 플로이 vs 총력전 플로이 체험 패널
   if (tut.step === 1) {
     const pd = tut.ployDemo || { phase: 'strategy', stratActive: false, ffUsed: false, cmdRerollUsed: 0 };
     const isStrat = pd.phase === 'strategy';
