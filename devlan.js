@@ -11,6 +11,8 @@ function ensureDevlanStateFields(dv) {
   if (!dv || typeof dv !== 'object') return;
   if (typeof dv.topMapOpen !== 'boolean') dv.topMapOpen = true;
   if (!Array.isArray(dv.escapedAllyIds)) dv.escapedAllyIds = [];
+  if (typeof dv.outcomePromptKey !== 'string') dv.outcomePromptKey = '';
+  if (typeof dv.m9Endless !== 'boolean') dv.m9Endless = false;
   if (!Array.isArray(dv.m1SpawnAssignments)) dv.m1SpawnAssignments = [];
   if (!Array.isArray(dv.m2Tunnels) || dv.m2Tunnels.length !== 3) {
     dv.m2Tunnels = [
@@ -529,7 +531,7 @@ function renderDevlanTopMapPanelHtml() {
       </div>
       ${open ? `
         ${renderDevlanMapSvg(m.id, true)}
-        ${buildDevlanMissionLiveControlsHtml(m, dv)}
+        ${dv.branchOutcome ? `<div class="rule-alert-cyan flex items-center justify-between gap-2" style="padding:7px 9px;border-color:${dv.branchOutcome==='win'?'var(--emerald)':'var(--red)'};"><div style="font-size:11.5px;font-weight:900;color:#fff;">${dv.branchOutcome==='win'?'🏆 미션 승리 달성!':'💀 미션 패배 기록'}${dv.nextMissionId ? ` → M${getDevlanMission(dv.nextMissionId).code}: ${esc(getDevlanMission(dv.nextMissionId).name)}` : ''}</div><button class="btn btn-xs ${dv.branchOutcome==='win'?'btn-emerald':'btn-orange'} shrink-0" onclick="openDevlanOutcomePopup()">다음 미션 시작</button></div>` : ''}${buildDevlanMissionLiveControlsHtml(m, dv)}
       ` : ''}
     </div>`;
 }
@@ -544,7 +546,7 @@ function buildDevlanMissionLiveControlsHtml(m, dv) {
     const needEsc = Math.ceil(totalAllies / 3);
     const escCnt = dv.escapedAllyIds.length;
     const remActive = myOps.filter(o => o.currentWounds > 0 && !dv.escapedAllyIds.includes(o.id)).length;
-    const won = remActive === 0 && totalAllies > 0 && escCnt >= needEsc;
+    const won = totalAllies > 0 && escCnt >= needEsc;
     const assigns = dv.m1SpawnAssignments || [];
     return `
       <div class="op-section-box space-y-2">
@@ -596,7 +598,7 @@ function buildDevlanMissionLiveControlsHtml(m, dv) {
     const escCnt = dv.escapedAllyIds.length;
     const escWithScan = dv.escapedAllyIds.filter(id => dv.m3ScannedOpIds.includes(id)).length;
     const remActive = myOps.filter(o => o.currentWounds > 0 && !dv.escapedAllyIds.includes(o.id)).length;
-    const won = remActive === 0 && totalAllies > 0 && escCnt >= needEsc && escWithScan >= 1;
+    const won = totalAllies > 0 && escCnt >= needEsc && escWithScan >= 1;
     return `
       <div class="op-section-box space-y-2">
         <div class="flex items-center justify-between gap-2">
@@ -753,6 +755,7 @@ function toggleDevlanAllyEscaped(opId) {
   }
   saveState();
   renderTracker();
+  checkDevlanAutoOutcome('escape');
   if (!document.getElementById('modal-devlan-deck').classList.contains('hidden')) renderDevlanDeckModal();
 }
 
@@ -826,6 +829,7 @@ function executeM2DestroyTunnel(tunnelId) {
   renderTracker();
   if (!document.getElementById('modal-devlan-deck').classList.contains('hidden')) renderDevlanDeckModal();
   toast(allDestroyed ? `🏆 모든 터널(3/3) 파괴 완료! M02 승리! (${dmgNote})` : `💥 터널 #${tunnel.id} 파괴! ${dmgNote}`);
+  if (allDestroyed) setTimeout(() => checkDevlanAutoOutcome('tunnel'), 250);
 }
 
 // M03: SCAN 액션 (레드 테러 유효 타겟 + 1D6 + 거리 <= 9)
@@ -926,6 +930,7 @@ function setM4LairControl(idx, who) {
     saveState();
     renderTracker();
     if (!document.getElementById('modal-devlan-deck').classList.contains('hidden')) renderDevlanDeckModal();
+    checkDevlanAutoOutcome('m4_lair');
   }
 }
 
@@ -1109,6 +1114,7 @@ function setM6OpZone(opId, z) {
   saveState();
   renderTracker();
   openM6ZoneTrackerModal();
+  checkDevlanAutoOutcome('m6_zone');
 }
 
 function setM6OpControl(opId, flag) {
@@ -1116,6 +1122,7 @@ function setM6OpControl(opId, flag) {
   saveState();
   renderTracker();
   openM6ZoneTrackerModal();
+  checkDevlanAutoOutcome('m6_zone');
 }
 
 // M07: Quarry Sighted 발동
@@ -1332,10 +1339,13 @@ function applyM8BeaconExplosion() {
   if (!document.getElementById('modal-devlan-deck').classList.contains('hidden')) renderDevlanDeckModal();
   if (dv.beaconDamage >= 35) {
     toast(`🏆 레드 테러 비콘 누적 피해 ${dv.beaconDamage}/35 달성! M08 캠페인 승리!`);
+    setTimeout(() => checkDevlanAutoOutcome('beacon'), 250);
   } else if (rtDealt >= 8) {
     toast(`💥 레드 테러에 ${rtDealt} 피해(8+ 달성)! 버린 카드 더미에서 1장 영구 제거(1·13 제외) 가능!`);
+    setTimeout(() => checkDevlanAutoOutcome('hp'), 250);
   } else {
     toast(`💥 비콘 폭발 적용 완료! (레드 테러 비콘 누적 ${dv.beaconDamage}/35)`);
+    setTimeout(() => checkDevlanAutoOutcome('hp'), 250);
   }
 }
 
@@ -2180,16 +2190,9 @@ function drawDevlanCard(isForced = false) {
   renderTracker();
 
   clearDevlanAutoClose();
-  // M01 1번 카드(10마리 목록 확인)나 M02 재뽑기, M04 카드8 보유 시 자동 닫힘 지연/비활성
-  const keepOpenForReview = m02RetiredRedraw || (m.id === 1 && card === 1) || (m.id === 4 && (dv.m4IgnoreRedrawUses || 0) > 0);
-  if (!keepOpenForReview) {
-    devlanAutoCloseTimer = setTimeout(() => {
-      devlanAutoCloseTimer = null;
-      closeDevlanDeckModal();
-      const turnHint = state.turnOwner === 'enemy' ? ' (NPO 조종 완료 시 내 팀 잠금 해제)' : ' (다시 내 차례!)';
-      toast(`🃏 NPO 카드 [${card}] ${resTitle}${turnHint}`);
-    }, 2800);
-  }
+  // 사용자 요청: NPO 카드 드로우 후 자동 닫힘 비활성화 (내용 확인 후 수동으로 닫기)
+  const turnHint = state.turnOwner === 'enemy' ? ' (확인 후 닫기 → NPO 조종)' : ' (확인 후 닫기 → 다시 내 차례!)';
+  toast(`🃏 NPO 카드 [${card}] ${resTitle}${turnHint}`);
 }
 
 function openRtUndergroundActivationPopup(rtId) {
@@ -2429,7 +2432,10 @@ function adjustBeaconDmg(delta) {
   saveState();
   renderDevlanDeckModal();
   renderTracker();
-  if (state.devlan.beaconDamage >= 35) toast('🎖️ 비콘 누적 피해 35 달성! 미션 08 승리!');
+  if (state.devlan.beaconDamage >= 35) {
+    toast('🎖️ 비콘 누적 피해 35 달성! 미션 08 승리!');
+    setTimeout(() => checkDevlanAutoOutcome('beacon'), 200);
+  }
 }
 
 function toggleRedTerrorMode(id) {
@@ -2468,7 +2474,7 @@ function setDevlanBranchOutcome(outcome) {
   toast(outcome === 'win' ? `🏆 M${m.code} 승리 기록됨!` : `💀 M${m.code} 패배 기록됨!`);
 }
 
-function advanceToNextDevlanMission(healAliveOps = false) {
+function advanceToNextDevlanMission(healAliveOps = true) {
   const curM = getDevlanMission();
   const outcome = state.devlan.branchOutcome;
   if (!outcome) { toast('먼저 [미션 승리] 또는 [미션 패배]를 선택해 주세요.'); return; }
@@ -2519,6 +2525,8 @@ function advanceToNextDevlanMission(healAliveOps = false) {
   state.devlan.missionId = nextM.id;
   state.devlan.branchOutcome = null;
   state.devlan.nextMissionId = null;
+  state.devlan.outcomePromptKey = '';
+  state.devlan.m9Endless = false;
   state.turnOwner = 'my';
   state.enemyActsLeft = 0;
   state.ga2Chain = false;
@@ -2528,6 +2536,274 @@ function advanceToNextDevlanMission(healAliveOps = false) {
   closeDevlanDeckModal();
   openDevlanSetupModal(!healAliveOps);
   toast(`➡️ M${nextM.code}. ${nextM.name} 세팅으로 이동! (생존 아군 ${carriedOps.length}명 인계)`);
+}
+
+
+function evaluateDevlanMissionStatus(context = 'live') {
+  if (!state || state.appMode !== 'devlan' || !state.devlan) return null;
+  const dv = state.devlan;
+  ensureDevlanStateFields(dv);
+  const m = getDevlanMission();
+  if (!m) return null;
+  const myOps = (state.teams.my && state.teams.my.operatives) || [];
+  const totalAllies = myOps.length;
+  if (totalAllies === 0) return null;
+  const escapedIds = dv.escapedAllyIds || [];
+  const escCnt = escapedIds.length;
+  const aliveOnBoard = myOps.filter(o => o.currentWounds > 0 && !escapedIds.includes(o.id)).length;
+  const rt = (state.teams.enemy && state.teams.enemy.operatives || []).find(o => o.isRedTerror);
+
+  // M01: 사냥의 시작 — 전체의 1/3 이상(올림) 도주 달성 즉시 승리 / 전원 제거 시 미달이면 패배
+  if (m.id === 1) {
+    const needEsc = Math.ceil(totalAllies / 3);
+    if (escCnt >= needEsc) {
+      return { outcome: 'win', key: 'm1_win', title: `🏆 M01 승리 조건 달성!`, reason: `최소 탈출 목표(${needEsc}명) 달성! (${escCnt}/${totalAllies}명 도주 완료)` };
+    }
+    if (aliveOnBoard === 0) {
+      return { outcome: 'lose', key: 'm1_lose', title: `💀 M01 패배 (탈출 인원 부족)`, reason: `전장 잔여 아군이 0명이 되었습니다 (${escCnt}/${totalAllies}명 도주 · 목표 ${needEsc}명 미만)` };
+    }
+    return null;
+  }
+
+  // M02: 흔적을 따라 — 터널 3/3 파괴 즉시 승리 / 전멸 시 패배
+  if (m.id === 2) {
+    const destCnt = (dv.m2Tunnels || []).filter(t => t.destroyed).length;
+    if (destCnt >= 3) {
+      return { outcome: 'win', key: 'm2_win', title: `🏆 M02 승리 조건 달성!`, reason: `모든 터널(3/3)을 완전히 파괴했습니다.` };
+    }
+    if (aliveOnBoard === 0) {
+      return { outcome: 'lose', key: 'm2_lose', title: `💀 M02 패배 (아군 전멸)`, reason: `터널 ${destCnt}/3 파괴 상태에서 아군 전원이 무력화되었습니다.` };
+    }
+    return null;
+  }
+
+  // M03: 적을 알라 — 1/3 이상(올림) 도주 + 스캔 마커 보유 도주자 1명 이상 달성 즉시 승리 / 전원 제거 시 미달이면 패배
+  if (m.id === 3) {
+    const needEsc = Math.ceil(totalAllies / 3);
+    const scannedIds = dv.m3ScannedOpIds || [];
+    const escWithScan = escapedIds.filter(id => {
+      const op = myOps.find(o => o.id === id);
+      return scannedIds.includes(id) || !!(op && op.hasScanMarker);
+    }).length;
+    if (escCnt >= needEsc && escWithScan >= 1) {
+      return { outcome: 'win', key: 'm3_win', title: `🏆 M03 승리 조건 달성!`, reason: `아군 ${escCnt}/${totalAllies}명 도주(목표 ${needEsc}명+) 및 스캔 마커 보유 요원 ${escWithScan}명 무사 귀환!` };
+    }
+    if (aliveOnBoard === 0) {
+      return { outcome: 'lose', key: 'm3_lose', title: `💀 M03 패배`, reason: `전원 제거 완료 (도주 ${escCnt}/${totalAllies}명 · 스캔 마커 도주 ${escWithScan}명 — 조건 미달)` };
+    }
+    return null;
+  }
+
+  // M04: 야수의 소굴 — TP 3 이상 + 소굴 3개 발견 + 아군 2개 이상 통제 달성 즉시 승리 / 전멸 시 패배
+  if (m.id === 4) {
+    const lairCnt = (dv.m4Lairs || []).length;
+    const myCtrl = (dv.m4Lairs || []).filter(l => l.controlledBy === 'my').length;
+    if (state.tp >= 3 && lairCnt >= 3 && myCtrl >= 2) {
+      return { outcome: 'win', key: 'm4_win', title: `🏆 M04 승리 조건 달성! (TP ${state.tp})`, reason: `소굴(Lair) 3개를 모두 발견하고 그중 아군이 ${myCtrl}개를 통제 중입니다.` };
+    }
+    if (aliveOnBoard === 0) {
+      return { outcome: 'lose', key: 'm4_lose_wipe', title: `💀 M04 패배 (아군 전멸)`, reason: `아군 전원이 무력화되었습니다.` };
+    }
+    if (context === 'round_end' && state.tp >= 3) {
+      return { outcome: 'optional_m4', key: `m4_opt_tp${state.tp}`, title: `🧭 M04 전환점 ${state.tp} 종료`, reason: `현재 소굴 ${lairCnt}/3 발견 · 아군 통제 ${myCtrl}개 (승리 조건: 3개 발견 + 2개 이상 통제). 계속 탐색하거나 작전을 종료할 수 있습니다.` };
+    }
+    return null;
+  }
+
+  // M05: 몰아내기 — 레드 테러 누적 재생 토큰 3+ & 지하 잠복 즉시 승리 / 전멸 시 패배
+  if (m.id === 5) {
+    if (rt && rt.rtUnderground && (dv.rtTotalRegen || 0) >= 3) {
+      return { outcome: 'win', key: 'm5_win', title: `🏆 M05 승리 조건 달성!`, reason: `레드 테러가 누적 재생 토큰 ${dv.rtTotalRegen}개를 획득하고 지하로 잠복했습니다!` };
+    }
+    if (aliveOnBoard === 0) {
+      return { outcome: 'lose', key: 'm5_lose', title: `💀 M05 패배 (아군 전멸)`, reason: `아군 전원이 무력화되었습니다.` };
+    }
+    return null;
+  }
+
+  // M06: 사냥당하는 사냥꾼 — TP 3 이상 + 생존 아군 전원 동일 구역(1~4) 집결 + 적 대비 APL +4 이상 우위 + 레드 테러 부재 즉시 승리 / 전멸 시 패배
+  if (m.id === 6) {
+    if (aliveOnBoard === 0) {
+      return { outcome: 'lose', key: 'm6_lose', title: `💀 M06 패배 (아군 전멸)`, reason: `아군 전원이 무력화되었습니다.` };
+    }
+    if (state.tp >= 3) {
+      for (const z of [1, 2, 3, 4]) {
+        const res = evaluateM6ZoneVictory(z);
+        if (res && res.victory) {
+          return { outcome: 'win', key: 'm6_win', title: `🏆 M06 승리 조건 달성! (TP ${state.tp})`, reason: `생존 아군 전원이 구역 ${z}에 집결했고 적 대비 APL +${res.diff} 우위(레드 테러 부재)를 확보했습니다!` };
+        }
+      }
+    }
+    return null;
+  }
+
+  // M07: 처형 — 레드 테러 최대 체력 0 이하 즉시 승리 / 전멸 시 패배
+  if (m.id === 7) {
+    if (rt && rt.maxWounds <= 0) {
+      return { outcome: 'win', key: 'm7_win', title: `🏆 M07 처형 완료! 영광스러운 캠페인 승리!`, reason: `레드 테러의 최대 체력이 0에 도달하여 완전히 토벌했습니다!` };
+    }
+    if (aliveOnBoard === 0) {
+      return { outcome: 'lose', key: 'm7_lose', title: `💀 M07 패배 (아군 전멸)`, reason: `아군 전원이 무력화되었습니다.` };
+    }
+    return null;
+  }
+
+  // M08: 하늘의 포화 — 비콘 누적 피해 35 이상 즉시 승리 / 전멸 시 패배
+  if (m.id === 8) {
+    if ((dv.beaconDamage || 0) >= 35) {
+      return { outcome: 'win', key: 'm8_win', title: `🏆 M08 승리 조건 달성! 명예로운 캠페인 승리!`, reason: `비콘 폭격으로 레드 테러에게 누적 피해 ${dv.beaconDamage}/35를 입혔습니다!` };
+    }
+    if (aliveOnBoard === 0) {
+      return { outcome: 'lose', key: 'm8_lose', title: `💀 M08 패배 (아군 전멸)`, reason: `비콘 누적 피해 ${dv.beaconDamage || 0}/35 상태에서 아군 전원이 무력화되었습니다.` };
+    }
+    return null;
+  }
+
+  // M09: 최후의 항전 — TP 5 이상 생존 아군 1명 이상 달성 즉시 승리(무한 서바이벌 선택 가능) / 전멸 시 패배
+  if (m.id === 9) {
+    if (aliveOnBoard === 0) {
+      if (dv.m9Endless || state.tp >= 5) {
+        return { outcome: 'win', key: 'm9_endless_end', title: `🛡️ M09 명예로운 최후 (TP ${state.tp})`, reason: `전환점 5 생존 목표를 달성한 뒤 TP ${state.tp}까지 끝까지 항전했습니다!` };
+      }
+      return { outcome: 'lose', key: 'm9_lose', title: `💀 M09 패배 (TP 5 도달 전 전멸)`, reason: `전환점 ${state.tp}에서 아군 전원이 무력화되었습니다.` };
+    }
+    if (state.tp >= 5 && !dv.m9Endless) {
+      return { outcome: 'win', key: 'm9_tp5_win', isM9Choice: true, title: `🛡️ M09 승리 조건 달성! (TP 5 생존)`, reason: `전환점 5 시점에 아군 ${aliveOnBoard}명이 생존했습니다! 캠페인을 마무리하거나 전멸할 때까지 무한 서바이벌을 이어갈 수 있습니다.` };
+    }
+    return null;
+  }
+
+  return null;
+}
+
+function checkDevlanAutoOutcome(context = 'live', forceOpen = false) {
+  const status = evaluateDevlanMissionStatus(context);
+  if (!status) return false;
+  const dv = state.devlan;
+  if (!forceOpen && dv.outcomePromptKey === status.key) return false;
+  dv.outcomePromptKey = status.key;
+  if (status.outcome === 'win' || status.outcome === 'lose') {
+    const m = getDevlanMission();
+    dv.branchOutcome = status.outcome;
+    dv.nextMissionId = resolveNextMissionId(m.id, status.outcome);
+  }
+  saveState();
+  openDevlanOutcomePopup(status);
+  return true;
+}
+
+function openDevlanOutcomePopup(statusOverride = null) {
+  const m = getDevlanMission();
+  const dv = state.devlan;
+  const status = statusOverride || evaluateDevlanMissionStatus('live') || (dv.branchOutcome ? {
+    outcome: dv.branchOutcome,
+    title: dv.branchOutcome === 'win' ? `🏆 M${m.code} 승리!` : `💀 M${m.code} 패배`,
+    reason: dv.branchOutcome === 'win' ? m.victory : '미션 패배 조건이 기록되었습니다.'
+  } : null);
+  if (!status) return;
+
+  if (status.outcome === 'optional_m4') {
+    const loseNext = getDevlanMission(resolveNextMissionId(4, 'lose'));
+    openChoiceModal(
+      status.title,
+      `${status.reason}
+
+다음 턴(TP ${state.tp + 1})으로 계속 탐색하시겠습니까?`,
+      [
+        { label: `⚔️ TP ${state.tp + 1} 계속 진행`, cls: 'btn-emerald', onClick: () => executeNextRound(true) },
+        {
+          label: `➡️ 작전 종료 · 다음 미션 시작 (M${loseNext.code}: ${loseNext.name})`,
+          cls: 'btn-orange',
+          onClick: () => {
+            dv.branchOutcome = 'lose';
+            dv.nextMissionId = loseNext.id;
+            saveState();
+            advanceToNextDevlanMission(true);
+          }
+        },
+        { label: '⏸️ 현재 화면 유지', cls: '', onClick: () => {} }
+      ]
+    );
+    return;
+  }
+
+  const outcome = status.outcome;
+  const nextId = resolveNextMissionId(m.id, outcome);
+  const nextM = nextId ? getDevlanMission(nextId) : null;
+  const storyObj = (typeof DEVLAN_STORIES !== 'undefined' && DEVLAN_STORIES[m.id]) || null;
+  const epiTxt = storyObj ? (outcome === 'win' ? storyObj.winEpi : storyObj.loseEpi) : '';
+
+  const lines = [status.reason];
+  if (epiTxt) lines.push(`
+📖 ${epiTxt}`);
+  if (nextM) {
+    lines.push(`
+${outcome === 'win' ? '🟢 승리 분기' : '🔴 패배 분기'} → 미션 ${nextM.code}: ${nextM.name}`);
+  } else {
+    const endBanner = outcome === 'win'
+      ? (m.id === 7 ? '🏆 영광스러운 캠페인 승리!' : (m.id === 9 ? '🛡️ 명예로운 패배 (전환점 5 생존)' : '🎖️ 명예로운 캠페인 승리!'))
+      : '💀 분전 끝의 캠페인 패배';
+    lines.push(`
+🏁 ${endBanner}`);
+  }
+
+  const btns = [];
+  if (status.isM9Choice) {
+    btns.push({
+      label: '🛡️ 캠페인 완료 · 허브로 돌아가기',
+      cls: 'btn-emerald',
+      onClick: () => {
+        dv.branchOutcome = 'win';
+        dv.nextMissionId = null;
+        saveState();
+        advanceToNextDevlanMission(true);
+      }
+    });
+    btns.push({
+      label: '🔥 전멸할 때까지 무한 서바이벌 계속',
+      cls: 'btn-orange',
+      onClick: () => {
+        dv.m9Endless = true;
+        saveState();
+        toast('🔥 무한 서바이벌 모드 계속 진행! 전멸할 때까지 버티세요!');
+      }
+    });
+  } else if (nextM) {
+    btns.push({
+      label: `➡️ 다음 미션 시작 (M${nextM.code}: ${nextM.name})`,
+      cls: outcome === 'win' ? 'btn-emerald' : 'btn-orange',
+      onClick: () => {
+        dv.branchOutcome = outcome;
+        dv.nextMissionId = nextM.id;
+        saveState();
+        advanceToNextDevlanMission(true);
+      }
+    });
+    btns.push({
+      label: '⏸️ 현재 화면 유지',
+      cls: '',
+      onClick: () => toast('현재 화면을 유지합니다. 상단 배너나 덱 창에서 언제든 다음 미션으로 넘어갈 수 있습니다.')
+    });
+  } else {
+    btns.push({
+      label: '🏁 캠페인 완료 · 미션 허브로',
+      cls: 'btn-emerald',
+      onClick: () => {
+        dv.branchOutcome = outcome;
+        dv.nextMissionId = null;
+        saveState();
+        advanceToNextDevlanMission(true);
+      }
+    });
+    btns.push({
+      label: '⏸️ 현재 화면 유지',
+      cls: '',
+      onClick: () => {}
+    });
+  }
+
+  openChoiceModal(status.title, lines.join('
+'), btns);
 }
 
 function buildDevlanBranchSectionHtml() {
@@ -2548,11 +2824,8 @@ function buildDevlanBranchSectionHtml() {
             ${outcome === 'win' ? '🟢 승리 분기 →' : '🔴 패배 분기 →'} <b>미션 ${nextM.code}: ${esc(nextM.name)}</b>
           </div>
           ${epiHtml}
-          <div style="font-size:11px;color:#cbd5e1;">생존 아군 로스터를 유지한 채 다음 미션의 초기 배치(주사위/맵)와 덱을 세팅합니다.</div>
-          <div class="grid-2">
-            <button class="btn btn-xs btn-cyan" onclick="advanceToNextDevlanMission(false)">➡️ 다음 미션 (현 체력 인계)</button>
-            <button class="btn btn-xs btn-emerald" onclick="advanceToNextDevlanMission(true)">💚 다음 미션 (아군 풀피 인계)</button>
-          </div>
+          <div style="font-size:11px;color:#cbd5e1;">공식 규칙에 따라 다음 미션의 초기 배치(주사위/맵)와 덱을 새로 세팅합니다.</div>
+          <button class="btn btn-sm btn-emerald w-full" onclick="advanceToNextDevlanMission(true)">➡️ 다음 미션 시작</button>
         </div>`;
     } else {
       const endLabel = outcome === 'win'
@@ -2618,6 +2891,7 @@ function toggleRedTerrorUnderground(id) {
     rt.currentWounds = rt.maxWounds;
     if (m.id === 5 && state.devlan.rtTotalRegen >= 3) {
       toast('🏆 레드 테러 누적 재생 토큰 3개 & 지하 잠복! 미션 05 승리!');
+      setTimeout(() => checkDevlanAutoOutcome('burrow'), 200);
     } else {
       toast(`🕳️ 지하 잠복! 재생 토큰 +1 (현재 ${rt.rtRegenTokens}개 · 풀피 회복)`);
     }
@@ -2667,6 +2941,7 @@ function rollM7WoundedBeast(rtId) {
   renderTracker();
 
   const removable = (state.devlan.discard || []).filter(c => c !== 1 && c !== 13);
+  if (rt.maxWounds <= 0) setTimeout(() => checkDevlanAutoOutcome('m7_kill'), 350);
   const victoryHtml = rt.maxWounds <= 0
     ? `<div class="rule-alert-cyan text-center mt-2" style="border-color:var(--emerald);background:var(--emerald-bg);"><b style="color:var(--emerald);font-size:14px;">🏆 레드 테러 처치 완료! 영광스러운 캠페인 승리!</b></div>`
     : `
@@ -2761,10 +3036,9 @@ function renderDevlanDeckModal() {
     <div class="draw-lock-banner">
       <div class="flex-1">
         <b>${devlanForcedBy ? `⚡ [${esc(devlanForcedBy)}] 턴 종료 → 강제 1장 드로우 완료` : '🔒 1장 드로우 완료 (연속 뽑기 잠금)'}</b>
-        <div style="font-size:10px;color:#cbd5e1;margin-top:2px;">${devlanAutoCloseTimer ? '잠시 후 자동으로 닫힙니다. (상단 지도에 결과 유지)' : '연속 드로우 방지를 위해 닫은 뒤 다시 열어주세요.'}</div>
+        <div style="font-size:10px;color:#cbd5e1;margin-top:2px;">카드 내용을 확인한 뒤 아래 [닫기] 버튼으로 수동 닫기 해주세요.</div>
       </div>
       <div class="flex gap-1 shrink-0">
-        ${devlanAutoCloseTimer ? `<button class="btn btn-xs" onclick="stayInDevlanDeckModal()">창 유지</button>` : ''}
         <button class="btn btn-xs btn-emerald" onclick="closeDevlanDeckModal()">닫기</button>
       </div>
     </div>` : '';

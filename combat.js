@@ -1,5 +1,5 @@
 /* ============================================================================
-   KILL TEAM 3RD (KT24) v6.21 - 전투 해결기 & 주사위 모듈 (combat.js)
+   KILL TEAM 3RD (KT24) v6.24 - 전투 해결기 & 주사위 모듈 (combat.js)
    사격·근접 전투 해결기 / 근접 대형 포커스 팝업 / 피격 반응 트리거 / 만능 주사위 트레이
    * 선행 로드 필수: data.js, app.js, tracker.js *
    ============================================================================ */
@@ -3874,6 +3874,9 @@ function applyDamageWithTriggers(teamKey, opId, dmg, stage = 0, dmgInfo = null, 
     op.ready = false; op.remAp = 0;
     if (op.statusTags) { op.statusTags.guard = false; op.statusTags.poisoned = false; }
     if (prev > 0) addBattleLog(`[${teamKey==='my'?'내 팀':'상대'}] ${op.name} 무력화 (${dmg} DMG)`);
+    if (teamKey === 'my' && state.appMode === 'devlan' && typeof checkDevlanAutoOutcome === 'function') {
+      setTimeout(() => checkDevlanAutoOutcome('hp'), 400);
+    }
   }
   saveState();
   renderTracker();

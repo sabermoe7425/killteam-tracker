@@ -1,5 +1,5 @@
 /* ============================================================================
-   KILL TEAM 3RD (KT24) v6.22 - 택티컬 운드표 & 조종 창 모듈 (tracker.js)
+   KILL TEAM 3RD (KT24) v6.24 - 택티컬 운드표 & 조종 창 모듈 (tracker.js)
    3단계 운드표 / 폴드 양팀 분할 뷰 / 3탭 요원 조종 창 / 전략 페이즈 3단계 체크
    * 선행 로드 필수: data.js, app.js *
    ============================================================================ */
@@ -1016,7 +1016,23 @@ function checkAllOperativesDoneAndPrompt() {
   saveState();
   renderTracker();
 
-  const maxTp = (state.appMode === 'devlan' && state.devlan.missionId === 9) ? 5 : 4;
+  // 테러 온 데블란 모드는 턴 수 제한 없음 (M04·M06 TP 3+ 턴 종료 승리 판정 연동)
+  if (state.appMode === 'devlan') {
+    if (typeof checkDevlanAutoOutcome === 'function' && checkDevlanAutoOutcome('round_end')) {
+      return true;
+    }
+    openChoiceModal(
+      `🏁 TP ${state.tp} 모든 요원 완료!`,
+      `아군과 NPO 요원이 모두 행동을 마쳤습니다.\n다음 턴(TP ${state.tp + 1})으로 넘어가시겠습니까?`,
+      [
+        { label: `✅ 예 — TP ${state.tp + 1}로 넘어가기 (+1 CP · 전원 준비)`, cls: 'btn-emerald', onClick: () => executeNextRound(true) },
+        { label: `⏸️ 아니요 — 현재 턴(TP ${state.tp}) 유지`, cls: '', onClick: () => toast(`⏸️ TP ${state.tp} 유지됨`) }
+      ]
+    );
+    return true;
+  }
+
+  const maxTp = 4;
   if (state.tp >= maxTp) {
     openChoiceModal(
       `🏆 마지막 전환점(TP ${state.tp}) 완료!`,
@@ -1728,8 +1744,7 @@ function handleNextRound() {
 }
 
 function executeNextRound(openStrategy = true) {
-  const maxTp = (state.appMode === 'devlan' && state.devlan.missionId === 9) ? 5 : 4;
-  const nextTp = state.tp >= maxTp ? 1 : state.tp + 1;
+  const nextTp = state.appMode === 'devlan' ? (state.tp + 1) : (state.tp >= 4 ? 1 : state.tp + 1);
   pushUndo(`TP ${state.tp} → TP ${nextTp} 전환`);
 
   state.tp = nextTp;
@@ -1795,7 +1810,9 @@ function executeNextRound(openStrategy = true) {
     saveState();
     renderTracker();
     toast(`⚡ TP ${state.tp} 시작! 덱 셔플 & 특성 초기화${prescStr}`);
-    openDevlanDeckModal(false);
+    if (!(typeof checkDevlanAutoOutcome === 'function' && checkDevlanAutoOutcome('tp_start'))) {
+      openDevlanDeckModal(false);
+    }
   } else {
     saveState();
     renderTracker();
