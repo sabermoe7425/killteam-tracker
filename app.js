@@ -1,5 +1,5 @@
 /* ============================================================================
-   KILL TEAM 3RD (KT24) v6.26 - 코어 애플리케이션 모듈 (app.js)
+   KILL TEAM 3RD (KT24) v6.27 - 코어 애플리케이션 모듈 (app.js)
    유틸리티 / 상태 관리 / 사진(IndexedDB) / 홈·가이드·로스터 / 설정·슬롯·로그·뒤로가기 차단
    * 분리 모듈: tracker.js · combat.js · ops.js · devlan.js · tutorial.js *
    ============================================================================ */
@@ -722,7 +722,7 @@ function registerOfflineServiceWorker() {
     updateOfflinePillUi();
     return;
   }
-  navigator.serviceWorker.register('./sw.js?v=6.26')
+  navigator.serviceWorker.register('./sw.js?v=6.27')
     .then((reg) => {
       swRegistration = reg;
       updateOfflinePillUi();

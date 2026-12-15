@@ -2802,8 +2802,7 @@ ${outcome === 'win' ? '🟢 승리 분기' : '🔴 패배 분기'} → 미션 ${
     });
   }
 
-  openChoiceModal(status.title, lines.join('
-'), btns);
+  openChoiceModal(status.title, lines.join('\n'), btns);
 }
 
 function buildDevlanBranchSectionHtml() {
