@@ -29,17 +29,14 @@ function renderTracker() {
       ? `최근 [${dv.lastCard}] ${dv.lastResult ? dv.lastResult.title : ''}${dv.lastSpawnNote ? ` · ${dv.lastSpawnNote}` : ''}`
       : '내 요원 턴 종료 시 NPO 카드 1장 자동 드로우';
     dvBar.innerHTML = `
-      <div class="flex items-center justify-between gap-2" style="background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.5);border-radius:11px;padding:7px 10px;">
-        <div class="flex-1" style="min-width:0;">
-          <div class="flex items-center gap-2">
-            <span style="font-size:11px;font-weight:900;color:#fca5a5;" class="truncate">🦂 M${m.code}. ${esc(m.name)}</span>
-            <span class="badge mono" style="font-size:9px;">덱 ${dv.deck.length}장</span>
-            ${m.id===5 ? `<span class="badge badge-orange mono" style="font-size:9px;">재생 ${dv.rtTotalRegen||0}/3</span>` : ''}
-            ${m.id===8 ? `<span class="badge badge-orange mono" style="font-size:9px;">비콘 ${dv.beaconDamage||0}/35</span>` : ''}
-          </div>
-          <div style="font-size:11px;color:#fde68a;font-weight:700;margin-top:2px;" class="truncate">${esc(lastSummary)}</div>
+      <div class="flex items-center justify-between gap-2" style="background:rgba(239,68,68,0.13);border:1px solid rgba(239,68,68,0.48);border-radius:10px;padding:4px 8px;">
+        <div class="flex items-center gap-1 flex-1" style="min-width:0;">
+          <span class="badge badge-red mono shrink-0" style="font-size:9.5px;padding:1px 5px;">M${m.code}·덱${dv.deck.length}</span>
+          ${m.id===5 ? `<span class="badge badge-orange mono shrink-0" style="font-size:9px;padding:1px 5px;">재생 ${dv.rtTotalRegen||0}/3</span>` : ''}
+          ${m.id===8 ? `<span class="badge badge-orange mono shrink-0" style="font-size:9px;padding:1px 5px;">비콘 ${dv.beaconDamage||0}/35</span>` : ''}
+          <span style="font-size:11px;color:#fde68a;font-weight:700;" class="truncate">${esc(lastSummary)}</span>
         </div>
-        <button class="btn btn-xs btn-red shrink-0" onclick="openDevlanDeckModal(false)">🃏 덱 열기</button>
+        <button class="btn btn-xs btn-red shrink-0" style="min-height:26px;padding:2px 8px;" onclick="openDevlanDeckModal(false)">🃏 덱</button>
       </div>`;
     const mapSlot = document.getElementById('tracker-devlan-map-slot');
     if (mapSlot) {
@@ -494,11 +491,11 @@ function buildOperativeCardHtml(op, team, teamKey) {
       <div class="flex items-center gap-1 flex-1" style="min-width:0;flex-wrap:wrap;">
         ${markerBadgeHtml}
         <span style="font-weight:900;font-size:15.5px;color:#fff;" class="truncate">${esc(op.name)}</span>
-        ${op.role ? `<span class="badge">${esc(op.role)}</span>` : ''}
+        ${op.role ? `<span class="badge badge-subtle">${esc(op.role)}</span>` : ''}
       </div>
       <div class="flex items-center gap-1 shrink-0 mono" onclick="event.stopPropagation()">
-        <span class="badge">M ${esc(typeof getEffectiveMove==='function'?getEffectiveMove(op):(op.m||'6"'))}</span>
-        <span class="badge">SV ${esc(typeof getEffectiveSv==='function'?getEffectiveSv(op):(op.sv||'3+'))}</span>
+        <span class="badge badge-subtle">M ${esc(typeof getEffectiveMove==='function'?getEffectiveMove(op):(op.m||'6"'))}</span>
+        <span class="badge badge-subtle">SV ${esc(typeof getEffectiveSv==='function'?getEffectiveSv(op):(op.sv||'3+'))}</span>
         <button class="btn btn-xs" style="min-width:26px;min-height:26px;padding:0 5px;" onclick="openOpModal('${op.id}','${teamKey}')" title="모델 편집 · 삭제">✎</button>
       </div>
     </div>

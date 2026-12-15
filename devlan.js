@@ -1,5 +1,5 @@
 /* ============================================================================
-   KILL TEAM 3RD (KT24) v6.32 - 테러 온 데블란 PvE 전용 모듈 (devlan.js)
+   KILL TEAM 3RD (KT24) v6.33 - 테러 온 데블란 PvE 전용 모듈 (devlan.js)
    미션 01~09 공식 규칙 교정 / 전투 상단 전체 지도 & NPO 자동 배치 / 1~13 덱 / 미션 전용 시스템
    * 선행 로드 필수: data.js, app.js *
    ============================================================================ */
@@ -610,10 +610,11 @@ function renderDevlanLiveOverlaySvg(missionId) {
     dv.m8Beacons.filter(b => !b.detonated).forEach(b => {
       const bx = b.x || 150, by = b.y || 110;
       out += `
-        <g onclick="openM8BeaconDetonateModal('${b.id}')" style="cursor:pointer;">
+        <g onclick="openM8BeaconDetonateModal('${b.id}')" style="cursor:pointer;pointer-events:all;">
+          <circle cx="${bx}" cy="${by}" r="15" fill="transparent"/>
           <circle cx="${bx}" cy="${by}" r="11" fill="#f59e0b" fill-opacity="0.26" stroke="#f59e0b" stroke-width="1.6" stroke-dasharray="3 2"/>
           <circle cx="${bx}" cy="${by}" r="6.5" fill="#7c2d12" stroke="#fde68a" stroke-width="1.2"/>
-          <text x="${bx}" y="${by+2.5}" fill="#fef3c7" font-size="7.5" font-weight="900" text-anchor="middle">B${b.countdown}</text>
+          <text x="${bx}" y="${by+2.5}" fill="#fef3c7" font-size="7.5" font-weight="900" text-anchor="middle" style="pointer-events:none;">B${b.countdown}</text>
         </g>`;
     });
   }
@@ -624,7 +625,7 @@ function renderDevlanLiveOverlaySvg(missionId) {
     out += `<rect x="${hb.x - 2}" y="${hb.y - 2}" width="${hb.w + 4}" height="${hb.h + 4}" rx="4" fill="rgba(250,204,21,0.14)" stroke="#fde047" stroke-width="1.8" stroke-dasharray="4 2"/>`;
   }
 
-  // 살아 있는 아군 요원(도주 제외) 상단 지도 토큰 표시 (v6.32)
+  // 살아 있는 아군 요원(도주 제외) 상단 지도 토큰 표시 (v6.33)
   const myOps = (state.teams && state.teams.my && state.teams.my.operatives) || [];
   let allyDispIdx = 0;
   myOps.forEach((op) => {
@@ -643,10 +644,11 @@ function renderDevlanLiveOverlaySvg(missionId) {
     const stroke = op.order === 'engage' ? '#fbbf24' : '#67e8f9';
     const shortTag = `A${allyDispIdx}`;
     out += `
-      <g onclick="openOpControlModal('${op.id}','my')" style="cursor:pointer;">
+      <g onclick="openOpControlModal('${op.id}','my')" style="cursor:pointer;pointer-events:all;">
         <title>${esc(op.name)} (${missionId === 6 ? `플레이어 ${op.mapZone || 1}구역` : `아군 섹터 ${op.mapZone || 1}`})</title>
+        <circle cx="${op.mapX}" cy="${op.mapY}" r="13" fill="transparent"/>
         <circle cx="${op.mapX}" cy="${op.mapY}" r="6.8" fill="${fill}" stroke="${stroke}" stroke-width="1.6"/>
-        <text x="${op.mapX}" y="${op.mapY + 2.5}" fill="#ffffff" font-size="6.2" font-weight="900" text-anchor="middle">${shortTag}</text>
+        <text x="${op.mapX}" y="${op.mapY + 2.5}" fill="#ffffff" font-size="6.2" font-weight="900" text-anchor="middle" style="pointer-events:none;">${shortTag}</text>
       </g>`;
   });
 
@@ -670,11 +672,12 @@ function renderDevlanLiveOverlaySvg(missionId) {
       shortTag = mNum ? `T${mNum[1]}` : `T${idx+1}`;
     }
     out += `
-      <g onclick="openOpControlModal('${op.id}','enemy')" style="cursor:pointer;">
+      <g onclick="openOpControlModal('${op.id}','enemy')" style="cursor:pointer;pointer-events:all;">
         <title>${esc(op.name)} (드롭존 ${op.mapZone || 1}번)</title>
+        <circle cx="${op.mapX}" cy="${op.mapY}" r="${op.isRedTerror ? 15 : 13}" fill="transparent"/>
         ${hl ? `<circle cx="${op.mapX}" cy="${op.mapY}" r="${r+3.5}" fill="none" stroke="#fef08a" stroke-width="1.8" stroke-dasharray="3 2"/>` : ''}
         <circle cx="${op.mapX}" cy="${op.mapY}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${hl?2:1.3}"/>
-        <text x="${op.mapX}" y="${op.mapY+2.6}" fill="#ffffff" font-size="${op.isRedTerror?'7.2':'6.2'}" font-weight="900" text-anchor="middle">${shortTag}</text>
+        <text x="${op.mapX}" y="${op.mapY+2.6}" fill="#ffffff" font-size="${op.isRedTerror?'7.2':'6.2'}" font-weight="900" text-anchor="middle" style="pointer-events:none;">${shortTag}</text>
       </g>`;
   });
 

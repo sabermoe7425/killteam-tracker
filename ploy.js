@@ -991,6 +991,7 @@ const FACTION_PLOYS = {
 function ensureTeamPloyFields(team) {
   if (!team) return;
   if (!Array.isArray(team.activeStratPloys)) team.activeStratPloys = [];
+  if (!Array.isArray(team.freeStratPloyIds)) team.freeStratPloyIds = [];
   if (!Array.isArray(team.usedFirefightPloys)) team.usedFirefightPloys = [];
   team.equipLimit = 4;
   if (!Array.isArray(team.selectedEquipIds)) team.selectedEquipIds = [];
@@ -1081,6 +1082,7 @@ function resetPloysForNewTp() {
     if (!t) return;
     ensureTeamPloyFields(t);
     t.activeStratPloys = [];
+    t.freeStratPloyIds = [];
     t.usedFirefightPloys = [];
     t.freeStratPloy = 0;
     t.dwMissionTacticOrder = '';
@@ -1845,12 +1847,20 @@ function useStrategyPloy(teamKey, ployId) {
 
   if (team.activeStratPloys.includes(ployId)) {
     team.activeStratPloys = team.activeStratPloys.filter(x => x !== ployId);
-    team.cp += (ploy.cp || 1);
+    const wasFree = Array.isArray(team.freeStratPloyIds) && team.freeStratPloyIds.includes(ployId);
+    if (wasFree) {
+      team.freeStratPloyIds = team.freeStratPloyIds.filter(x => x !== ployId);
+      team.freeStratPloy = (team.freeStratPloy || 0) + 1;
+    } else {
+      team.cp += (ploy.cp || 1);
+    }
     saveState(); renderTracker();
     if (!document.getElementById('modal-strategy').classList.contains('hidden')) renderStrategyPhaseModal();
     if (!document.getElementById('modal-ploys').classList.contains('hidden')) renderPloyModal();
     if (typeof syncPloysToActiveCombat === 'function') syncPloysToActiveCombat();
-    toast(`전략 플로이 [${ploy.name}] 취소 (+${ploy.cp || 1} CP 환불)`);
+    toast(wasFree
+      ? `전략 플로이 [${ploy.name}] 취소 (0 CP 무료 발동권 복구)`
+      : `전략 플로이 [${ploy.name}] 취소 (+${ploy.cp || 1} CP 환불)`);
     return;
   }
 
@@ -1873,6 +1883,7 @@ function useStrategyPloy(teamKey, ployId) {
     return;
   }
   team.activeStratPloys.push(ployId);
+  if (useFree && !team.freeStratPloyIds.includes(ployId)) team.freeStratPloyIds.push(ployId);
   addBattleLog(`[${teamKey==='my'?'내 팀':'상대'}] 전략 플로이: ${ploy.name} (${`-${cost} CP`})`);
   saveState(); renderTracker();
   if (!document.getElementById('modal-strategy').classList.contains('hidden')) renderStrategyPhaseModal();

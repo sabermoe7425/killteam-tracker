@@ -1,5 +1,5 @@
 /* ============================================================================
-   KILL TEAM 3RD (KT24) v6.32 - 코어 애플리케이션 모듈 (app.js)
+   KILL TEAM 3RD (KT24) v6.33 - 코어 애플리케이션 모듈 (app.js)
    유틸리티 / 상태 관리 / 사진(IndexedDB) / 홈·가이드·로스터 / 설정·슬롯·로그·뒤로가기 차단
    * 분리 모듈: tracker.js · combat.js · ops.js · devlan.js · tutorial.js *
    ============================================================================ */
@@ -1090,6 +1090,7 @@ function normalizeState(p) {
       p.teams[k].factionId = 'custom';
       p.teams[k].label = '자유 편성 (이전 팀 변환)';
       p.teams[k].activeStratPloys = [];
+        p.teams[k].freeStratPloyIds = [];
       p.teams[k].usedFirefightPloys = [];
       p.teams[k].selectedEquipIds = (p.teams[k].selectedEquipIds || []).filter(id => !String(id).startsWith('lotd_'));
     }
@@ -1396,13 +1397,13 @@ function buildFactionPloysGuideHtml(fid) {
         <div class="flex items-center justify-between">
           <span class="mono" style="font-size:11px;font-weight:900;color:var(--cyan);">📘 전략 플로이 (Strategy Ploys · ${strat.length})</span>
         </div>
-        ${strat.length ? strat.map(p => renderCard(p, false)).join('') : '<div style="font-size:11px;color:var(--dim);">등록된 전략 플로이 없음</div>'}
+        ${strat.length ? `<div class="guide-detail-grid">${strat.map(p => renderCard(p, false)).join('')}</div>` : '<div style="font-size:11px;color:var(--dim);">등록된 전략 플로이 없음</div>'}
       </div>
       <div class="space-y-2">
         <div class="flex items-center justify-between">
           <span class="mono" style="font-size:11px;font-weight:900;color:var(--orange);">🔥 총력전 플로이 (Firefight Ploys · ${ff.length})</span>
         </div>
-        ${ff.length ? ff.map(p => renderCard(p, true)).join('') : '<div style="font-size:11px;color:var(--dim);">등록된 총력전 플로이 없음</div>'}
+        ${ff.length ? `<div class="guide-detail-grid">${ff.map(p => renderCard(p, true)).join('')}</div>` : '<div style="font-size:11px;color:var(--dim);">등록된 총력전 플로이 없음</div>'}
       </div>
     </div>`;
 }
@@ -1416,6 +1417,7 @@ function buildFactionEquipGuideHtml(fid) {
   return `
     <div class="space-y-2">
       <div class="mono" style="font-size:11px;font-weight:900;color:var(--emerald);">🎒 팩션 전용 장비 (Faction Equipment · ${eqs.length}종)</div>
+      <div class="guide-detail-grid">
       ${eqs.map(eq => `
         <div class="card space-y-1" style="padding:10px;border-color:rgba(16,185,129,0.42);">
           <div class="flex items-center justify-between gap-2">
@@ -1428,6 +1430,7 @@ function buildFactionEquipGuideHtml(fid) {
           <div style="font-size:11.5px;color:#cbd5e1;line-height:1.45;">${esc(eq.desc || '')}</div>
         </div>
       `).join('')}
+      </div>
     </div>`;
 }
 
@@ -1441,6 +1444,7 @@ function buildFactionOperativesGuideHtml(f) {
       <div class="rule-alert-cyan" style="font-size:11px;line-height:1.45;">
         💡 <b>요원을 터치</b>하면 팀 내 역할, 실전 운용 팁, <b>특성·고유 기능</b>, 상세 무장을 확인할 수 있습니다.
       </div>
+      <div class="guide-detail-grid">
       ${allOps.map(({ tpl, isLeader }) => {
         const og = typeof getOperativeRoleGuide === 'function' ? getOperativeRoleGuide(tpl) : { roleLabel: tpl.role, summary: '' };
         const pKey = resolveTemplatePortraitKey(tpl);
@@ -1469,6 +1473,7 @@ function buildFactionOperativesGuideHtml(f) {
             </div>
           </button>`;
       }).join('')}
+      </div>
     </div>`;
 }
 

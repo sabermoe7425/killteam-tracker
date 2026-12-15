@@ -1204,26 +1204,45 @@ function applyFirefightPloyToActiveCombat(teamKey, ployId, ploy) {
   renderCombat();
 }
 
+function toggleCombatPloyPanel() {
+  if (!combat) return;
+  combat.showPloyPanel = !combat.showPloyPanel;
+  renderCombat();
+}
+
 function buildActiveCombatPloysHtml() {
   if (!combat) return '';
   const notes = combat.ployNotes || [];
   const chips = combat.ployCondChips || [];
   const actBtns = combat.ployActionBtns || [];
   if (!notes.length && !chips.length && !actBtns.length) {
-    return `<div class="flex items-center justify-between gap-2" style="padding:6px 9px;border-radius:9px;background:var(--deep);border:1px solid var(--border);font-size:11px;color:var(--dim);">
-      <span>교전 적용 중인 플로이·장비 효과 없음</span>
-      <button type="button" class="btn btn-xs btn-ghost-orange shrink-0" style="min-height:24px;padding:1px 8px;" onclick="openCombatPloyModal()">플로이 발동</button>
+    return `<div class="flex items-center justify-between gap-2" style="padding:5px 9px;border-radius:9px;background:var(--deep);border:1px solid var(--border);font-size:11px;color:var(--dim);">
+      <span>교전 적용 중인 플로이·장비 없음</span>
+      <button type="button" class="btn btn-xs btn-ghost-orange shrink-0" style="min-height:24px;padding:1px 8px;" onclick="openCombatPloyModal()">⚡ 플로이</button>
     </div>`;
   }
+  const expanded = !!combat.showPloyPanel;
+  const onChipsCnt = chips.filter(c => c.active).length;
+  const hasCollapsible = notes.length > 0 || chips.length > 0;
+  const summaryMeta = [
+    notes.length ? `적용 ${notes.length}` : '',
+    chips.length ? `조건 ${onChipsCnt}/${chips.length}` : ''
+  ].filter(Boolean).join(' · ');
+
   return `
-    <div class="card space-y-1" style="padding:8px 10px;border-color:rgba(245,158,11,0.55);background:rgba(245,158,11,0.06);">
-      <div class="flex items-center justify-between gap-2">
-        <span class="mono" style="font-size:10px;color:var(--orange);font-weight:900;">교전 자동 적용 중인 플로이·장비 (${notes.length})</span>
-        <button type="button" class="btn btn-xs btn-ghost-orange shrink-0" style="min-height:24px;padding:1px 8px;" onclick="openCombatPloyModal()">플로이 발동</button>
+    <div class="card space-y-1" style="padding:7px 9px;border-color:rgba(245,158,11,0.5);background:rgba(245,158,11,0.06);">
+      <div class="flex items-center justify-between gap-1">
+        <button type="button" class="flex items-center gap-1 flex-1 text-left" style="background:transparent;padding:0;min-width:0;color:inherit;cursor:${hasCollapsible?'pointer':'default'};" ${hasCollapsible ? 'onclick="toggleCombatPloyPanel()"' : ''}>
+          <span class="mono truncate" style="font-size:10.5px;color:var(--orange);font-weight:900;">⚡ 교전 플로이·장비${summaryMeta ? ` (${summaryMeta})` : ''}</span>
+          ${hasCollapsible ? `<span class="badge mono shrink-0" style="font-size:9px;padding:1px 5px;">${expanded ? '접기 ▲' : '상세 ▼'}</span>` : ''}
+        </button>
+        <button type="button" class="btn btn-xs btn-ghost-orange shrink-0" style="min-height:24px;padding:1px 8px;" onclick="openCombatPloyModal()">발동</button>
       </div>
-      ${notes.length ? `<div style="font-size:11px;color:#fde68a;line-height:1.45;">${notes.map(n => `<div>• ${esc(n)}</div>`).join('')}</div>` : ''}
-      ${chips.length ? `<div class="tactical-chips mt-1">${chips.map(c => `<button type="button" class="t-chip ${c.active?'active-orange':''}" onclick="toggleCombatPloyCond('${c.key}')">${esc(c.label)} ${c.active?'ON':'OFF'}</button>`).join('')}</div>` : ''}
       ${actBtns.length ? `<div class="flex gap-1 mt-1" style="flex-wrap:wrap;">${actBtns.map(b => `<button type="button" class="btn btn-xs btn-ghost-emerald" style="min-height:26px;" onclick="${b.fn}">${esc(b.label)}</button>`).join('')}</div>` : ''}
+      ${expanded ? `
+        ${notes.length ? `<div style="font-size:11px;color:#fde68a;line-height:1.45;border-top:1px dashed rgba(245,158,11,0.28);padding-top:5px;">${notes.map(n => `<div>• ${esc(n)}</div>`).join('')}</div>` : ''}
+        ${chips.length ? `<div class="tactical-chips mt-1">${chips.map(c => `<button type="button" class="t-chip ${c.active?'active-orange':''}" onclick="toggleCombatPloyCond('${c.key}')">${esc(c.label)} ${c.active?'ON':'OFF'}</button>`).join('')}</div>` : ''}
+      ` : (chips.length ? `<div style="font-size:10px;color:var(--muted);">💡 조건 토글 ${chips.length}개 숨김 — 위 <b>[상세 ▼]</b>를 눌러 켜고 끌 수 있습니다.</div>` : '')}
     </div>`;
 }
 
@@ -1608,6 +1627,7 @@ function openCombat(attackerId, mode, prefProfileName = '', teamKey = state.acti
     aoeShotCount: 0,
     aoeHitTargetIds: [],
     showOpts: false,
+    showPloyPanel: false,
     cancelLines: [],
     defSvBonus: 0, defCritNeed: 6, extraCoverSaves: 0,
     pierceReduction: 0, extraPiercing: 0, extraDevastating: 0, defFreeReroll: 0,
@@ -2737,7 +2757,7 @@ function cpRerollDefense() {
   if (team.cp <= 0) { toast('방어자 CP가 부족합니다.'); return; }
   const idx = combat.defDice.findIndex(d => d.res === 'miss');
   if (idx < 0) { toast('재굴림할 방어 실패 주사위가 없습니다.'); return; }
-  team.cp -= 1; saveState(); renderTracker(); rerollDefenseDie(idx);
+  team.cp -= 1; saveState(); renderTracker(); rerollDefenseDie(idx, true);
   toast('방어자 지휘 재굴림(-1 CP) 적용!');
 }
 
