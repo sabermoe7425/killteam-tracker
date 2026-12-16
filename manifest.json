@@ -1,20 +1,44 @@
 {
   "id": "./",
-  "name": "킬팀 택티컬 운드표 v6.43",
+  "name": "킬팀 택티컬 운드표 v6.44",
   "short_name": "킬팀 운드표",
   "description": "41번째 천년기에 벌어지는 전술교전 — 완전 오프라인 킬팀 운드표, 전투 해결기, 12개 팩션 도감, 테러 온 데블란 PvE 캠페인",
+  "lang": "ko",
+  "dir": "ltr",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#0b0e14",
   "theme_color": "#0b0e14",
+  "categories": [
+    "games",
+    "utilities"
+  ],
   "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
     {
       "src": "./icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }
