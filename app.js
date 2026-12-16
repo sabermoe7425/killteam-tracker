@@ -1,5 +1,5 @@
 /* ============================================================================
-   KILL TEAM 3RD (KT24) v6.44 - 코어 애플리케이션 모듈 (app.js)
+   KILL TEAM 3RD (KT24) v6.45 - 코어 애플리케이션 모듈 (app.js)
    유틸리티 / 상태 관리 / 사진(IndexedDB) / 홈·가이드·로스터 / 설정·슬롯·로그·뒤로가기 차단
    * 분리 모듈: tracker.js · combat.js · ops.js · devlan.js · tutorial.js *
    ============================================================================ */
@@ -1142,7 +1142,17 @@ function loadState() {
 
 function saveState() {
   try {
-    if (state && typeof state === 'object') state.lastSavedAt = Date.now();
+    if (state && typeof state === 'object') {
+      state.lastSavedAt = Date.now();
+      if (typeof draft === 'object' && draft && draft.factionId) {
+        state.rosterDraft = {
+          factionId: draft.factionId,
+          leaderKey: draft.leaderKey || '',
+          counts: draft.counts || {},
+          slotSelections: draft.slotSelections || {}
+        };
+      }
+    }
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch (e) {}
 }
@@ -3133,6 +3143,7 @@ let backGuardSeq = 0;
 let backGuardUserArmed = false;
 let backGuardRearmTimer = null;
 let allowAppExit = false;
+let lastHomeBackAt = 0;
 
 function getCleanBaseUrl() {
   return window.location.href.split('#')[0];
@@ -3154,22 +3165,114 @@ function pushUserBackGuard(fromUserGesture = false) {
 function scheduleBackGuardRearm() {
   if (allowAppExit) return;
   if (backGuardRearmTimer) clearTimeout(backGuardRearmTimer);
-  // 핵심 버그 수정: popstate가 1회 작동한 뒤 사용자 제스처 플래그를 반드시 초기화해야
-  // 다음 터치 시 안드로이드 크롬/삼성 인터넷이 인정하는 새 방어 기록이 정상 재장전됨!
   backGuardUserArmed = false;
+  // 동기 pushState + 다음 틱 보정으로 연속 뒤로가기에도 TWA 즉시 종료 방지
+  pushUserBackGuard(false);
   backGuardRearmTimer = setTimeout(() => {
     backGuardRearmTimer = null;
     if (!allowAppExit) pushUserBackGuard(false);
-  }, 0);
+  }, 50);
+}
+
+function closeTopmostOpenPopup() {
+  const modalQueue = [
+    ['modal-confirm', () => typeof closeConfirm === 'function' && closeConfirm()],
+    ['modal-choice', () => typeof closeChoiceModal === 'function' && closeChoiceModal()],
+    ['modal-rule-info', () => typeof closeRulePopup === 'function' && closeRulePopup()],
+    ['modal-portrait-preview', () => typeof closePortraitPreview === 'function' && closePortraitPreview()],
+    ['modal-ability-confirm', () => typeof skipAllAbilityConfirms === 'function' ? skipAllAbilityConfirms() : document.getElementById('modal-ability-confirm').classList.add('hidden')],
+    ['modal-melee-focus', () => typeof closeMeleeFocusModal === 'function' && closeMeleeFocusModal()],
+    ['modal-trigger', () => typeof closeTriggerModal === 'function' && closeTriggerModal()],
+    ['modal-dice', () => typeof closeDiceTray === 'function' && closeDiceTray()],
+    ['modal-cw', () => typeof closeCwModal === 'function' && closeCwModal()],
+    ['modal-loadout', () => typeof closeLoadoutModal === 'function' && closeLoadoutModal()],
+    ['modal-op', () => typeof closeOpModal === 'function' && closeOpModal()],
+    ['modal-ploys', () => typeof closePloyModal === 'function' && closePloyModal()],
+    ['modal-faction-lock', () => { const el = document.getElementById('modal-faction-lock'); if (el) el.classList.add('hidden'); }],
+    ['modal-pregame', () => typeof closePreGameModal === 'function' && closePreGameModal()],
+    ['modal-strategy', () => typeof closeStrategyPhaseModal === 'function' && closeStrategyPhaseModal()],
+    ['modal-combat', () => typeof requestCloseCombatModal === 'function' ? requestCloseCombatModal() : (typeof closeCombatModal === 'function' && closeCombatModal())],
+    ['modal-op-control', () => typeof requestCloseOpControlModal === 'function' ? requestCloseOpControlModal() : (typeof closeOpControlModal === 'function' && closeOpControlModal())],
+    ['modal-token-hub', () => typeof closeTokenHub === 'function' && closeTokenHub()],
+    ['modal-npo-guide', () => typeof closeNpoGuideModal === 'function' && closeNpoGuideModal()],
+    ['modal-battle-log', () => typeof closeBattleLogModal === 'function' && closeBattleLogModal()],
+    ['modal-op-guide', () => typeof closeOperativeGuideDetailModal === 'function' && closeOperativeGuideDetailModal()],
+    ['modal-faction-guide', () => typeof closeFactionGuideModal === 'function' && closeFactionGuideModal()],
+    ['modal-portraits', () => typeof closePortraitModal === 'function' && closePortraitModal()],
+    ['modal-save-slots', () => typeof closeSaveSlotsModal === 'function' && closeSaveSlotsModal()],
+    ['modal-json', () => typeof closeJsonModal === 'function' && closeJsonModal()],
+    ['modal-custom-team', () => typeof closeCustomTeamModal === 'function' && closeCustomTeamModal()],
+    ['modal-devlan-deck', () => typeof closeDevlanDeckModal === 'function' && closeDevlanDeckModal()],
+    ['modal-devlan-setup', () => typeof closeDevlanSetupModal === 'function' && closeDevlanSetupModal()],
+    ['modal-menu', () => typeof closeMenuModal === 'function' && closeMenuModal()]
+  ];
+
+  for (let i = 0; i < modalQueue.length; i++) {
+    const [id, closeFn] = modalQueue[i];
+    const el = document.getElementById(id);
+    if (el && !el.classList.contains('hidden')) {
+      try { closeFn(); } catch (e) { el.classList.add('hidden'); }
+      return true;
+    }
+  }
+  const drawer = document.getElementById('left-drawer');
+  if (drawer && drawer.classList.contains('open')) {
+    if (typeof closeLeftDrawer === 'function') closeLeftDrawer();
+    return true;
+  }
+  return false;
+}
+
+function handleHardwareBackPress() {
+  saveState();
+
+  // 1순위: 열린 팝업 · 모달 · 좌측 메뉴 닫기
+  if (closeTopmostOpenPopup()) {
+    lastHomeBackAt = 0;
+    scheduleBackGuardRearm();
+    return;
+  }
+
+  // 2순위: 현재 화면에서 상위 화면으로 단계별 복귀
+  if (currentActiveView === 'roster') {
+    lastHomeBackAt = 0;
+    goToView('factions');
+    scheduleBackGuardRearm();
+    return;
+  }
+  if (currentActiveView === 'tracker') {
+    lastHomeBackAt = 0;
+    goToView(state.appMode === 'devlan' ? 'devlan' : 'home');
+    scheduleBackGuardRearm();
+    return;
+  }
+  if (currentActiveView && currentActiveView !== 'home') {
+    lastHomeBackAt = 0;
+    goToView('home');
+    scheduleBackGuardRearm();
+    return;
+  }
+
+  // 3순위: 메인 홈에서 2초 이내 2회 연속 뒤로가기 시 앱 종료 허용
+  const now = Date.now();
+  if (lastHomeBackAt && (now - lastHomeBackAt) <= 2000) {
+    allowAppExit = true;
+    saveState();
+    try { history.back(); } catch (e) {}
+    return;
+  }
+
+  lastHomeBackAt = now;
+  scheduleBackGuardRearm();
+  toast('한 번 더 뒤로가기를 누르면 앱이 종료됩니다.');
 }
 
 function setupExitAndSaveProtection() {
-  // 페이지 로드 직후 루트 상태 정리
   try {
     history.replaceState({ ktRoot: true }, '', getCleanBaseUrl());
+    pushUserBackGuard(false);
   } catch (e) {}
 
-  // 모든 사용자 터치·클릭·키 입력 시점에 유효한 히스토리 가드(#kt-guard) 상시 재장전
   const armOnUserGesture = () => {
     if (allowAppExit) return;
     pushUserBackGuard(true);
@@ -3179,21 +3282,16 @@ function setupExitAndSaveProtection() {
   window.addEventListener('touchend', armOnUserGesture, { capture: true, passive: true });
   window.addEventListener('keydown', armOnUserGesture, { capture: true, passive: true });
 
-  // 방식 A: 전 페이지(메인 홈 · 킬팀 선택 · 로스터 픽창 · 운드표 · 데블란 · 가이드 · 튜토리얼 · 팝업) 뒤로가기 완전 차단
   window.addEventListener('popstate', () => {
     if (allowAppExit) return;
-    saveState();
-    scheduleBackGuardRearm();
-    toastWarn('실수 방지를 위해 뒤로가기가 잠겨 있습니다. 화면 안의 버튼(← / ✕ / ☰)을 사용해 주세요.');
+    handleHardwareBackPress();
   });
 
-  // 백그라운드 전환 / 페이지 숨김 시 즉시 자동 저장
   window.addEventListener('pagehide', () => { saveState(); });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') saveState();
   });
 
-  // PC/모바일 실수 탭 닫기·새로고침 경고 (전투 또는 로스터 편성 중일 때)
   window.addEventListener('beforeunload', (e) => {
     saveState();
     if (isForceRefreshing || allowAppExit) return;
@@ -3206,17 +3304,37 @@ function setupExitAndSaveProtection() {
   });
 }
 
-// 14. 초기화 (window.onload)
+// 14. 초기화 (window.onload) — 마지막 작업 화면 및 편성 중 로스터 자동 복원
 // ============================================================================
 window.onload = function () {
   registerOfflineServiceWorker();
   initPortraitStore();
   setupExitAndSaveProtection();
 
+  if (state.rosterDraft && state.rosterDraft.factionId && FACTIONS[state.rosterDraft.factionId]) {
+    draft = {
+      factionId: state.rosterDraft.factionId,
+      leaderKey: state.rosterDraft.leaderKey || '',
+      counts: state.rosterDraft.counts || {},
+      slotSelections: state.rosterDraft.slotSelections || {}
+    };
+  }
+
   const hasAny = state.teams.my.operatives.length > 0 || state.teams.enemy.operatives.length > 0;
-  goToView('home');
-  if (hasAny) {
-    toast(`진행 중이던 전투(TP ${state.tp})가 상단 [이어하기]에 준비되어 있습니다.`);
+  const savedView = state.view || 'home';
+  if (savedView === 'tracker' && hasAny) {
+    goToView('tracker');
+    toast(`진행 중이던 전투(TP ${state.tp})를 이어서 불러왔습니다.`);
+  } else if (savedView === 'roster' && draft && draft.factionId && FACTIONS[draft.factionId]) {
+    goToView('roster');
+    toast('편성 중이던 로스터 화면을 이어서 불러왔습니다.');
+  } else if (savedView === 'devlan' || savedView === 'factions') {
+    goToView(savedView);
+  } else {
+    goToView('home');
+    if (hasAny) {
+      toast(`진행 중이던 전투(TP ${state.tp})가 상단 [이어하기]에 준비되어 있습니다.`);
+    }
   }
 
   let lastUnfolded = isUnfolded();

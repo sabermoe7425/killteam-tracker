@@ -1,5 +1,5 @@
 /* ============================================================================
-   KILL TEAM 3RD (KT24) v6.44 - 테러 온 데블란 PvE 전용 모듈 (devlan.js)
+   KILL TEAM 3RD (KT24) v6.45 - 테러 온 데블란 PvE 전용 모듈 (devlan.js)
    미션 01~09 공식 규칙 교정 / 전투 상단 전체 지도 & NPO 자동 배치 / 1~13 덱 / 미션 전용 시스템
    * 선행 로드 필수: data.js, app.js *
    ============================================================================ */
@@ -626,7 +626,7 @@ function renderDevlanLiveOverlaySvg(missionId) {
     out += `<rect x="${hb.x - 2}" y="${hb.y - 2}" width="${hb.w + 4}" height="${hb.h + 4}" rx="4" fill="rgba(250,204,21,0.14)" stroke="#fde047" stroke-width="1.8" stroke-dasharray="4 2"/>`;
   }
 
-  // 살아 있는 아군 요원(도주 제외) 상단 지도 토큰 표시 (v6.44)
+  // 살아 있는 아군 요원(도주 제외) 상단 지도 토큰 표시 (v6.45)
   const myOps = (state.teams && state.teams.my && state.teams.my.operatives) || [];
   let allyDispIdx = 0;
   myOps.forEach((op) => {
