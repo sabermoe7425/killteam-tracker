@@ -1414,7 +1414,7 @@ function renderOpControlModal() {
           <div style="font-size:11px;color:#fde68a;">KT24 공식 대응 규칙(2025): 등반·낙하·접근 지형(문 등) 추가 비용 포함 총 이동 최대 <b>2"</b> 제한(일반 대원은 대응으로 문/접근 지형 통과 불가) · 중화기(Heavy)는 이동 제한 조건 동일 적용 · 엄호(Guard) 불가.</div>
         </div>` : ''}
       <div class="rule-alert-cyan" style="font-size:11px;line-height:1.45;">
-        <div><b>현재 이동력:</b> 기본 ${baseMove}" → <b style="color:var(--orange);">적용 ${ctMoveCap}"</b> ${isCt ? '(대응 2" 제한)' : (injured ? (ignoreInjMove ? '(부상 이동 무시)' : '(${ktTokenSvg('injured', 15)} 부상 -2" · 최솟값 4")') : '(정상)')}</div>
+        <div><b>현재 이동력:</b> 기본 ${baseMove}" → <b style="color:var(--orange);">적용 ${ctMoveCap}"</b> ${isCt ? '(대응 2" 제한)' : (injured ? (ignoreInjMove ? '(부상 이동 무시)' : `(${ktTokenSvg('injured', 15)} 부상 -2" · 최솟값 4")`) : '(정상)')}</div>
         <div><b>장악 범위:</b> ${op.isRedTerror ? '가로 1" · 세로 6" (레드 테러 특수)' : '가로 1" (시야 확보 시)'} · <b>질주(${ctDashCap}")</b>는 부상 미적용 (등반 불가)</div>
         <div style="font-size:10px;color:#a5f3fc;margin-top:2px;"><b>2025~2026 이동·지형:</b> 등반 최소 2"(질주 불가) · 낙하 행동당 2" 무시 · 점프 2"↑ 고지 출발 난간 넘은 뒤 최고점 기준 수평 4"(착지 1"↓ 무시) · 액션 중 스탯 변화/인터럽트 부상은 액션 종료 후 적용</div>
       </div>
