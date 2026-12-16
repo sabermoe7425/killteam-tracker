@@ -1,5 +1,5 @@
 /* ============================================================================
-   KILL TEAM 3RD (KT24) v6.45 - 코어 애플리케이션 모듈 (app.js)
+   KILL TEAM 3RD (KT24) v6.46 - 코어 애플리케이션 모듈 (app.js)
    유틸리티 / 상태 관리 / 사진(IndexedDB) / 홈·가이드·로스터 / 설정·슬롯·로그·뒤로가기 차단
    * 분리 모듈: tracker.js · combat.js · ops.js · devlan.js · tutorial.js *
    ============================================================================ */
@@ -722,7 +722,7 @@ function registerOfflineServiceWorker() {
     updateOfflinePillUi();
     return;
   }
-  navigator.serviceWorker.register('./sw.js?v=6.30')
+  navigator.serviceWorker.register('./sw.js?v=6.46')
     .then((reg) => {
       swRegistration = reg;
       updateOfflinePillUi();
@@ -3137,41 +3137,63 @@ async function copyBattleSummary() {
 
 
 // ============================================================================
-// 13-E. 뒤로가기 종료 방지 (History API · 크롬/삼성인터넷 호환) · 자동 저장 (v6.6)
+// 13-E. 안드로이드 제스처/TWA 뒤로가기 이탈 완전 방지 · 자동 저장 (v6.46)
+//   - 초기 로드 시 무작위 pushState 금지 (크롬 History Manipulation Intervention 회피)
+//   - pointerdown/touchstart 제거 -> 실제 사용자 활성화(click/keydown/change) 시점에만 고유 해시 기록
+//   - 팝업 닫기 -> 상위 화면 복귀 -> 앱 메인 홈 고정 (뒤로가기로 폰 홈 화면 이탈 차단)
 // ============================================================================
 let backGuardSeq = 0;
-let backGuardUserArmed = false;
-let backGuardRearmTimer = null;
+let backGuardDepth = 0;
+let backGuardNeedsUserRefresh = false;
+let lastGuardPushAt = 0;
+let hasUserInteractedRoot = false;
 let allowAppExit = false;
-let lastHomeBackAt = 0;
+const MAX_BACK_GUARD_DEPTH = 20;
 
 function getCleanBaseUrl() {
   return window.location.href.split('#')[0];
 }
 
-function pushUserBackGuard(fromUserGesture = false) {
+function hasRealUserActivation() {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.userActivation) {
+      return !!navigator.userActivation.isActive;
+    }
+  } catch (e) {}
+  return true;
+}
+
+function pushDistinctBackGuard(isUserGesture = false) {
   if (allowAppExit) return;
   try {
     const base = getCleanBaseUrl();
-    const curState = history.state;
-    const alreadyGuarded = !!(curState && curState.ktGuard && window.location.hash === '#kt-guard');
-    if (alreadyGuarded && (!fromUserGesture || backGuardUserArmed)) return;
-    backGuardSeq += 1;
-    history.pushState({ ktGuard: true, seq: backGuardSeq }, '', base + '#kt-guard');
-    if (fromUserGesture) backGuardUserArmed = true;
+    const st = history.state;
+    const curDepth = (st && typeof st.depth === 'number') ? st.depth : backGuardDepth;
+    const nextSeq = backGuardSeq + 1;
+    const nextDepth = Math.min(MAX_BACK_GUARD_DEPTH, curDepth + 1);
+    backGuardSeq = nextSeq;
+    backGuardDepth = nextDepth;
+    history.pushState(
+      { ktGuard: true, seq: nextSeq, depth: nextDepth, user: !!isUserGesture },
+      '',
+      base + '#kt-s' + nextSeq
+    );
+    if (isUserGesture) {
+      backGuardNeedsUserRefresh = false;
+      lastGuardPushAt = Date.now();
+    }
   } catch (e) {}
 }
 
-function scheduleBackGuardRearm() {
+function ensureFloorBackGuard() {
   if (allowAppExit) return;
-  if (backGuardRearmTimer) clearTimeout(backGuardRearmTimer);
-  backGuardUserArmed = false;
-  // 동기 pushState + 다음 틱 보정으로 연속 뒤로가기에도 TWA 즉시 종료 방지
-  pushUserBackGuard(false);
-  backGuardRearmTimer = setTimeout(() => {
-    backGuardRearmTimer = null;
-    if (!allowAppExit) pushUserBackGuard(false);
-  }, 50);
+  // 스택 바닥(ktRoot, depth 0)에 도달했을 때만 안전 가드 1칸 보충
+  // 중간 단계(depth > 0)에서는 무권한 pushState를 하지 않아 크롬 유효 스택을 훼손하지 않음
+  const st = history.state;
+  const atFloor = !st || !st.ktGuard || !!st.ktRoot || backGuardDepth <= 0;
+  if (atFloor && hasUserInteractedRoot) {
+    pushDistinctBackGuard(false);
+  }
 }
 
 function closeTopmostOpenPopup() {
@@ -3223,68 +3245,83 @@ function closeTopmostOpenPopup() {
   return false;
 }
 
-function handleHardwareBackPress() {
+function handleHardwareBackPress(ev) {
   saveState();
+
+  const st = (ev && ev.state) ? ev.state : history.state;
+  if (st && typeof st.depth === 'number') {
+    backGuardDepth = st.depth;
+  } else {
+    backGuardDepth = Math.max(0, backGuardDepth - 1);
+  }
+  backGuardNeedsUserRefresh = true;
 
   // 1순위: 열린 팝업 · 모달 · 좌측 메뉴 닫기
   if (closeTopmostOpenPopup()) {
-    lastHomeBackAt = 0;
-    scheduleBackGuardRearm();
+    ensureFloorBackGuard();
     return;
   }
 
   // 2순위: 현재 화면에서 상위 화면으로 단계별 복귀
   if (currentActiveView === 'roster') {
-    lastHomeBackAt = 0;
     goToView('factions');
-    scheduleBackGuardRearm();
+    ensureFloorBackGuard();
     return;
   }
   if (currentActiveView === 'tracker') {
-    lastHomeBackAt = 0;
     goToView(state.appMode === 'devlan' ? 'devlan' : 'home');
-    scheduleBackGuardRearm();
+    ensureFloorBackGuard();
     return;
   }
   if (currentActiveView && currentActiveView !== 'home') {
-    lastHomeBackAt = 0;
     goToView('home');
-    scheduleBackGuardRearm();
+    ensureFloorBackGuard();
     return;
   }
 
-  // 3순위: 메인 홈에서 2초 이내 2회 연속 뒤로가기 시 앱 종료 허용
-  const now = Date.now();
-  if (lastHomeBackAt && (now - lastHomeBackAt) <= 2000) {
-    allowAppExit = true;
-    saveState();
-    try { history.back(); } catch (e) {}
-    return;
-  }
-
-  lastHomeBackAt = now;
-  scheduleBackGuardRearm();
-  toast('한 번 더 뒤로가기를 누르면 앱이 종료됩니다.');
+  // 3순위: 앱 메인 홈 도착 시에도 뒤로가기로 폰 홈 화면 이탈 차단
+  ensureFloorBackGuard();
+  toast('메인 홈 화면입니다. 뒤로가기 종료가 잠겨 있어 앱이 유지됩니다.');
 }
 
 function setupExitAndSaveProtection() {
+  // 초기 로드 시 pushState 호출 금지! (크롬이 첫 페이지를 건너뛰기 대상으로 분류하지 않도록 보호)
   try {
-    history.replaceState({ ktRoot: true }, '', getCleanBaseUrl());
-    pushUserBackGuard(false);
+    if (window.location.hash && window.location.hash.startsWith('#kt-')) {
+      history.replaceState({ ktRoot: true, seq: 0, depth: 0 }, '', getCleanBaseUrl());
+    } else if (!history.state || !history.state.ktRoot) {
+      history.replaceState({ ktRoot: true, seq: 0, depth: 0 }, '', window.location.href);
+    }
+    backGuardDepth = 0;
   } catch (e) {}
 
-  const armOnUserGesture = () => {
+  // 실제 사용자 활성화가 완료된 시점(click / keydown / change)에만 고유 히스토리(#kt-sN) 생성
+  const armOnRealUserAction = (ev) => {
     if (allowAppExit) return;
-    pushUserBackGuard(true);
-  };
-  window.addEventListener('pointerdown', armOnUserGesture, { capture: true, passive: true });
-  window.addEventListener('click', armOnUserGesture, { capture: true, passive: true });
-  window.addEventListener('touchend', armOnUserGesture, { capture: true, passive: true });
-  window.addEventListener('keydown', armOnUserGesture, { capture: true, passive: true });
+    if (ev && ev.isTrusted === false) return;
+    if (!hasRealUserActivation()) return;
+    hasUserInteractedRoot = true;
 
-  window.addEventListener('popstate', () => {
+    const now = Date.now();
+    const st = history.state;
+    const onRoot = !st || !st.ktGuard || !!st.ktRoot;
+
+    if (onRoot || backGuardNeedsUserRefresh) {
+      pushDistinctBackGuard(true);
+      return;
+    }
+
+    if ((now - lastGuardPushAt) >= 80 && backGuardDepth < MAX_BACK_GUARD_DEPTH) {
+      pushDistinctBackGuard(true);
+    }
+  };
+  window.addEventListener('click', armOnRealUserAction, { capture: true, passive: true });
+  window.addEventListener('keydown', armOnRealUserAction, { capture: true, passive: true });
+  window.addEventListener('change', armOnRealUserAction, { capture: true, passive: true });
+
+  window.addEventListener('popstate', (ev) => {
     if (allowAppExit) return;
-    handleHardwareBackPress();
+    handleHardwareBackPress(ev);
   });
 
   window.addEventListener('pagehide', () => { saveState(); });
