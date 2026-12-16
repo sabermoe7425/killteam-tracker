@@ -573,7 +573,7 @@ function getTutorialStepMeta(idx) {
     {
       num: 4, chap: 1, short: '④ 이동 4종', title: '4단계 · 이동 4종(재배치·질주·돌격·후퇴)과 병행 금지',
       rule: '이동은 재배치(M, 1AP)·질주(3", 1AP·등반 불가)·돌격(M+2", 1AP)·후퇴(M, 2AP) 4가지입니다. [2026 코어 룰] 이동력은 부상(-2")이 걸려도 최솟값 4" 미만으로 내려가지 않으며, 낙하 시 행동당 총 2" 무시, 2"↑ 고지 간 수평 4" 점프(1" 이하 흉벽 무시), 이동 중 인터럽트 부상은 해당 이동에 미적용됩니다.',
-      appTip: '실제 앱 [이동 & AP] 탭은 이미 쓴 이동과 충돌하는 버튼을 자동으로 잠급니다. 실수로 눌렀다면 상단 [↩되돌리기]나 X 닫기 3지선다로 AP를 복구할 수 있습니다.',
+      appTip: '실제 앱 [이동 & AP] 탭은 이미 쓴 이동과 충돌하는 버튼을 자동으로 잠급니다. 실수로 눌렀다면 상단 [되돌리기]나 X 닫기 3지선다로 AP를 복구할 수 있습니다.',
       tasks: [
         { key: 'doRep',   text: '[재배치 (-1 AP)] 클릭 → 전장의 [엄폐 뒤 (6" 내)]로 이동해 돌격/후퇴가 잠기는 걸 확인하세요' },
         { key: 'doDash',  text: '[질주 3" (-1 AP)] 클릭 → 전장의 [추가 3" 질주]로 이동해 재배치+질주 연계를 체험하세요' },
@@ -1783,9 +1783,9 @@ function renderTutorialControlPanelHtml(atk, pips, hintKey) {
           • <b style="color:#fde68a;">엄호↔대응 상호 차단:</b> 엄호 인터럽트를 수행한 요원은 같은 TP에 대응 불가
         </div>
         <div class="grid-3" style="opacity:0.65;">
-          <button class="btn btn-xs" disabled>🚫 이동 2" 초과</button>
-          <button class="btn btn-xs" disabled>🚫 중화기 불가</button>
-          <button class="btn btn-xs" disabled>🚫 엄호 불가</button>
+          <button class="btn btn-xs" disabled>이동 2" 초과</button>
+          <button class="btn btn-xs" disabled>중화기 불가</button>
+          <button class="btn btn-xs" disabled>엄호 불가</button>
         </div>
         ${!tut.counteractedDone ? `
           <button class="btn btn-orange w-full ${hintKey==='doCounteract'?'tut-pulse':''}" onclick="tutRunCounteractDemo()">완료된 교전 요원(소총수)으로 대응 사격 실행</button>
@@ -1846,7 +1846,7 @@ function renderTutorialControlPanelHtml(atk, pips, hintKey) {
       <div class="action-card ${fallBlocked?'blocked':''}">
         <div class="flex items-center justify-between gap-2">
           <div>
-            <div style="font-weight:800;font-size:12.5px;color:#fff;">↩후퇴 <span class="badge badge-soft-red mono">2 AP</span></div>
+            <div style="font-weight:800;font-size:12.5px;color:#fff;">후퇴 <span class="badge badge-soft-red mono">2 AP</span></div>
             <div style="font-size:10.5px;color:var(--muted);">적 1" 장악 범위에서 탈출해 6" 이동 · 재배치/돌격 병행 금지</div>
           </div>
           <span class="badge ${fallBlocked?'badge-soft-red':''}">${fallBlocked?'병행 금지 잠김':'근접 이탈용'}</span>
@@ -2042,10 +2042,10 @@ function renderTutorialCombatBoxHtml(hintKey) {
           ${(tut.mode === 'full4tp' || tut.step === 4 || tut.step === 10) ? (!cb.rolledDef ? `
             ${cb.vantageOverride ? `
               <div class="op-section-box space-y-1">
-                <div class="mono" style="font-size:10px;color:var(--cyan);font-weight:900;">⬆️ 고지 vs 저밀도 엄폐·은폐 → 방어자 강화 엄폐 선택</div>
+                <div class="mono" style="font-size:10px;color:var(--cyan);font-weight:900;">고지 vs 저밀도 엄폐·은폐 → 방어자 강화 엄폐 선택</div>
                 <div class="grid-2">
-                  <button class="btn btn-xs ${cb.vantageCoverChoice!=='1crit'?'btn-cyan':''}" onclick="tutSetVantageCoverChoice('2norm')">🛡️ 일반 방어 2개 자동</button>
-                  <button class="btn btn-xs ${cb.vantageCoverChoice==='1crit'?'btn-orange':''}" onclick="tutSetVantageCoverChoice('1crit')">✨ 치명 방호 1개 자동</button>
+                  <button class="btn btn-xs ${cb.vantageCoverChoice!=='1crit'?'btn-cyan':''}" onclick="tutSetVantageCoverChoice('2norm')">일반 방어 2개 자동</button>
+                  <button class="btn btn-xs ${cb.vantageCoverChoice==='1crit'?'btn-orange':''}" onclick="tutSetVantageCoverChoice('1crit')">치명 방호 1개 자동</button>
                 </div>
               </div>` : ''}
             <button class="btn btn-emerald w-full ${hintKey==='rollDef'?'tut-pulse':''}" onclick="tutRollCombatDef()">방어 굴리기 ${cb.vantageOverride ? (cb.vantageCoverChoice==='1crit' ? '(강화 엄폐 치명 1✓)' : '(강화 엄폐 일반 2✓)') : (cb.coverAuto ? '(엄폐 자동 방어 ✓ 포함)' : '')}</button>
@@ -2163,7 +2163,7 @@ function renderTutorialSandbox(root) {
                 ${tut.models.filter(m => m.team === 'my').map(m => `
                   <div class="flex items-center gap-1">
                     <button class="btn btn-xs flex-1 ${m.id===tut.selectedId?'btn-cyan':''}" onclick="tutSandboxSelectModel('${m.id}')">${m.icon} ${esc(m.name.split(' ')[1]||m.name)}</button>
-                    <button class="btn btn-xs ${m.order==='engage'?'btn-orange':'btn-ghost-cyan'}" onclick="tutToggleOrder('${m.id}')">${m.order==='engage'?'⚔️ 교전':'🛡️ 은폐'}</button>
+                    <button class="btn btn-xs ${m.order==='engage'?'btn-orange':'btn-ghost-cyan'}" onclick="tutToggleOrder('${m.id}')">${m.order==='engage'?'교전':'은폐'}</button>
                   </div>`).join('')}
               </div>
             </div>
@@ -2173,7 +2173,7 @@ function renderTutorialSandbox(root) {
                 ${tut.models.filter(m => m.team === 'enemy').map(m => `
                   <div class="flex items-center gap-1">
                     <button class="btn btn-xs flex-1 ${m.id===tut.targetId?'btn-orange':''}" onclick="tutSandboxSelectModel('${m.id}')">${m.icon} ${esc(m.name.split(' ')[1]||m.name)}</button>
-                    <button class="btn btn-xs ${m.order==='engage'?'btn-orange':'btn-ghost-cyan'}" onclick="tutToggleOrder('${m.id}')">${m.order==='engage'?'⚔️ 교전':'🛡️ 은폐'}</button>
+                    <button class="btn btn-xs ${m.order==='engage'?'btn-orange':'btn-ghost-cyan'}" onclick="tutToggleOrder('${m.id}')">${m.order==='engage'?'교전':'은폐'}</button>
                   </div>`).join('')}
               </div>
             </div>
@@ -2185,19 +2185,19 @@ function renderTutorialSandbox(root) {
           <div class="space-y-1">
             ${checks.map(c => `
               <div class="tut-cancel-row" style="border-color:${c.ok?(c.warn?'rgba(245,158,11,0.5)':'rgba(16,185,129,0.45)'):'rgba(239,68,68,0.6)'};color:${c.ok?(c.warn?'#fde68a':'#a7f3d0'):'#fecaca'};">
-                <span>${c.ok ? (c.warn ? '⚠️' : '✅') : '⛔'} ${esc(c.label)}</span>
+                <span>${c.ok ? (c.warn ? '[주의]' : '✓') : '✕'} ${esc(c.label)}</span>
               </div>`).join('')}
           </div>
         </div>
 
         <div class="card space-y-2" style="padding:11px;border-color:rgba(6,182,212,0.45);">
           <div class="flex items-center justify-between gap-2">
-            <span class="mono" style="font-size:10px;color:var(--cyan);font-weight:800;">🎒 2026 공용 장비 미니 체험 (섬광탄 · 휴대용 바리케이드)</span>
-            <button class="btn btn-xs ${tut.sandboxPortableCover?'btn-emerald':''}" style="min-height:24px;" onclick="tut.sandboxPortableCover=!tut.sandboxPortableCover;renderTutorialView();">🛡️ 휴대용 밀착 ${tut.sandboxPortableCover?'ON(SV+1)':'OFF'}</button>
+            <span class="mono" style="font-size:10px;color:var(--cyan);font-weight:800;">2026 공용 장비 미니 체험 (섬광탄 · 휴대용 바리케이드)</span>
+            <button class="btn btn-xs ${tut.sandboxPortableCover?'btn-emerald':''}" style="min-height:24px;" onclick="tut.sandboxPortableCover=!tut.sandboxPortableCover;renderTutorialView();">휴대용 밀착 ${tut.sandboxPortableCover?'ON(SV+1)':'OFF'}</button>
           </div>
           <div class="grid-2">
-            <button class="btn btn-xs btn-emerald" onclick="tutSandboxRollStun(true)">⚡ 섬광탄 유효 대상 (2+)</button>
-            <button class="btn btn-xs btn-orange" onclick="tutSandboxRollStun(false)">🌫️ 1" 스플래시 비유효 (3+)</button>
+            <button class="btn btn-xs btn-emerald" onclick="tutSandboxRollStun(true)">섬광탄 유효 대상 (2+)</button>
+            <button class="btn btn-xs btn-orange" onclick="tutSandboxRollStun(false)">1" 스플래시 비유효 (3+)</button>
           </div>
           ${tut.sandboxStunResult ? `<div class="rule-alert-cyan" style="font-size:11px;font-weight:800;">${esc(tut.sandboxStunResult)}</div>` : ''}
           <div style="font-size:10px;color:var(--muted);line-height:1.45;">
@@ -2214,7 +2214,7 @@ function tutSandboxRollStun(isValidTarget) {
   const need = isValidTarget ? 2 : 3;
   const d = rollD6();
   const ok = d >= need;
-  tut.sandboxStunResult = `⚡ 섬광탄(${isValidTarget ? '유효 대상 2+' : '1" 스플래시 비유효 3+'}) 1D6=${d} → ${ok ? '혼미(APL -1) 성공! (순보정 ±1 상한)' : '저항 (미적용)'}`;
+  tut.sandboxStunResult = `섬광탄(${isValidTarget ? '유효 대상 2+' : '1" 스플래시 비유효 3+'}) 1D6=${d} → ${ok ? '혼미(APL -1) 성공! (순보정 ±1 상한)' : '저항 (미적용)'}`;
   toast(tut.sandboxStunResult);
   renderTutorialView();
 }
@@ -2447,7 +2447,7 @@ function tutFull4ToggleStratPloy() {
   const f = tut.full4;
   if (f.stratFocusOn) {
     f.stratFocusOn = false; f.myCp += 1;
-    toast('↩전략 플로이 [집중 사격] 취소 (+1 CP 환불)');
+    toast('전략 플로이 [집중 사격] 취소 (+1 CP 환불)');
   } else {
     if (f.myCp < 1) { toastWarn('보유 CP가 부족합니다.'); return; }
     f.myCp -= 1; f.stratFocusOn = true;

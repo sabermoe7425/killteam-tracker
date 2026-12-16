@@ -1325,7 +1325,7 @@ function applyFirefightPloyToActiveCombat(teamKey, ployId, ploy) {
         target.currentWounds = Math.max(0, target.currentWounds - threes.length);
         saveState();
         if (typeof renderTracker === 'function') renderTracker();
-        addBattleLog(`☣️ [부패의 저주] ${target.name} 주사위 눈 3 (${threes.length}개) 폐기 & 즉시 ${threes.length} 피해!`);
+        addBattleLog(`[부패의 저주] ${target.name} 주사위 눈 3 (${threes.length}개) 폐기 & 즉시 ${threes.length} 피해!`);
       }
       if (combat.mode === 'ranged' && combat.defRolled) calcShootingDamage();
       else if (combat.mode === 'melee') combat.meleeLog.unshift(`부패의 저주 발동: 상대 눈 3 (${threes.length}개) 폐기 & ${threes.length} 피해!`);
@@ -1376,7 +1376,7 @@ function buildActiveCombatPloysHtml() {
   if (!notes.length && !chips.length && !actBtns.length) {
     return `<div class="flex items-center justify-between gap-2" style="padding:5px 9px;border-radius:9px;background:var(--deep);border:1px solid var(--border);font-size:11px;color:var(--dim);">
       <span>교전 적용 중인 플로이·장비 없음</span>
-      <button type="button" class="btn btn-xs btn-ghost-orange shrink-0" style="min-height:24px;padding:1px 8px;" onclick="openCombatPloyModal()">⚡ 플로이</button>
+      <button type="button" class="btn btn-xs btn-ghost-orange shrink-0" style="min-height:24px;padding:1px 8px;" onclick="openCombatPloyModal()">플로이</button>
     </div>`;
   }
   const expanded = !!combat.showPloyPanel;
@@ -1391,7 +1391,7 @@ function buildActiveCombatPloysHtml() {
     <div class="card space-y-1" style="padding:7px 9px;border-color:rgba(245,158,11,0.5);background:rgba(245,158,11,0.06);">
       <div class="flex items-center justify-between gap-1">
         <button type="button" class="flex items-center gap-1 flex-1 text-left" style="background:transparent;padding:0;min-width:0;color:inherit;cursor:${hasCollapsible?'pointer':'default'};" ${hasCollapsible ? 'onclick="toggleCombatPloyPanel()"' : ''}>
-          <span class="mono truncate" style="font-size:10.5px;color:var(--orange);font-weight:900;">⚡ 교전 플로이·장비${summaryMeta ? ` (${summaryMeta})` : ''}</span>
+          <span class="mono truncate" style="font-size:10.5px;color:var(--orange);font-weight:900;">교전 플로이·장비${summaryMeta ? ` (${summaryMeta})` : ''}</span>
           ${hasCollapsible ? `<span class="badge mono shrink-0" style="font-size:9px;padding:1px 5px;">${expanded ? '접기 ▲' : '상세 ▼'}</span>` : ''}
         </button>
         <button type="button" class="btn btn-xs btn-ghost-orange shrink-0" style="min-height:24px;padding:1px 8px;" onclick="openCombatPloyModal()">발동</button>
@@ -1400,7 +1400,7 @@ function buildActiveCombatPloysHtml() {
       ${expanded ? `
         ${notes.length ? `<div style="font-size:11px;color:#fde68a;line-height:1.45;border-top:1px dashed rgba(245,158,11,0.28);padding-top:5px;">${notes.map(n => `<div>• ${esc(n)}</div>`).join('')}</div>` : ''}
         ${chips.length ? `<div class="tactical-chips mt-1">${chips.map(c => `<button type="button" class="t-chip ${c.active?'active-orange':''}" onclick="toggleCombatPloyCond('${c.key}')">${esc(c.label)} ${c.active?'ON':'OFF'}</button>`).join('')}</div>` : ''}
-      ` : (chips.length ? `<div style="font-size:10px;color:var(--muted);">💡 조건 토글 ${chips.length}개 숨김 — 위 <b>[상세 ▼]</b>를 눌러 켜고 끌 수 있습니다.</div>` : '')}
+      ` : (chips.length ? `<div style="font-size:10px;color:var(--muted);">조건 토글 ${chips.length}개 숨김 — 위 <b>[상세 ▼]</b>를 눌러 켜고 끌 수 있습니다.</div>` : '')}
     </div>`;
 }
 
@@ -1489,7 +1489,7 @@ function useChaosTalismanInCombat() {
   misses[0].discarded = true; misses[0].used = true;
   misses[1].res = 'hit'; misses[1].promotedRes = 'hit'; misses[1].rerolled = true;
   combat.legChaosTalismanUsedThisCombat = true;
-  if (typeof addBattleLog === 'function') addBattleLog(`✴️ [${attacker ? attacker.name : '아군'}] 카오스 부적 자해 -${selfDmg}W → 실패 1개 일반 성공 전환`);
+  if (typeof addBattleLog === 'function') addBattleLog(`[${attacker ? attacker.name : '아군'}] 카오스 부적 자해 -${selfDmg}W → 실패 1개 일반 성공 전환`);
   saveState();
   if (typeof renderTracker === 'function') renderTracker();
   if (combat.mode === 'ranged') { applyObscuredModifier(); if (combat.defRolled) calcShootingDamage(); }
@@ -1820,7 +1820,7 @@ function requestCloseCombatModal() {
   if (!combat.apCommitted) {
     closeCombatModal();
     if (fc) openOpControlModal(aid, at, 'attack', true);
-    toast('↩공격 취소 (AP · 1회용 소모 없음)');
+    toast('공격 취소 (AP · 1회용 소모 없음)');
     return;
   }
   openChoiceModal(
@@ -1978,7 +1978,7 @@ function buildCombatChecklistHtml(attacker, target, prof, wr, vFx, audits, atkIn
         <div class="cb-check-item ${orderState.cls}"><span style="color:var(--muted);">3. 명령</span><b style="color:#fff;">${orderState.txt}</b></div>
         <div class="cb-check-item ${coverState.cls}"><span style="color:var(--muted);">4. 엄폐</span><b style="color:#fff;">${coverState.txt}</b></div>
         <div class="cb-check-item ${obsState.cls}"><span style="color:var(--muted);">5. 차폐</span><b style="color:#fff;">${obsState.txt}</b></div>
-        <div class="cb-check-item ${injState.cls}"><span style="color:var(--muted);">6. 부상</span><b style="color:#fff;">${injState.txt}</b></div>
+        <div class="cb-check-item ${injState.cls}"><span style="color:var(--muted);">6. 부상</span><b style="color:#fff;display:inline-flex;align-items:center;gap:4px;">${(atkInjured || defInjured) ? ktTokenSvg('injured', 14) : ''}<span>${injState.txt}</span></b></div>
       </div>
       <div class="cb-check-item ok mt-1">
         <span style="color:var(--muted);">7. 무기 특성</span>
@@ -2052,7 +2052,7 @@ function renderCombat() {
       if (aTacs.length) {
         rows.push(`<div class="flex items-center gap-1" style="flex-wrap:wrap;"><span class="badge badge-orange">챕터 전술</span>${aTacs.map((t, i) => `<span class="badge ${i===0?'badge-orange':'badge-cyan'}">${i===0?'주':'보조'}: ${esc(t)}</span>`).join('')}</div>`);
       } else {
-        rows.push(`<div class="flex items-center gap-1"><button type="button" class="btn btn-xs btn-ghost-orange" onclick="openFactionLockModal('${combat.atkTeam}', () => renderCombat())">⚔️ 챕터 전술 2종 선택</button></div>`);
+        rows.push(`<div class="flex items-center gap-1"><button type="button" class="btn btn-xs btn-ghost-orange" onclick="openFactionLockModal('${combat.atkTeam}', () => renderCombat())">챕터 전술 2종 선택</button></div>`);
       }
     } else if (atkFaction === 'kasrkin') {
       const ksAct = typeof getKasrkinActiveSkills === 'function' ? getKasrkinActiveSkills(aTeam) : [];
@@ -2088,7 +2088,7 @@ function renderCombat() {
       <div>
         <div class="flex items-center justify-between gap-2" style="margin-bottom:4px;">
           <span style="font-size:10px;color:var(--muted);">대상 선택 (${isNpoDef?'NPO':'상대 모델'} ${aliveTargets.length}명)</span>
-          ${target ? `<button type="button" class="badge ${target.order==='engage'?'badge-orange':'badge-cyan'}" style="cursor:pointer;" onclick="toggleCombatTargetOrder()" title="터치해 선택 대상 명령 즉시 변경">${target.order==='engage'?'선택 대상 교전 ⇄':'선택 대상 은폐 ⇄'}</button>` : ''}
+          ${target ? `<button type="button" class="kt-order-pill ${target.order==='engage'?'kt-order-engage':'kt-order-conceal'}" style="cursor:pointer;" onclick="toggleCombatTargetOrder()" title="터치해 선택 대상 명령 즉시 변경">${ktTokenSvg(target.order, 16)}<span>${target.order==='engage'?'선택 대상 교전 ⇄':'선택 대상 은폐 ⇄'}</span></button>` : ''}
         </div>
         ${aliveTargets.length ? `
           <div class="cb-target-chips">
@@ -2102,14 +2102,14 @@ function renderCombat() {
               return `<button type="button" class="cb-target-chip ${isSel?'selected':''} ${isHit?'aoe-hit':''}" onclick="onCombatTargetChange('${o.id}')">
                 <div class="cb-target-chip-top">
                   ${mDot}${mTag}
-                  <span style="font-size:11px;flex-shrink:0;">${o.order==='engage'?'':''}</span>
+                  ${ktOrderTokenHtml(o.order, 'icon', 16)}
                   <span class="cb-target-chip-name">${isHit?'✓ ':''}${esc(o.name)}</span>
                 </div>
-                <div class="cb-target-chip-meta mono">
-                  <b style="color:${isInj?'#fca5a5':'#e2e8f0'};">${o.currentWounds}/${o.maxWounds}W</b>
+                <div class="cb-target-chip-meta mono" style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
+                  <b style="color:${isInj?'#fca5a5':'#e2e8f0'};display:inline-flex;align-items:center;gap:2px;">${isInj?ktTokenSvg('injured',13):''}${o.currentWounds}/${o.maxWounds}W</b>
                   <span>SV${esc(typeof getEffectiveSv==='function'?getEffectiveSv(o):o.sv)}</span>
                   ${o.statusTags&&o.statusTags.marked?'<span style="color:#fde68a;">·표식</span>':''}
-                  ${hasCov?'<span style="color:var(--cyan);">·엄폐</span>':''}
+                  ${hasCov?`<span style="color:var(--cyan);display:inline-flex;align-items:center;gap:2px;">${ktTokenSvg('cover',13)}엄폐</span>`:''}
                 </div>
               </button>`;
             }).join('')}
@@ -2139,7 +2139,7 @@ function renderCombat() {
 
         <div style="font-size:10px;font-weight:800;color:var(--muted);">방어자 엄폐 · 시야 (바리케이드 / 지형 / 연막 기준)</div>
         <div class="tactical-chips">
-          <button type="button" class="t-chip ${combat.cover?'active-cyan':''}" onclick="toggleCombatOpt('cover')">엄폐 ${combat.cover?(combat.coverType==='heavy'?'(중)':'(경)'):'OFF'}</button>
+          <button type="button" class="t-chip ${combat.cover?'active-cyan':''}" onclick="toggleCombatOpt('cover')">${ktTokenSvg('cover', 16)}<span>엄폐 ${combat.cover?(combat.coverType==='heavy'?'(중)':'(경)'):'OFF'}</span></button>
           ${combat.cover ? `
             <button type="button" class="t-chip ${combat.coverType==='light'?'active-cyan':''}" onclick="setCombatCoverType('light')">저밀도 엄폐(바리케이드)</button>
             <button type="button" class="t-chip ${combat.coverType==='heavy'?'active-orange':''}" onclick="setCombatCoverType('heavy')">고밀도 엄폐(벽/난간)</button>
@@ -2152,8 +2152,7 @@ function renderCombat() {
         </div>
 
         ${(combat.cover && combat.obscured && !combat.inSmoke) ? `
-          <div style="background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.5);border-radius:8px;padding:5px 8px;font-size:10.5px;color:#fde68a;line-height:1.4;">
-            ⚠️ <b>동일 지형 중복 금지 (2025 에라타):</b> 하나의 지형물에서 엄폐와 차폐를 동시에 받을 수 없습니다. 서로 다른 지형/효과(예: 벽 엄폐 + 연막 차폐)일 때만 둘 다 켜세요.
+          <div style="background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.5);border-radius:8px;padding:5px 8px;font-size:10.5px;color:#fde68a;line-height:1.4;"><b>동일 지형 중복 금지 (2025 에라타):</b> 하나의 지형물에서 엄폐와 차폐를 동시에 받을 수 없습니다. 서로 다른 지형/효과(예: 벽 엄폐 + 연막 차폐)일 때만 둘 다 켜세요.
           </div>` : ''}
 
         ${vFx.seekLightChoiceAvail ? `
@@ -2457,7 +2456,7 @@ function renderMeleeClashSection(target, prof, wr, isNpoDef, audits = []) {
 
         <div class="grid-2">
           <button class="btn btn-xs btn-orange" onclick="openMeleeFocusModal()">타격·막기 크게 보기</button>
-          <button class="btn btn-xs btn-ghost-cyan" ${!(combat.meleeHistory && combat.meleeHistory.length) ? 'disabled' : ''} onclick="undoMeleeStep()">↩직전 되돌리기 (${(combat.meleeHistory || []).length})</button>
+          <button class="btn btn-xs btn-ghost-cyan" ${!(combat.meleeHistory && combat.meleeHistory.length) ? 'disabled' : ''} onclick="undoMeleeStep()">직전 되돌리기 (${(combat.meleeHistory || []).length})</button>
         </div>
 
         ${!finished ? (
@@ -2954,7 +2953,7 @@ function calcShootingDamage() {
   if (combat.psychicRangedImmune) {
     combat.finalDamage = 0;
     combat.finalDmgInfo = { normalHits: 0, critHits: 0, normDmgVal: 0, critDmgVal: 0, devDamage: 0, ployFnp: 0, isMelee: false };
-    combat.cancelLines = ['⛪ 마녀 사냥꾼의 무기: 사이킥(PSYCHIC) 원거리 공격 피해 완전 면역 (0 DMG)'];
+    combat.cancelLines = ['마녀 사냥꾼의 무기: 사이킥(PSYCHIC) 원거리 공격 피해 완전 면역 (0 DMG)'];
     return;
   }
   const rawDmg = parseDmg(prof.dmg);
@@ -3303,7 +3302,7 @@ function undoMeleeStep() {
   combat.meleeLog = snap.meleeLog;
   combat.npoLastReason = snap.npoLastReason;
   renderCombat();
-  toast('↩직전 근접 타격/막기를 되돌렸습니다.');
+  toast('직전 근접 타격/막기를 되돌렸습니다.');
 }
 
 function openMeleeFocusModal() {
@@ -3475,7 +3474,7 @@ function renderMeleeFocusModal() {
   document.getElementById('mf-foot').innerHTML = `
     <div class="space-y-2">
       <div class="grid-2">
-        <button class="btn btn-sm btn-ghost-cyan" ${histCnt === 0 ? 'disabled' : ''} onclick="undoMeleeStep()">↩직전 1회 되돌리기 (${histCnt})</button>
+        <button class="btn btn-sm btn-ghost-cyan" ${histCnt === 0 ? 'disabled' : ''} onclick="undoMeleeStep()">직전 1회 되돌리기 (${histCnt})</button>
         <button class="btn btn-sm" onclick="closeMeleeFocusModal()">축소 (재굴림·특성 확인)</button>
       </div>
       <button class="btn btn-red w-full ${finished ? 'tut-pulse' : ''}" style="min-height:48px;font-size:14.5px;" onclick="applyMeleeDamage()">
@@ -4070,7 +4069,7 @@ function applyDamageWithTriggers(teamKey, opId, dmg, stage = 0, dmgInfo = null, 
       <div class="card space-y-2 mt-2" style="padding:10px;border-color:var(--orange);">
         <div class="mono" style="font-size:10px;color:var(--orange);font-weight:800;">영웅적 저항 (M09 · 실제 회복/APL/덱 적용)</div>
         <div style="font-size:11px;color:var(--muted);">레드 테러를 0W로 깎은 아군 요원을 선택해 체력 회복·APL 증가·NPO 덱 조작을 직접 적용합니다.</div>
-        <button class="btn btn-sm btn-orange w-full" onclick="openM9HeroicDefianceModal()">🔥 영웅적 저항 요원 선택 &amp; 적용 열기</button>
+        <button class="btn btn-sm btn-orange w-full" onclick="openM9HeroicDefianceModal()">영웅적 저항 요원 선택 &amp; 적용 열기</button>
       </div>` : `<button class="btn btn-orange w-full mt-2" onclick="closeTriggerModal()">확인</button>`;
 
     if (op.rtMode === 'hunt') {
@@ -4187,7 +4186,7 @@ function showMartyrdomPopup(fallenName, teamKey = '') {
       <div>• <b>회복(Restoration)</b>: 체력 D3+2 회복</div>
       <div>• <b>긴급(Exigence)</b>: 순교자 방향으로 즉시 무료 질주 또는 3" 돌격</div>
     </div>
-    ${hasVocifera ? `<button class="btn btn-cyan w-full" onclick="recordTeamEquipUse('${teamKey}','ci_e4','[${jsStr(fallenName)}] 순교 축복 전장 전체 적용');closeTriggerModal();">📡 보시페라 모르티스 사용 (6"·시야 무시 · 전투당 1회)</button>` : ''}
+    ${hasVocifera ? `<button class="btn btn-cyan w-full" onclick="recordTeamEquipUse('${teamKey}','ci_e4','[${jsStr(fallenName)}] 순교 축복 전장 전체 적용');closeTriggerModal();">보시페라 모르티스 사용 (6"·시야 무시 · 전투당 1회)</button>` : ''}
     <button class="btn btn-orange w-full" onclick="closeTriggerModal()">✓ 축복 적용 확인</button>`;
   document.getElementById('modal-trigger').classList.remove('hidden');
 }

@@ -1075,7 +1075,7 @@ function recordTeamEquipUse(teamKey, eqId, note = '') {
   }
   team.equipUsageLog.unshift({ tp: (state && state.tp) || 1, eqId, name: item.name, scope, note: note || '사용 확인' });
   if (team.equipUsageLog.length > 30) team.equipUsageLog.length = 30;
-  if (typeof addBattleLog === 'function') addBattleLog(`🎒 [${teamKey === 'my' ? '내 팀' : '상대'}] [${item.name}] ${note || '사용'}`);
+  if (typeof addBattleLog === 'function') addBattleLog(`[${teamKey === 'my' ? '내 팀' : '상대'}] [${item.name}] ${note || '사용'}`);
   saveState();
   return true;
 }
@@ -1227,7 +1227,7 @@ function useSpecialGrenade(teamKey, eqId, subType) {
     if (alive.length && typeof openCombat === 'function') {
       // 전투 해결기에서 굴릴 때 자동 차감되므로 여기서는 차감을 되돌리고 투척 요원 선택으로 연결
       item.count = Math.min(item.max, item.count + 1);
-      openChoiceModal(`💣 ${profName} 투척 요원 선택`, `${specTxt} — 사격 주사위를 굴릴 요원을 선택하면 전투 해결기가 열리며 수량이 자동 차감됩니다.`, [
+      openChoiceModal(`${profName} 투척 요원 선택`, `${specTxt} — 사격 주사위를 굴릴 요원을 선택하면 전투 해결기가 열리며 수량이 자동 차감됩니다.`, [
         ...alive.map(o => ({
           label: `${o.name} (전투 해결기 열기)`, cls: isFrag ? 'btn-orange' : 'btn-red',
           onClick: () => {
@@ -1314,14 +1314,14 @@ function assignGrislyTrophyToken(teamKey) {
   if (!canUseTeamEquip(team, 'nc_e1')) { toastWarn('그리즐리 트로피가 미선택되었거나 이미 사용했습니다.'); return; }
   const alive = (team.operatives || []).filter(o => o.currentWounds > 0);
   if (!alive.length) { toastWarn('생존 아군 모델이 없습니다.'); return; }
-  openChoiceModal('💀 그리즐리 트로피 토큰 부여 (전투당 1회)', '2" 내 적을 무력화해 트로피 토큰(시야·2" 내 적 ATK -1)을 획득할 요원을 선택하세요.', [
+  openChoiceModal('그리즐리 트로피 토큰 부여 (전투당 1회)', '2" 내 적을 무력화해 트로피 토큰(시야·2" 내 적 ATK -1)을 획득할 요원을 선택하세요.', [
     ...alive.map(o => ({
       label: `${o.name}`, cls: 'btn-red',
       onClick: () => {
         o.hasGrislyTrophy = true;
         recordTeamEquipUse(teamKey, 'nc_e1', `${o.name} 그리즐리 트로피 토큰 획득 (2" 적 ATK-1)`);
         renderTokenHub(); renderTracker();
-        toast(`💀 ${o.name} 그리즐리 트로피 토큰 획득!`);
+        toast(`${o.name} 그리즐리 트로피 토큰 획득!`);
       }
     })),
     { label: '취소', cls: '', onClick: () => {} }
@@ -1333,13 +1333,13 @@ function triggerKriegChronometer(teamKey) {
   if (!canUseTeamEquip(team, 'dk_e1')) { toastWarn('크로노미터가 미선택되었거나 이미 사용했습니다.'); return; }
   if (state.tp > 2) { toastWarn('크로노미터는 TP 1 또는 TP 2 전략 단계에만 사용할 수 있습니다.'); return; }
   if (Array.isArray(team.activeStratPloys) && team.activeStratPloys.includes('dk_s4')) {
-    toastWarn('⛔ 공식 규칙: 크로노미터와 재집결(Regroup) 플로이는 같은 TP에 병행할 수 없습니다.');
+    toastWarn('공식 규칙: 크로노미터와 재집결(Regroup) 플로이는 같은 TP에 병행할 수 없습니다.');
     return;
   }
   team.chronometerTp = state.tp;
   recordTeamEquipUse(teamKey, 'dk_e1', `TP ${state.tp} 전략 포석: 아군 진영 크리그 전원 무료 질주(3")`);
   renderTokenHub(); renderTracker();
-  toast('⏱️ 크로노미터 발동! 아군 진영 완전 내부 크리그 전원 무료 질주 수행');
+  toast('크로노미터 발동! 아군 진영 완전 내부 크리그 전원 무료 질주 수행');
 }
 
 function triggerCommBeadsRemoteOrder(teamKey) {
@@ -1348,13 +1348,13 @@ function triggerCommBeadsRemoteOrder(teamKey) {
   const alive = (team.operatives || []).filter(o => o.currentWounds > 0);
   if (!alive.length) { toastWarn('생존 아군 모델이 없습니다.'); return; }
   const curOrder = team.ruleOption || '근위병 명령';
-  openChoiceModal('📡 컴-비드 원격 명령 전달 (dk_e2)', `6" 범위 제한 대신 [${curOrder}]을 전달할 원거리 아군 요원 1명을 선택하세요.`, [
+  openChoiceModal('컴-비드 원격 명령 전달 (dk_e2)', `6" 범위 제한 대신 [${curOrder}]을 전달할 원거리 아군 요원 1명을 선택하세요.`, [
     ...alive.map(o => ({
       label: `${o.name}`, cls: 'btn-emerald',
       onClick: () => {
         recordTeamEquipUse(teamKey, 'dk_e2', `[${curOrder}] 원거리 지정 전달 → ${o.name}`);
         renderTokenHub(); renderTracker();
-        toast(`📡 컴-비드: [${o.name}]에게 [${curOrder}] 원격 전달 완료!`);
+        toast(`컴-비드: [${o.name}]에게 [${curOrder}] 원격 전달 완료!`);
       }
     })),
     { label: '취소', cls: '', onClick: () => {} }
@@ -1365,10 +1365,10 @@ function triggerKriegGasBombardment(teamKey) {
   const team = state.teams[teamKey];
   if (!canUseTeamEquip(team, 'dk_e4')) { toastWarn('독가스 포격이 미선택되었거나 이미 사용했습니다.'); return; }
   if (!state.board) state.board = defaultBoardState();
-  state.board.markers.push({ id: uid('gas'), label: `독가스 포격 TP${state.tp} (3" APL-1)`, icon: '☣️', active: true, isGasMarker: true, tpPlaced: state.tp });
+  state.board.markers.push({ id: uid('gas'), label: `독가스 포격 TP${state.tp} (3" APL-1)`, icon: '', kind: 'gas', active: true, isGasMarker: true, tpPlaced: state.tp });
   recordTeamEquipUse(teamKey, 'dk_e4', `TP ${state.tp} 독가스 마커 배치 (3" 내 모든 요원 APL-1 · 다음 TP 자동 제거)`);
   renderTokenHub(); renderTracker();
-  toast('☣️ 독가스 포격 배치! 마커 탭에 등록됨 (다음 TP 준비 단계 자동 제거)');
+  toast('독가스 포격 배치! 마커 탭에 등록됨 (다음 TP 준비 단계 자동 제거)');
 }
 
 function triggerAquilonDropAugury(teamKey) {
@@ -1376,7 +1376,7 @@ function triggerAquilonDropAugury(teamKey) {
   if (!canUseTeamEquip(team, 'aq_e3')) { toastWarn('강하 점술이 미선택되었거나 이미 사용했습니다.'); return; }
   recordTeamEquipUse(teamKey, 'aq_e3', '상공 대기 운용 시 강하 마커 1개 재이동 적용');
   renderTokenHub(); renderTracker();
-  toast('🪂 강하 점술 발동! 강하 마커 1개를 재이동하세요 (적 드롭존 접근 불가).');
+  toast('강하 점술 발동! 강하 마커 1개를 재이동하세요 (적 드롭존 접근 불가).');
 }
 
 function useRemoteOverseerReroll(teamKey) {
@@ -1393,7 +1393,7 @@ function useRemoteOverseerReroll(teamKey) {
     : ((state.tp >= 2 && state.prevSecondPlayer) ? state.prevSecondPlayer : 'tie'));
   recordTeamEquipUse(teamKey, 'aq_e4', `주도권 주사위 재굴림 → ${newRoll}`);
   renderStrategyPhaseModal();
-  toast(`🛰️ 원격 감시자 재굴림: 새 주도권 눈 [${newRoll}]!`);
+  toast(`원격 감시자 재굴림: 새 주도권 눈 [${newRoll}]!`);
 }
 
 function triggerAmmoReserve(teamKey) {
@@ -1402,7 +1402,7 @@ function triggerAmmoReserve(teamKey) {
   team.ammoReserveTp = state.tp;
   recordTeamEquipUse(teamKey, 'dw_e2', `TP ${state.tp} 특수 탄약(SIA) 사용 상한 1회 → 2회 확장`);
   renderTokenHub(); renderTracker();
-  toast(`📦 탄약 비축고 발동! TP ${state.tp} 동안 특수 탄약(SIA) 최대 2회 사용 가능`);
+  toast(`탄약 비축고 발동! TP ${state.tp} 동안 특수 탄약(SIA) 최대 2회 사용 가능`);
 }
 
 function openBioscryerCuffsModal(teamKey) {
@@ -1410,16 +1410,16 @@ function openBioscryerCuffsModal(teamKey) {
   if (!hasSelectedTeamEquip(team, 'dw_e3')) { toastWarn('생투스-V 바이오스크라이어 커프가 선택되지 않았습니다.'); return; }
   const alive = (team.operatives || []).filter(o => o.currentWounds > 0);
   if (!alive.length) { toastWarn('생존 아군 모델이 없습니다.'); return; }
-  document.getElementById('tr-title').textContent = '💉 생투스-V 바이오스크라이어 커프 (운용당 1회)';
+  document.getElementById('tr-title').textContent = '생투스-V 바이오스크라이어 커프 (운용당 1회)';
   document.getElementById('tr-body').innerHTML = `
     <div style="font-size:12px;color:#cbd5e1;">적 장악 범위 밖 아군 1명을 선택해 D3 회복 / APL 변화 제거 / 독성·테러켐 토큰 제거 중 택1 적용합니다.</div>
     <select id="dw-cuff-op" style="min-height:38px;font-size:12px;">
       ${alive.map(o => `<option value="${o.id}">${esc(o.name)} (${o.currentWounds}/${o.maxWounds}W · APL보정 ${o.aplMod||0})</option>`).join('')}
     </select>
     <div class="grid-3 mt-2">
-      <button class="btn btn-xs btn-emerald" onclick="applyBioscryerCuffs('${teamKey}','heal')">💚 D3 회복</button>
-      <button class="btn btn-xs btn-cyan" onclick="applyBioscryerCuffs('${teamKey}','apl')">⚡ APL 복구</button>
-      <button class="btn btn-xs btn-orange" onclick="applyBioscryerCuffs('${teamKey}','token')">🧪 토큰 제거</button>
+      <button class="btn btn-xs btn-emerald" onclick="applyBioscryerCuffs('${teamKey}','heal')">D3 회복</button>
+      <button class="btn btn-xs btn-cyan" onclick="applyBioscryerCuffs('${teamKey}','apl')">APL 복구</button>
+      <button class="btn btn-xs btn-orange" onclick="applyBioscryerCuffs('${teamKey}','token')">토큰 제거</button>
     </div>`;
   document.getElementById('modal-trigger').classList.remove('hidden');
 }
@@ -1431,15 +1431,15 @@ function applyBioscryerCuffs(teamKey, mode) {
   if (mode === 'heal') {
     const h = rollD3(); op.currentWounds = Math.min(op.maxWounds, op.currentWounds + h);
     recordTeamEquipUse(teamKey, 'dw_e3', `${op.name} D3=${h} 회복 (${op.currentWounds}/${op.maxWounds}W)`);
-    toast(`💉 커프 회복: ${op.name} +${h}W`);
+    toast(`커프 회복: ${op.name} +${h}W`);
   } else if (mode === 'apl') {
     op.aplMod = 0; op.statusTags.stunned = false; op.remAp = Math.min(getMaxAp(op), getRemAp(op));
     recordTeamEquipUse(teamKey, 'dw_e3', `${op.name} 모든 APL 변화 제거`);
-    toast(`💉 커프: ${op.name} APL 변화 제거됨`);
+    toast(`커프: ${op.name} APL 변화 제거됨`);
   } else {
     op.statusTags.poisoned = false;
     recordTeamEquipUse(teamKey, 'dw_e3', `${op.name} 독성/테러켐/중성자 토큰 제거`);
-    toast(`💉 커프: ${op.name} 상태 토큰 제거됨`);
+    toast(`커프: ${op.name} 상태 토큰 제거됨`);
   }
   closeTriggerModal(); renderTokenHub(); renderTracker();
 }
@@ -1454,13 +1454,13 @@ function triggerServoThrall(teamKey, inControlRange = false) {
     if (lost) {
       const item = team.equip.find(e => e.id === 'dw_e4');
       if (item) { item.usageScope = 'per_battle'; item.count = 0; }
-      toastWarn(`🤖 서보-스럴 롤오프 패배(${myR} vs ${enR}) — 남은 전투 사용 불가!`);
+      toastWarn(`서보-스럴 롤오프 패배(${myR} vs ${enR}) — 남은 전투 사용 불가!`);
     } else {
-      toast(`🤖 서보-스럴 미션 AP-1 성공 & 롤오프 승리(${myR} vs ${enR})!`);
+      toast(`서보-스럴 미션 AP-1 성공 & 롤오프 승리(${myR} vs ${enR})!`);
     }
   } else {
     recordTeamEquipUse(teamKey, 'dw_e4', '아군 미션 행동 AP -1 할인 적용');
-    toast('🤖 서보-스럴: 이번 운용 미션 행동 AP -1 적용!');
+    toast('서보-스럴: 이번 운용 미션 행동 AP -1 적용!');
   }
   renderTokenHub(); renderTracker();
 }
@@ -1473,7 +1473,7 @@ function triggerMurderwingBoostDmg(teamKey, eqId) {
   if (!aliveOpp.length) { toastWarn('생존 적 요원이 없습니다.'); return; }
   const isBlade = eqId === 'mw_e1';
   openChoiceModal(
-    isBlade ? '🗡️ 블레이드핀: Slice From Above (1 AP)' : '🦅 클로 아머: Clawed Charge (0 AP)',
+    isBlade ? '블레이드핀: Slice From Above (1 AP)' : '클로 아머: Clawed Charge (0 AP)',
     isBlade ? '재배치/후퇴 BOOST로 통과한 적에게 D3+1 피해를 적용합니다.' : '돌격 BOOST 착지 시 장악 범위 적에게 1 피해를 적용합니다.',
     [
       ...aliveOpp.map(o => ({
@@ -1495,7 +1495,7 @@ function triggerMurderwingVoxCasters(teamKey) {
   const oppKey = teamKey === 'my' ? 'enemy' : 'my';
   const aliveOpp = (state.teams[oppKey].operatives || []).filter(o => o.currentWounds > 0);
   if (!aliveOpp.length) { toastWarn('생존 적 요원이 없습니다.'); return; }
-  openChoiceModal('📢 복스-캐스터 (TP당 1회 · 2" 적 3+ 시 APL -1)', '비은폐 아군 2" 이내 대상 적을 선택해 1D6(3+) 판정을 굴립니다.', [
+  openChoiceModal('복스-캐스터 (TP당 1회 · 2" 적 3+ 시 APL -1)', '비은폐 아군 2" 이내 대상 적을 선택해 1D6(3+) 판정을 굴립니다.', [
     ...aliveOpp.map(o => ({
       label: `${o.name}`, cls: 'btn-orange',
       onClick: () => {
@@ -1504,7 +1504,7 @@ function triggerMurderwingVoxCasters(teamKey) {
         if (ok) { ensureOpStatusFields(o); o.statusTags.stunned = true; o.remAp = Math.min(getMaxAp(o), getRemAp(o)); }
         recordTeamEquipUse(teamKey, 'mw_e4', `${o.name} 대상 1D6=${d} (${ok ? '3+ 성공 → 혼미 APL-1' : '실패'})`);
         renderTokenHub(); renderTracker();
-        toast(`📢 복스-캐스터 1D6=${d}: ${ok ? `${o.name} 혼미(APL -1) 적용!` : '저항'}`);
+        toast(`복스-캐스터 1D6=${d}: ${ok ? `${o.name} 혼미(APL -1) 적용!` : '저항'}`);
       }
     })),
     { label: '취소', cls: '', onClick: () => {} }
@@ -1516,7 +1516,7 @@ function openAutoFlagellatorModal(teamKey) {
   if (!canUseTeamEquip(team, 'ci_e2')) { toastWarn('자가 채찍질 장치가 미선택되었거나 이번 TP 고무 전환을 완료했습니다.'); return; }
   const alive = (team.operatives || []).filter(o => o.currentWounds > 0 && !o.inspiring);
   if (!alive.length) { toastWarn('고무 상태가 아닌 생존 아군이 없습니다.'); return; }
-  openChoiceModal('🔥 자가 채찍질 장치 (Auto-Flagellator)', '아군 운용 시 1D6 굴림 → 눈/2(올림) 자해 피해, 4+면 즉시 고무(Inspiring) 상태 전환!', [
+  openChoiceModal('자가 채찍질 장치 (Auto-Flagellator)', '아군 운용 시 1D6 굴림 → 눈/2(올림) 자해 피해, 4+면 즉시 고무(Inspiring) 상태 전환!', [
     ...alive.map(o => ({
       label: `${o.name} (${o.currentWounds}/${o.maxWounds}W)`, cls: 'btn-orange',
       onClick: () => {
@@ -1528,10 +1528,10 @@ function openAutoFlagellatorModal(teamKey) {
           o.inspiring = true;
           recordTeamEquipUse(teamKey, 'ci_e2', `${o.name} 1D6=${d} → 자해 -${selfDmg}W & 고무 전환 성공!`);
         } else {
-          if (typeof addBattleLog === 'function') addBattleLog(`🔥 [${o.name}] 자가 채찍질 1D6=${d} → 자해 -${selfDmg}W (고무 미전환 · 횟수 유지)`);
+          if (typeof addBattleLog === 'function') addBattleLog(`[${o.name}] 자가 채찍질 1D6=${d} → 자해 -${selfDmg}W (고무 미전환 · 횟수 유지)`);
         }
         saveState(); renderTokenHub(); renderTracker();
-        toast(`🔥 자가 채찍질 1D6=${d}: 자해 -${selfDmg}W ${inspired ? '· ✨ 고무 전환 성공!' : '· 고무 실패'}`);
+        toast(`자가 채찍질 1D6=${d}: 자해 -${selfDmg}W ${inspired ? '· 고무 전환 성공!' : '· 고무 실패'}`);
       }
     })),
     { label: '취소', cls: '', onClick: () => {} }
@@ -1557,7 +1557,7 @@ function openWardedArmourModal(teamKey) {
   if (!canUseTeamEquip(team, 'leg_e2')) { toastWarn('수호 룬 갑옷이 미선택되었거나 이번 TP 지정 완료입니다.'); return; }
   const alive = (team.operatives || []).filter(o => o.currentWounds > 0);
   if (!alive.length) { toastWarn('생존 아군 모델이 없습니다.'); return; }
-  openChoiceModal('🛡️ 수호 룬 갑옷 (TP 전략 포석 · SV 2+)', '다음 전략 단계 준비 시까지 방호 수치(SV)를 2+로 강화할 리저너리를 선택하세요.', [
+  openChoiceModal('수호 룬 갑옷 (TP 전략 포석 · SV 2+)', '다음 전략 단계 준비 시까지 방호 수치(SV)를 2+로 강화할 리저너리를 선택하세요.', [
     ...alive.map(o => ({
       label: `${o.name} (현재 SV ${getEffectiveSv(o)})`, cls: 'btn-cyan',
       onClick: () => {
@@ -1565,7 +1565,7 @@ function openWardedArmourModal(teamKey) {
         team.wardedArmourTp = state.tp;
         recordTeamEquipUse(teamKey, 'leg_e2', `${o.name} TP ${state.tp} 방호 SV 2+ 적용`);
         renderTokenHub(); renderTracker();
-        toast(`🛡️ ${o.name} 수호 룬 갑옷 활성! (TP ${state.tp} SV 2+)`);
+        toast(`${o.name} 수호 룬 갑옷 활성! (TP ${state.tp} SV 2+)`);
       }
     })),
     { label: '취소', cls: '', onClick: () => {} }
@@ -1575,7 +1575,7 @@ function openWardedArmourModal(teamKey) {
 function openChaosTalismanModal(teamKey) {
   const team = state.teams[teamKey];
   if (!canUseTeamEquip(team, 'leg_e4')) { toastWarn('카오스 부적이 미선택되었거나 이번 TP 지정 완료입니다.'); return; }
-  openChoiceModal('✴️ 카오스 부적 (TP 전략 포석)', '이번 TP 실패 2+ 시 D3 자해로 일반 성공 1개 전환 혜택을 받을 카오스 낙인을 선택하세요.', [
+  openChoiceModal('카오스 부적 (TP 전략 포석)', '이번 TP 실패 2+ 시 D3 자해로 일반 성공 1개 전환 혜택을 받을 카오스 낙인을 선택하세요.', [
     ...CHAOS_MARKS.map(mk => ({
       label: `${mk.name} 낙인 선택`, cls: 'btn-orange',
       onClick: () => {
@@ -1583,7 +1583,7 @@ function openChaosTalismanModal(teamKey) {
         team.chaosTalismanTp = state.tp;
         recordTeamEquipUse(teamKey, 'leg_e4', `TP ${state.tp} [${mk.name}] 낙인 지정 완료`);
         renderTokenHub(); renderTracker();
-        toast(`✴️ 카오스 부적: TP ${state.tp} [${mk.name}] 낙인 요원 활성화!`);
+        toast(`카오스 부적: TP ${state.tp} [${mk.name}] 낙인 요원 활성화!`);
       }
     })),
     { label: '취소', cls: '', onClick: () => {} }
@@ -1598,12 +1598,12 @@ function checkRetreatBlockEquip(movingTeamKey, op, onProceedRetreat) {
   const wrapWithWarpFuel = () => {
     onProceedRetreat();
     if (canUseTeamEquip(oppTeam, 'mw_e3')) {
-      openConfirm('🔥 워프 연료 추격 발동 (mw_e3 · TP당 1회)',
+      openConfirm('워프 연료 추격 발동 (mw_e3 · TP당 1회)',
         `[${op.name}]이(가) 후퇴를 마쳤습니다. 장악 범위에 있던 머더윙 아군 1명이 즉시 최대 3" 무료 재배치 또는 돌격으로 추격할까요?`,
         () => {
           recordTeamEquipUse(oppKey, 'mw_e3', `[${op.name}] 후퇴 직후 3" 무료 추격 발동`);
           renderTracker();
-          toast('🔥 워프 연료 발동! 머더윙 1명 즉시 최대 3" 무료 재배치/돌격');
+          toast('워프 연료 발동! 머더윙 1명 즉시 최대 3" 무료 재배치/돌격');
         });
     }
   };
@@ -1613,7 +1613,7 @@ function checkRetreatBlockEquip(movingTeamKey, op, onProceedRetreat) {
 
   const label = eqId === 'nc_e3' ? '체인 스네어 (nc_e3)' : '수갑 (ex_e2)';
   window._pendingRetreatProceed = wrapWithWarpFuel;
-  document.getElementById('tr-title').textContent = `⛓️ ${label} 후퇴 차단 판정`;
+  document.getElementById('tr-title').textContent = `${label} 후퇴 차단 판정`;
   document.getElementById('tr-body').innerHTML = `
     <div style="font-size:12.5px;line-height:1.5;color:#e2e8f0;">
       단독 교전 중인 상대 [${label} · TP당 1회]: <b>2D6</b>(적 최대 W가 더 높으면 <b>1D6</b>) 중 <b>4+</b> 시 [${esc(op.name)}]의 후퇴를 차단합니다(AP 미소모).
@@ -1621,8 +1621,8 @@ function checkRetreatBlockEquip(movingTeamKey, op, onProceedRetreat) {
     <div id="retreat-block-area"></div>
     <div id="retreat-block-btns" class="space-y-2 mt-2">
       <div class="grid-2">
-        <button class="btn btn-red" onclick="rollRetreatBlockDice('${oppKey}','${eqId}',2,4,'${jsStr(op.name)}')">🎲 2D6 굴리기 (4+)</button>
-        <button class="btn btn-orange" onclick="rollRetreatBlockDice('${oppKey}','${eqId}',1,4,'${jsStr(op.name)}')">🎲 1D6 (상대 최대W 높음)</button>
+        <button class="btn btn-red" onclick="rollRetreatBlockDice('${oppKey}','${eqId}',2,4,'${jsStr(op.name)}')">2D6 굴리기 (4+)</button>
+        <button class="btn btn-orange" onclick="rollRetreatBlockDice('${oppKey}','${eqId}',1,4,'${jsStr(op.name)}')">1D6 (상대 최대W 높음)</button>
       </div>
       <button class="btn btn-sm w-full" onclick="closeTriggerModal();if(window._pendingRetreatProceed){const fn=window._pendingRetreatProceed;window._pendingRetreatProceed=null;fn();}">단독 교전 아님 · 후퇴 진행</button>
     </div>`;
@@ -1636,11 +1636,11 @@ function rollRetreatBlockDice(oppKey, eqId, diceCnt, need, opName) {
   document.getElementById('retreat-block-area').innerHTML = `
     <div class="dice-row">${rolls.map(v => `<div class="die ${v>=need?'die-crit':'die-miss'} die-anim"><span>${v}</span><span class="die-tag">${need}+</span></div>`).join('')}</div>
     <div class="rule-alert text-center" style="font-size:13px;font-weight:900;${blocked?'border-color:var(--red);background:var(--red-bg);color:#fca5a5;':'border-color:var(--emerald);background:var(--emerald-bg);color:#a7f3d0;'}">
-      ${blocked ? `🚫 후퇴 차단 성공! [${esc(opName)}]은(는) 후퇴 이동을 수행할 수 없습니다 (AP 미소모).` : `✅ 후퇴 차단 실패! [${esc(opName)}]의 후퇴를 정상 진행합니다.`}
+      ${blocked ? `후퇴 차단 성공! [${esc(opName)}]은(는) 후퇴 이동을 수행할 수 없습니다 (AP 미소모).` : `후퇴 차단 실패! [${esc(opName)}]의 후퇴를 정상 진행합니다.`}
     </div>`;
   document.getElementById('retreat-block-btns').innerHTML = blocked
-    ? `<button class="btn btn-red w-full" onclick="window._pendingRetreatProceed=null;closeTriggerModal();renderTracker();">🚫 후퇴 차단 확정</button>`
-    : `<button class="btn btn-emerald w-full" onclick="closeTriggerModal();if(window._pendingRetreatProceed){const fn=window._pendingRetreatProceed;window._pendingRetreatProceed=null;fn();}">✅ 후퇴 계속 진행 (-2 AP)</button>`;
+    ? `<button class="btn btn-red w-full" onclick="window._pendingRetreatProceed=null;closeTriggerModal();renderTracker();">후퇴 차단 확정</button>`
+    : `<button class="btn btn-emerald w-full" onclick="closeTriggerModal();if(window._pendingRetreatProceed){const fn=window._pendingRetreatProceed;window._pendingRetreatProceed=null;fn();}">후퇴 계속 진행 (-2 AP)</button>`;
 }
 
 function logManualEquipConfirm(teamKey, eqId) {
@@ -1648,7 +1648,7 @@ function logManualEquipConfirm(teamKey, eqId) {
   if (!canUseTeamEquip(team, eqId)) { toastWarn('선택되지 않았거나 사용 횟수를 모두 소진한 장비입니다.'); return; }
   recordTeamEquipUse(teamKey, eqId, '현장 조건 수동 확인 및 적용 기록');
   renderTokenHub(); renderTracker();
-  toast('✅ 장비 수동 적용 확인이 사용 기록에 저장되었습니다.');
+  toast('장비 수동 적용 확인이 사용 기록에 저장되었습니다.');
 }
 
 function runFactionEquipmentSelfTest() {
@@ -1673,14 +1673,14 @@ function triggerAmmoCacheResupply(teamKey) {
   if (!canUseTeamEquip(team, 'u_ammo')) { toastWarn('탄약 보관함이 미선택되었거나 이번 TP 보급을 이미 사용했습니다.'); return; }
   const alive = (team.operatives || []).filter(o => o.currentWounds > 0);
   if (!alive.length) { toastWarn('생존 아군 모델이 없습니다.'); return; }
-  openChoiceModal('📦 탄약 보급 (Ammo Resupply · 0 AP · TP당 1회)', '아군 탄약 보관함 마커를 통제 중인 요원을 선택하세요. 다음 TP 시작까지 데이터카드 무기 사격 시 공격 주사위 1개 무료 재굴림이 자동 적용됩니다.', [
+  openChoiceModal('탄약 보급 (Ammo Resupply · 0 AP · TP당 1회)', '아군 탄약 보관함 마커를 통제 중인 요원을 선택하세요. 다음 TP 시작까지 데이터카드 무기 사격 시 공격 주사위 1개 무료 재굴림이 자동 적용됩니다.', [
     ...alive.map(o => ({
       label: `${o.name}`, cls: 'btn-emerald',
       onClick: () => {
         o.ammoCacheTp = state.tp;
         recordTeamEquipUse(teamKey, 'u_ammo', `[${o.name}] 탄약 보급(0 AP) → TP ${state.tp} 데이터카드 사격 1개 무료 재굴림`);
         renderTokenHub(); renderTracker();
-        toast(`📦 ${o.name} 탄약 보급 완료! (데이터카드 사격 1개 무료 재굴림 자동 적용)`);
+        toast(`${o.name} 탄약 보급 완료! (데이터카드 사격 1개 무료 재굴림 자동 적용)`);
       }
     })),
     { label: '취소', cls: '', onClick: () => {} }
@@ -1694,13 +1694,13 @@ function openUniversalMineDetonateModal(teamKey) {
   const oppAlive = (state.teams[oppKey] && state.teams[oppKey].operatives || []).filter(o => o.currentWounds > 0);
   const myAlive = (team.operatives || []).filter(o => o.currentWounds > 0);
   if (!oppAlive.length && !myAlive.length) { toastWarn('피해를 적용할 생존 요원이 없습니다.'); return; }
-  openChoiceModal('💣 지뢰 기폭 (1x Mines · 장악 범위 1" 접촉 · D3+3 피해)', '지뢰 마커가 최초로 장악 범위(1")에 들어간 요원(피아 불문)을 선택하세요. 마커가 제거되고 즉시 D3+3 피해가 적용됩니다.', [
+  openChoiceModal('지뢰 기폭 (1x Mines · 장악 범위 1" 접촉 · D3+3 피해)', '지뢰 마커가 최초로 장악 범위(1")에 들어간 요원(피아 불문)을 선택하세요. 마커가 제거되고 즉시 D3+3 피해가 적용됩니다.', [
     ...oppAlive.map(o => ({
-      label: `⚔️ 적: ${o.name} (${o.currentWounds}/${o.maxWounds}W)`, cls: 'btn-red',
+      label: `적: ${o.name} (${o.currentWounds}/${o.maxWounds}W)`, cls: 'btn-red',
       onClick: () => executeUniversalMineDetonate(teamKey, oppKey, o.id)
     })),
     ...myAlive.map(o => ({
-      label: `🛡️ 아군: ${o.name} (${o.currentWounds}/${o.maxWounds}W)`, cls: 'btn-orange',
+      label: `아군: ${o.name} (${o.currentWounds}/${o.maxWounds}W)`, cls: 'btn-orange',
       onClick: () => executeUniversalMineDetonate(teamKey, teamKey, o.id)
     })),
     { label: '취소', cls: '', onClick: () => {} }
@@ -1719,7 +1719,7 @@ function executeUniversalMineDetonate(ownerTeamKey, victimTeamKey, victimId) {
   }
   saveState(); renderTokenHub(); renderTracker();
   applyDamageWithTriggers(victimTeamKey, victim.id, dmg, 0, null);
-  toast(`💥 지뢰 기폭! [${victim.name}]에게 D3(${d3})+3 = ${dmg} 피해!`);
+  toast(`지뢰 기폭! [${victim.name}]에게 D3(${d3})+3 = ${dmg} 피해!`);
 }
 
 function triggerBreachingCharge(teamKey) {
@@ -1727,7 +1727,7 @@ function triggerBreachingCharge(teamKey) {
   if (!canUseTeamEquip(team, 'u_breaching_charge')) { toastWarn('돌파 폭약이 미선택되었거나 이미 사용했습니다.'); return; }
   recordTeamEquipUse(teamKey, 'u_breaching_charge', '돌파(Breach) 행동 AP -1 할인(최소 1 AP) 사용');
   renderTokenHub(); renderTracker();
-  toast('💥 돌파 폭약 사용! 돌파(Breach) 행동 AP -1 할인 적용됨');
+  toast('돌파 폭약 사용! 돌파(Breach) 행동 AP -1 할인 적용됨');
 }
 
 function renderEquipmentManagerTabHtml(tk) {
@@ -1749,33 +1749,33 @@ function renderEquipmentManagerTabHtml(tk) {
           : `<span class="badge badge-cyan">상시</span>`));
 
     let actionBtns = '';
-    if (eq.id === 'nc_e1') actionBtns = `<button class="btn btn-xs btn-red" ${!canUseTeamEquip(team,'nc_e1')?'disabled':''} onclick="assignGrislyTrophyToken('${tk}')">💀 토큰 획득</button>`;
-    else if (eq.id === 'dk_e1') actionBtns = `<button class="btn btn-xs btn-orange" ${!canUseTeamEquip(team,'dk_e1')?'disabled':''} onclick="triggerKriegChronometer('${tk}')">⏱️ 무료 질주</button>`;
-    else if (eq.id === 'dk_e2') actionBtns = `<button class="btn btn-xs btn-emerald" onclick="triggerCommBeadsRemoteOrder('${tk}')">📡 원격 명령</button>`;
-    else if (eq.id === 'dk_e4') actionBtns = `<button class="btn btn-xs btn-orange" ${!canUseTeamEquip(team,'dk_e4')?'disabled':''} onclick="triggerKriegGasBombardment('${tk}')">☣️ 가스 마커</button>`;
-    else if (eq.id === 'aq_e3') actionBtns = `<button class="btn btn-xs btn-cyan" ${!canUseTeamEquip(team,'aq_e3')?'disabled':''} onclick="triggerAquilonDropAugury('${tk}')">🪂 마커 재이동</button>`;
+    if (eq.id === 'nc_e1') actionBtns = `<button class="btn btn-xs btn-red" ${!canUseTeamEquip(team,'nc_e1')?'disabled':''} onclick="assignGrislyTrophyToken('${tk}')">토큰 획득</button>`;
+    else if (eq.id === 'dk_e1') actionBtns = `<button class="btn btn-xs btn-orange" ${!canUseTeamEquip(team,'dk_e1')?'disabled':''} onclick="triggerKriegChronometer('${tk}')">무료 질주</button>`;
+    else if (eq.id === 'dk_e2') actionBtns = `<button class="btn btn-xs btn-emerald" onclick="triggerCommBeadsRemoteOrder('${tk}')">원격 명령</button>`;
+    else if (eq.id === 'dk_e4') actionBtns = `<button class="btn btn-xs btn-orange" ${!canUseTeamEquip(team,'dk_e4')?'disabled':''} onclick="triggerKriegGasBombardment('${tk}')">가스 마커</button>`;
+    else if (eq.id === 'aq_e3') actionBtns = `<button class="btn btn-xs btn-cyan" ${!canUseTeamEquip(team,'aq_e3')?'disabled':''} onclick="triggerAquilonDropAugury('${tk}')">마커 재이동</button>`;
     else if (eq.id === 'aq_e4') actionBtns = `<span class="badge badge-cyan">전략 단계 주도권 연동</span>`;
     else if (eq.id === 'aod_e3') actionBtns = `<span class="badge badge-emerald">복수의 분노 0 CP 자동</span>`;
-    else if (eq.id === 'dw_e2') actionBtns = `<button class="btn btn-xs btn-orange" ${!canUseTeamEquip(team,'dw_e2')?'disabled':''} onclick="triggerAmmoReserve('${tk}')">📦 SIA 2회 확장</button>`;
-    else if (eq.id === 'dw_e3') actionBtns = `<button class="btn btn-xs btn-emerald" onclick="openBioscryerCuffsModal('${tk}')">💉 커프 사용</button>`;
-    else if (eq.id === 'dw_e4') actionBtns = `<button class="btn btn-xs btn-cyan" ${!canUseTeamEquip(team,'dw_e4')?'disabled':''} onclick="triggerServoThrall('${tk}',false)">🤖 AP-1</button><button class="btn btn-xs btn-orange" ${!canUseTeamEquip(team,'dw_e4')?'disabled':''} onclick="triggerServoThrall('${tk}',true)">🎲 교전 중</button>`;
-    else if (eq.id === 'mw_e1') actionBtns = `<button class="btn btn-xs btn-red" onclick="triggerMurderwingBoostDmg('${tk}','mw_e1')">🗡️ 통과 D3+1</button>`;
-    else if (eq.id === 'mw_e2') actionBtns = `<button class="btn btn-xs btn-orange" onclick="triggerMurderwingBoostDmg('${tk}','mw_e2')">🦅 착지 1피해</button>`;
+    else if (eq.id === 'dw_e2') actionBtns = `<button class="btn btn-xs btn-orange" ${!canUseTeamEquip(team,'dw_e2')?'disabled':''} onclick="triggerAmmoReserve('${tk}')">SIA 2회 확장</button>`;
+    else if (eq.id === 'dw_e3') actionBtns = `<button class="btn btn-xs btn-emerald" onclick="openBioscryerCuffsModal('${tk}')">커프 사용</button>`;
+    else if (eq.id === 'dw_e4') actionBtns = `<button class="btn btn-xs btn-cyan" ${!canUseTeamEquip(team,'dw_e4')?'disabled':''} onclick="triggerServoThrall('${tk}',false)">AP-1</button><button class="btn btn-xs btn-orange" ${!canUseTeamEquip(team,'dw_e4')?'disabled':''} onclick="triggerServoThrall('${tk}',true)">교전 중</button>`;
+    else if (eq.id === 'mw_e1') actionBtns = `<button class="btn btn-xs btn-red" onclick="triggerMurderwingBoostDmg('${tk}','mw_e1')">통과 D3+1</button>`;
+    else if (eq.id === 'mw_e2') actionBtns = `<button class="btn btn-xs btn-orange" onclick="triggerMurderwingBoostDmg('${tk}','mw_e2')">착지 1피해</button>`;
     else if (eq.id === 'mw_e3' || eq.id === 'nc_e3' || eq.id === 'ex_e2') actionBtns = `<span class="badge badge-orange">적 후퇴 시 자동 판정</span>`;
-    else if (eq.id === 'mw_e4') actionBtns = `<button class="btn btn-xs btn-orange" ${!canUseTeamEquip(team,'mw_e4')?'disabled':''} onclick="triggerMurderwingVoxCasters('${tk}')">📢 2" 3+ 혼미</button>`;
+    else if (eq.id === 'mw_e4') actionBtns = `<button class="btn btn-xs btn-orange" ${!canUseTeamEquip(team,'mw_e4')?'disabled':''} onclick="triggerMurderwingVoxCasters('${tk}')">2" 3+ 혼미</button>`;
     else if (eq.id === 'ci_e1') actionBtns = `<span class="badge ${canUseTeamEquip(team,'ci_e1')?'badge-emerald':'badge-soft-red'}">TP당 1회 · 전투 ${eq.count}/2 (6+ 자동)</span>`;
-    else if (eq.id === 'ci_e2') actionBtns = `<button class="btn btn-xs btn-orange" ${!canUseTeamEquip(team,'ci_e2')?'disabled':''} onclick="openAutoFlagellatorModal('${tk}')">🔥 자해·고무</button>`;
-    else if (eq.id === 'ci_e3') actionBtns = `<button class="btn btn-xs btn-red" ${!canUseTeamEquip(team,'ci_e3')?'disabled':''} onclick="usePsykOutGrenade('${tk}')">⚡ 투척</button>`;
+    else if (eq.id === 'ci_e2') actionBtns = `<button class="btn btn-xs btn-orange" ${!canUseTeamEquip(team,'ci_e2')?'disabled':''} onclick="openAutoFlagellatorModal('${tk}')">자해·고무</button>`;
+    else if (eq.id === 'ci_e3') actionBtns = `<button class="btn btn-xs btn-red" ${!canUseTeamEquip(team,'ci_e3')?'disabled':''} onclick="usePsykOutGrenade('${tk}')">투척</button>`;
     else if (eq.id === 'ci_e4') actionBtns = `<span class="badge badge-cyan">순교 팝업 자동 연동</span>`;
-    else if (eq.id === 'sp_e3') actionBtns = `<button class="btn btn-xs btn-cyan" ${!canUseTeamEquip(team,'sp_e3')?'disabled':''} onclick="useStarshellFlare('${tk}')">🌟 무료 섬광탄</button>`;
-    else if (eq.id === 'leg_e2') actionBtns = `<button class="btn btn-xs btn-cyan" ${!canUseTeamEquip(team,'leg_e2')?'disabled':''} onclick="openWardedArmourModal('${tk}')">🛡️ SV 2+ 지정</button>`;
-    else if (eq.id === 'leg_e4') actionBtns = `<button class="btn btn-xs btn-orange" ${!canUseTeamEquip(team,'leg_e4')?'disabled':''} onclick="openChaosTalismanModal('${tk}')">✴️ 낙인 지정</button>`;
+    else if (eq.id === 'sp_e3') actionBtns = `<button class="btn btn-xs btn-cyan" ${!canUseTeamEquip(team,'sp_e3')?'disabled':''} onclick="useStarshellFlare('${tk}')">무료 섬광탄</button>`;
+    else if (eq.id === 'leg_e2') actionBtns = `<button class="btn btn-xs btn-cyan" ${!canUseTeamEquip(team,'leg_e2')?'disabled':''} onclick="openWardedArmourModal('${tk}')">SV 2+ 지정</button>`;
+    else if (eq.id === 'leg_e4') actionBtns = `<button class="btn btn-xs btn-orange" ${!canUseTeamEquip(team,'leg_e4')?'disabled':''} onclick="openChaosTalismanModal('${tk}')">낙인 지정</button>`;
     else if (['dk_e3','aq_e1','ks_e4','leg_e3','sp_e1','pm_e3'].includes(eq.id)) actionBtns = `<span class="badge badge-emerald">전투 해결기 무기 자동 추가</span>`;
     else if (['aq_e2','pm_e1','pm_e2','pm_e4','ex_e4','nc_e2','ex_e1','ks_e1','ks_e3'].includes(eq.id)) actionBtns = `<span class="badge badge-emerald">자동 적용 중</span><button class="btn btn-xs" onclick="logManualEquipConfirm('${tk}','${eq.id}')">✓ 확인</button>`;
     else if (['aod_e1','aod_e2','aod_e4','dw_e1','sp_e2','ks_e2','leg_e1','ex_e3'].includes(eq.id)) actionBtns = `<span class="badge badge-cyan">교전 창 버튼 연동</span>`;
-    else if (eq.id === 'u_ammo') actionBtns = `<button class="btn btn-xs btn-emerald" ${!canUseTeamEquip(team,'u_ammo')?'disabled':''} onclick="triggerAmmoCacheResupply('${tk}')">📦 탄약 보급 (0AP)</button><button class="btn btn-xs btn-ghost-cyan" onclick="useDeployableEquip('${tk}','u_ammo')">마커 등록</button>`;
-    else if (eq.id === 'u_mines') actionBtns = `<button class="btn btn-xs btn-red" ${!canUseTeamEquip(team,'u_mines')?'disabled':''} onclick="openUniversalMineDetonateModal('${tk}')">💥 기폭 (D3+3)</button><button class="btn btn-xs btn-ghost-orange" ${eq.count<=0?'disabled':''} onclick="useDeployableEquip('${tk}','u_mines')">마커 배치</button>`;
-    else if (eq.id === 'u_breaching_charge') actionBtns = `<button class="btn btn-xs btn-orange" ${!canUseTeamEquip(team,'u_breaching_charge')?'disabled':''} onclick="triggerBreachingCharge('${tk}')">💥 돌파 AP-1</button>`;
+    else if (eq.id === 'u_ammo') actionBtns = `<button class="btn btn-xs btn-emerald" ${!canUseTeamEquip(team,'u_ammo')?'disabled':''} onclick="triggerAmmoCacheResupply('${tk}')">탄약 보급 (0AP)</button><button class="btn btn-xs btn-ghost-cyan" onclick="useDeployableEquip('${tk}','u_ammo')">마커 등록</button>`;
+    else if (eq.id === 'u_mines') actionBtns = `<button class="btn btn-xs btn-red" ${!canUseTeamEquip(team,'u_mines')?'disabled':''} onclick="openUniversalMineDetonateModal('${tk}')">기폭 (D3+3)</button><button class="btn btn-xs btn-ghost-orange" ${eq.count<=0?'disabled':''} onclick="useDeployableEquip('${tk}','u_mines')">마커 배치</button>`;
+    else if (eq.id === 'u_breaching_charge') actionBtns = `<button class="btn btn-xs btn-orange" ${!canUseTeamEquip(team,'u_breaching_charge')?'disabled':''} onclick="triggerBreachingCharge('${tk}')">돌파 AP-1</button>`;
     else if (eq.id === 'u_portable_barricade') actionBtns = `<span class="badge badge-emerald">교전 SV+1 연동</span><button class="btn btn-xs btn-ghost-cyan" onclick="logManualEquipConfirm('${tk}','${eq.id}')">✓ 확인</button>`;
     else if (eq.id === 'u_comms') actionBtns = `<span class="badge badge-cyan">통제 시 SUPPORT +3"</span><button class="btn btn-xs btn-ghost-cyan" onclick="logManualEquipConfirm('${tk}','${eq.id}')">✓ 확인</button>`;
     else if (eq.manualConfirm || isPassive) actionBtns = `<button class="btn btn-xs btn-ghost-cyan" onclick="logManualEquipConfirm('${tk}','${eq.id}')">✓ 수동 확인 기록</button>`;
@@ -1803,7 +1803,7 @@ function renderEquipmentManagerTabHtml(tk) {
 
   const logHtml = (team.equipUsageLog && team.equipUsageLog.length) ? `
     <div class="card space-y-1" style="padding:9px 10px;">
-      <div class="mono" style="font-size:10px;color:var(--emerald);font-weight:800;">📋 장비 사용 · 수동 확인 기록 (${team.equipUsageLog.length})</div>
+      <div class="mono" style="font-size:10px;color:var(--emerald);font-weight:800;">장비 사용 · 수동 확인 기록 (${team.equipUsageLog.length})</div>
       ${team.equipUsageLog.slice(0, 6).map(l => `<div style="font-size:10.5px;color:#cbd5e1;">• [TP${l.tp}] <b>${esc(l.name)}</b>: ${esc(l.note)}</div>`).join('')}
     </div>` : '';
 
@@ -1881,13 +1881,13 @@ function useStrategyPloy(teamKey, ployId) {
   if (useFree) team.freeStratPloy -= 1;
   else team.cp -= cost;
   if (ployId === 'dk_s4' && team.chronometerTp === state.tp) {
-    toastWarn('⛔ 공식 규칙: 이번 TP에 이미 크로노미터(dk_e1)를 사용했으므로 재집결(Regroup)과 병행할 수 없습니다.');
+    toastWarn('공식 규칙: 이번 TP에 이미 크로노미터(dk_e1)를 사용했으므로 재집결(Regroup)과 병행할 수 없습니다.');
     if (!useFree) team.cp += cost;
     else team.freeStratPloy += 1;
     return;
   }
   if (ployId === 'ks_s4' && state.tp === 1) {
-    toastWarn('⛔ 공식 규칙: [신속 재배치(Relocate)]는 전환점 1(TP 1)에 사용할 수 없습니다.');
+    toastWarn('공식 규칙: [신속 재배치(Relocate)]는 전환점 1(TP 1)에 사용할 수 없습니다.');
     if (!useFree) team.cp += cost;
     else team.freeStratPloy += 1;
     return;
@@ -1913,7 +1913,7 @@ function useStrategyPloy(teamKey, ployId) {
     openAqDetectedPicker(teamKey);
   } else if (ployId === 'pm_s4') {
     closePloyModal();
-    openPloyAplMinusPicker(teamKey, '🤢 너글링 (Nurglings · pm_s4)', '아군 3" 내 적 또는 독성 보유+7" 내 적 1명을 선택해 다음 운용까지 APL -1 적용');
+    openPloyAplMinusPicker(teamKey, '너글링 (Nurglings · pm_s4)', '아군 3" 내 적 또는 독성 보유+7" 내 적 1명을 선택해 다음 운용까지 APL -1 적용');
   } else if (ployId === 'dw_s3') {
     closePloyModal();
     openDwMissionTacticsPicker(teamKey);
@@ -1941,11 +1941,11 @@ function useFirefightPloy(teamKey, ployId) {
     return;
   }
   if (ployId === 'mw_f4' && state.tp === 1) {
-    toastWarn('⛔ 공식 규칙: [어둠의 날개(Wings of Darkness)]는 전환점 1(TP 1)에 사용할 수 없습니다.');
+    toastWarn('공식 규칙: [어둠의 날개(Wings of Darkness)]는 전환점 1(TP 1)에 사용할 수 없습니다.');
     return;
   }
   if (ployId === 'aod_f1' && !(Array.isArray(team.activeStratPloys) && team.activeStratPloys.includes('aod_s3'))) {
-    toastWarn('⛔ 공식 규칙: 이번 TP에 [전투 교리(Combat Doctrine)]를 먼저 발동해야 [교리 전환]을 사용할 수 있습니다.');
+    toastWarn('공식 규칙: 이번 TP에 [전투 교리(Combat Doctrine)]를 먼저 발동해야 [교리 전환]을 사용할 수 있습니다.');
     return;
   }
   const isAodRelicFree = (ployId === 'aod_f4' && hasSelectedTeamEquip(team, 'aod_e3') && (team.operatives || []).some(o => o.currentWounds > 0 && o.order === 'engage'));
@@ -1995,7 +1995,7 @@ function useFirefightPloy(teamKey, ployId) {
     return;
   } else if (ployId === 'leg_f3') {
     closePloyModal();
-    openPloyAplMinusPicker(teamKey, '💜 역겨운 매혹 (Sickening Captivation · leg_f3)', '슬라네쉬 아군 4" 시야 내 적 1명을 선택해 다음 운용 끝까지 APL -1 적용', commitPloy);
+    openPloyAplMinusPicker(teamKey, '역겨운 매혹 (Sickening Captivation · leg_f3)', '슬라네쉬 아군 4" 시야 내 적 1명을 선택해 다음 운용 끝까지 APL -1 적용', commitPloy);
     return;
   } else if (ployId === 'leg_f4') {
     closePloyModal();
@@ -2037,14 +2037,14 @@ function openReturnToDarknessPicker(teamKey) {
   const team = state.teams[teamKey];
   const targets = (team && team.operatives || []).filter(o => o.currentWounds > 0 && o.order === 'engage');
   if (!targets.length) { toast('현재 교전 명령 상태인 생존 아군이 없습니다.'); return; }
-  openChoiceModal('🌑 어둠으로의 귀환 (nc_f2)', '교전 명령을 즉시 은폐(Conceal)로 전환할 아군 요원을 선택하세요.', [
+  openChoiceModal('어둠으로의 귀환 (nc_f2)', '교전 명령을 즉시 은폐(Conceal)로 전환할 아군 요원을 선택하세요.', [
     ...targets.map(o => ({
       label: `${o.name} (교전 → 은폐)`, cls: 'btn-cyan',
       onClick: () => {
         o.order = 'conceal';
-        addBattleLog(`🌑 [${o.name}] 어둠으로의 귀환: 교전 → 은폐 전환`);
+        addBattleLog(`[${o.name}] 어둠으로의 귀환: 교전 → 은폐 전환`);
         saveState(); renderTracker();
-        toast(`🌑 ${o.name} 은폐 명령으로 전환됨!`);
+        toast(`${o.name} 은폐 명령으로 전환됨!`);
       }
     })),
     { label: '취소', cls: '', onClick: () => {} }
@@ -2055,16 +2055,16 @@ function openGrandfathersGiftPicker(teamKey) {
   const team = state.teams[teamKey];
   const targets = (team && team.operatives || []).filter(o => o.currentWounds > 0);
   if (!targets.length) return;
-  openChoiceModal('💚 할아버지의 은총 (pm_f4)', '체력을 즉시 D3+1 회복할 아군 플레이그 마린을 선택하세요.', [
+  openChoiceModal('할아버지의 은총 (pm_f4)', '체력을 즉시 D3+1 회복할 아군 플레이그 마린을 선택하세요.', [
     ...targets.map(o => ({
       label: `${o.name} (${o.currentWounds}/${o.maxWounds}W)`, cls: 'btn-emerald',
       onClick: () => {
         const heal = rollD3() + 1;
         const prev = o.currentWounds;
         o.currentWounds = Math.min(o.maxWounds, o.currentWounds + heal);
-        addBattleLog(`💚 [${o.name}] 할아버지의 은총 D3+1=${heal} 회복 (${prev}→${o.currentWounds}W)`);
+        addBattleLog(`[${o.name}] 할아버지의 은총 D3+1=${heal} 회복 (${prev}→${o.currentWounds}W)`);
         saveState(); renderTracker();
-        toast(`💚 ${o.name} +${heal}W 회복 (${o.currentWounds}/${o.maxWounds}W)`);
+        toast(`${o.name} +${heal}W 회복 (${o.currentWounds}/${o.maxWounds}W)`);
       }
     })),
     { label: '취소', cls: '', onClick: () => {} }
@@ -2075,7 +2075,7 @@ function openPoisonousDemisePicker(teamKey, onCommit = null) {
   const oppKey = teamKey === 'my' ? 'enemy' : 'my';
   const enemies = (state.teams[oppKey] && state.teams[oppKey].operatives || []).filter(o => o.currentWounds > 0);
   if (!enemies.length) { toastWarn('대상으로 선택할 생존 적 모델이 없습니다.'); return; }
-  openChoiceModal('☣️ 부패 파열 (Poisonous Demise · pm_f3)', '쓰러진 아군 3" 시야 내 적을 선택하세요. 독성 미보유 시 독성 부여, 이미 독성 보유 시 1 피해를 입힙니다.', [
+  openChoiceModal('부패 파열 (Poisonous Demise · pm_f3)', '쓰러진 아군 3" 시야 내 적을 선택하세요. 독성 미보유 시 독성 부여, 이미 독성 보유 시 1 피해를 입힙니다.', [
     ...enemies.map(o => {
       const hasP = !!(o.statusTags && o.statusTags.poisoned);
       return {
@@ -2084,13 +2084,13 @@ function openPoisonousDemisePicker(teamKey, onCommit = null) {
           if (typeof onCommit === 'function' && !onCommit()) return;
           ensureOpStatusFields(o);
           if (o.statusTags.poisoned) {
-            addBattleLog(`☣️ [부패 파열] ${o.name}(독성 보유)에게 1 피해 적용`);
+            addBattleLog(`[부패 파열] ${o.name}(독성 보유)에게 1 피해 적용`);
             applyDamageWithTriggers(oppKey, o.id, 1, 0, null);
           } else {
             o.statusTags.poisoned = true;
-            addBattleLog(`☣️ [부패 파열] ${o.name}에게 독성 토큰 부여`);
+            addBattleLog(`[부패 파열] ${o.name}에게 독성 토큰 부여`);
             saveState(); renderTracker();
-            toast(`☣️ ${o.name}에게 독성 토큰 부여 완료!`);
+            toast(`${o.name}에게 독성 토큰 부여 완료!`);
           }
         }
       };
@@ -2109,9 +2109,9 @@ function openPloyMarkEnemyPicker(teamKey, title) {
       onClick: () => {
         ensureOpStatusFields(o);
         o.statusTags.marked = true;
-        addBattleLog(`⚖️ [${o.name}]에게 정의의 표식 부여됨`);
+        addBattleLog(`[${o.name}]에게 정의의 표식 부여됨`);
         saveState(); renderTracker();
-        toast(`⚖️ ${o.name}에게 정의의 표식 적용 완료!`);
+        toast(`${o.name}에게 정의의 표식 적용 완료!`);
       }
     })),
     { label: '취소', cls: '', onClick: () => {} }
@@ -2130,18 +2130,18 @@ function useKasrkinSeizeInit(teamKey, mode) {
   if (mode === 'plus1') {
     if (teamKey === 'my') strategyCtx.initMy = Math.min(6, strategyCtx.initMy + 1);
     else strategyCtx.initEn = Math.min(6, strategyCtx.initEn + 1);
-    addBattleLog(`🎖️ [${teamKey==='my'?'내 팀':'상대'}] 주도권 장악(-1 CP): 주도권 눈 +1 보정`);
+    addBattleLog(`[${teamKey==='my'?'내 팀':'상대'}] 주도권 장악(-1 CP): 주도권 눈 +1 보정`);
   } else {
     const r = rollD6();
     if (teamKey === 'my') strategyCtx.initMy = r;
     else strategyCtx.initEn = r;
-    addBattleLog(`🎖️ [${teamKey==='my'?'내 팀':'상대'}] 주도권 장악(-1 CP): 주도권 재굴림 → ${r}`);
+    addBattleLog(`[${teamKey==='my'?'내 팀':'상대'}] 주도권 장악(-1 CP): 주도권 재굴림 → ${r}`);
   }
   strategyCtx.winner = strategyCtx.initMy > strategyCtx.initEn ? 'my'
     : (strategyCtx.initEn > strategyCtx.initMy ? 'enemy'
     : ((state.tp >= 2 && state.prevSecondPlayer) ? state.prevSecondPlayer : 'tie'));
   saveState(); renderTracker(); renderStrategyPhaseModal();
-  toast('🎖️ 카스킨 [주도권 장악 (-1 CP)] 적용 완료!');
+  toast('카스킨 [주도권 장악 (-1 CP)] 적용 완료!');
 }
 
 function openPloyModal(teamKey = state.activeTeam, tab = 'firefight') {
@@ -2284,7 +2284,7 @@ function buildPreGameTeamOpsHtml(tk, teamNumLabel) {
     const cm = (sc.customTacMeta && sc.customTacMeta[curTac.id]) || {};
     return `
       <div class="op-section-box space-y-1" style="margin-top:4px;">
-        <div class="mono" style="font-size:9.5px;color:var(--cyan);font-weight:800;">✏️ 실물 2026 카드명·조건 직접 입력 (선택)</div>
+        <div class="mono" style="font-size:9.5px;color:var(--cyan);font-weight:800;">실물 2026 카드명·조건 직접 입력 (선택)</div>
         <input type="text" value="${esc(cm.name || '')}" placeholder="실물 카드 정식 이름 입력" onchange="saveCustom2026TacOpMeta('${tk}','name',this.value);renderPreGameModal();" style="min-height:32px;font-size:11.5px;">
         <input type="text" value="${esc(cm.cond1 || '')}" placeholder="1차 득점 조건 메모..." onchange="saveCustom2026TacOpMeta('${tk}','cond1',this.value);renderPreGameModal();" style="min-height:30px;font-size:11px;">
         <input type="text" value="${esc(cm.cond2 || '')}" placeholder="2차 득점 조건 메모..." onchange="saveCustom2026TacOpMeta('${tk}','cond2',this.value);renderPreGameModal();" style="min-height:30px;font-size:11px;">
@@ -2313,7 +2313,7 @@ function buildPreGameTeamOpsHtml(tk, teamNumLabel) {
 
     <div class="primary-lock-card space-y-2">
       <div class="flex items-center justify-between gap-2">
-        <span class="mono" style="font-size:10.5px;color:#e9d5ff;font-weight:900;">🔒 ${teamNumLabel} — 주요 작전 (Primary Op) 비공개 잠금</span>
+        <span class="mono" style="font-size:10.5px;color:#e9d5ff;font-weight:900;">${teamNumLabel} — 주요 작전 (Primary Op) 비공개 잠금</span>
         <span class="badge ${sc.primaryLocked?'badge-emerald':'badge-orange'}">${sc.primaryLocked ? '잠금 완료' : '미잠금'}</span>
       </div>
       ${!sc.primaryLocked ? `
@@ -2324,7 +2324,7 @@ function buildPreGameTeamOpsHtml(tk, teamNumLabel) {
         </div>
         <button class="btn btn-sm btn-emerald w-full" ${!sc.primary?'disabled':''} onclick="lockTeamPrimaryOp('${tk}');renderPreGameModal();">선택한 주요 작전 비공개 잠금</button>
       ` : `
-        <div style="font-size:11.5px;color:#a7f3d0;font-weight:800;">✅ ${teamNumLabel} 주요 작전이 비공개로 안전하게 잠겼습니다.</div>
+        <div style="font-size:11.5px;color:#a7f3d0;font-weight:800;">${teamNumLabel} 주요 작전이 비공개로 안전하게 잠겼습니다.</div>
       `}
     </div>`;
 }
@@ -2344,7 +2344,7 @@ function advancePreGameFromTeam1() {
   renderPreGameModal();
   const body = document.getElementById('pg-body');
   if (body) body.scrollTop = 0;
-  toast('✅ 1번 팀 인가작전 확정! 이제 2번 팀 인가작전을 선택하세요.');
+  toast('1번 팀 인가작전 확정! 이제 2번 팀 인가작전을 선택하세요.');
 }
 
 function renderPreGameModal() {
@@ -2366,8 +2366,8 @@ function renderPreGameModal() {
   if (subEl) subEl.textContent = `전투 준비 // ${step} / ${maxStep}단계`;
   if (titleEl) {
     titleEl.textContent = step === 1
-      ? '🎒 1단계 · 양 팀 장비 선택 (4종)'
-      : (step === 2 ? '🎯 2단계 · 1번 팀 2026 인가작전 선택' : '🎯 3단계 · 2번 팀 2026 인가작전 선택');
+      ? '1단계 · 양 팀 장비 선택 (4종)'
+      : (step === 2 ? '2단계 · 1번 팀 2026 인가작전 선택' : '3단계 · 2번 팀 2026 인가작전 선택');
   }
 
   const stepTabsHtml = isNpo
@@ -2393,7 +2393,7 @@ function renderPreGameModal() {
     bodyHtml = `
       <div class="card space-y-2" style="padding:11px;border-color:rgba(16,185,129,0.55);">
         <div class="flex items-center justify-between gap-2">
-          <span class="mono" style="font-size:10.5px;color:var(--emerald);font-weight:800;">🎯 공통 핵심 임무 (Crit Op · ${esc(curPack.name)})</span>
+          <span class="mono" style="font-size:10.5px;color:var(--emerald);font-weight:800;">공통 핵심 임무 (Crit Op · ${esc(curPack.name)})</span>
           <span class="badge badge-emerald">2026 공식</span>
         </div>
         <select onchange="selectCritOp(this.value);renderPreGameModal();" style="min-height:38px;font-size:12.5px;font-weight:800;">
@@ -2406,8 +2406,8 @@ function renderPreGameModal() {
   } else {
     bodyHtml = `
       <div class="rule-alert-cyan" style="font-size:11.5px;line-height:1.45;">
-        <b>🎯 공통 핵심 임무:</b> ${curCrit ? `${curCrit.code}. ${esc(curCrit.name)}` : '미선택 (이전 단계에서 선택 가능)'}<br>
-        <b>✅ 1번 팀 인가작전:</b> 전술 임무 ${mySc.tacOpId ? '선택됨(비공개)' : '미선택'} · 주요 작전 ${mySc.primaryLocked ? '🔒 잠금 완료' : '미잠금'}
+        <b>공통 핵심 임무:</b> ${curCrit ? `${curCrit.code}. ${esc(curCrit.name)}` : '미선택 (이전 단계에서 선택 가능)'}<br>
+        <b>1번 팀 인가작전:</b> 전술 임무 ${mySc.tacOpId ? '선택됨(비공개)' : '미선택'} · 주요 작전 ${mySc.primaryLocked ? '잠금 완료' : '미잠금'}
       </div>
       ${buildPreGameTeamOpsHtml('enemy', '2번 팀')}`;
   }
@@ -2436,14 +2436,14 @@ const CHAOS_MARKS = [
   { id: 'undivided', name: '언디바이디드', icon: '', color: '#a855f7', short: '6"·근접 집요(Ceaseless)' }
 ];
 const AOD_CHAPTER_TACTICS = [
-  { id: '공격적', eng: 'Aggressive', icon: '⚔️', desc: '근접 무기에 파쇄(Rending) 부여 (결정적 성공 1+ 시 일반 성공 1개→결정적 성공 승격)' },
-  { id: '결투가', eng: 'Dueller', icon: '🤺', desc: '근접전·반격 시 내 결정적 성공 1개로 막기할 때 상대 일반 성공 2개 동시 상쇄' },
-  { id: '강인함', eng: 'Hardy', icon: '🛡️', desc: '사격 방어 굴림에서 주사위 눈 5+도 결정적 방호로 판정' },
-  { id: '기동성', eng: 'Mobile', icon: '💨', desc: '후퇴(Fall Back)를 수행한 운용에서도 사격 또는 근접전 행동 가능' },
-  { id: '불굴', eng: 'Resolute', icon: '🔥', desc: '부상(Injured)으로 인한 이동력 감소·명중 악화 등 능력치 페널티 무시' },
-  { id: '명사수', eng: 'Sharpshooter', icon: '🎯', desc: '이번 운용 미이동 + 비-중화기(Heavy 제외) 사격 시 중상(Severe) 부여' },
-  { id: '공성 전문가', eng: 'Siege Specialist', icon: '💥', desc: '원거리 무기에 포화(Saturate · 엄폐 자동 방호 무시) 부여' },
-  { id: '은밀함', eng: 'Stealthy', icon: '🌫️', desc: '6" 초과 거리의 적에게 엄폐 상태로 사격 피격 시 자동 엄폐 방호 +1 추가' }
+  { id: '공격적', eng: 'Aggressive', icon: '', desc: '근접 무기에 파쇄(Rending) 부여 (결정적 성공 1+ 시 일반 성공 1개→결정적 성공 승격)' },
+  { id: '결투가', eng: 'Dueller', icon: '', desc: '근접전·반격 시 내 결정적 성공 1개로 막기할 때 상대 일반 성공 2개 동시 상쇄' },
+  { id: '강인함', eng: 'Hardy', icon: '', desc: '사격 방어 굴림에서 주사위 눈 5+도 결정적 방호로 판정' },
+  { id: '기동성', eng: 'Mobile', icon: '', desc: '후퇴(Fall Back)를 수행한 운용에서도 사격 또는 근접전 행동 가능' },
+  { id: '불굴', eng: 'Resolute', icon: '', desc: '부상(Injured)으로 인한 이동력 감소·명중 악화 등 능력치 페널티 무시' },
+  { id: '명사수', eng: 'Sharpshooter', icon: '', desc: '이번 운용 미이동 + 비-중화기(Heavy 제외) 사격 시 중상(Severe) 부여' },
+  { id: '공성 전문가', eng: 'Siege Specialist', icon: '', desc: '원거리 무기에 포화(Saturate · 엄폐 자동 방호 무시) 부여' },
+  { id: '은밀함', eng: 'Stealthy', icon: '', desc: '6" 초과 거리의 적에게 엄폐 상태로 사격 피격 시 자동 엄폐 방호 +1 추가' }
 ];
 
 function getAodActiveTactics(team) {
@@ -2655,7 +2655,7 @@ function setFactionLockMark(opId, markId) {
   const team = state.teams[factionLockCtx.teamKey];
   const op = team && (team.operatives || []).find(o => o.id === opId);
   if (markId === 'khorne' && op && (isPsykerOp(op) || String(op.name || '').includes('애콜라이트'))) {
-    toastWarn('⛔ 공식 규칙: 베일파이어 애콜라이트(사이커)는 코른(Khorne) 낙인을 선택할 수 없습니다.');
+    toastWarn('공식 규칙: 베일파이어 애콜라이트(사이커)는 코른(Khorne) 낙인을 선택할 수 없습니다.');
     return;
   }
   factionLockCtx.draftMarks[opId] = markId;
@@ -2689,7 +2689,7 @@ function renderFactionLockModal() {
     document.getElementById('fl-sub').textContent = isAdaptive ? '적응 전술 // 보조 챕터 전술 교체' : `엔젤스 오브 데스 // ${teamKey === 'my' ? '내 킬팀' : '상대 팀'} 출격 전 2종 고정`;
     document.getElementById('fl-title').textContent = isAdaptive ? '적응 전술: 보조 챕터 전술 변경' : '챕터 전술 2종 선택 및 잠금 (공식 8종)';
     const slotPickerHtml = isAdaptive
-      ? `<div class="rule-alert-cyan" style="font-size:11.5px;line-height:1.45;"><b>적응 전술(1 CP):</b> 주 전술 <b>[🔒 ${esc(draftPrimary)}]</b>은 고정되며, 이번 전환점 끝까지 적용할 <b>보조 챕터 전술</b>을 새로 선택합니다.</div>`
+      ? `<div class="rule-alert-cyan" style="font-size:11.5px;line-height:1.45;"><b>적응 전술(1 CP):</b> 주 전술 <b>[${esc(draftPrimary)}]</b>은 고정되며, 이번 전환점 끝까지 적용할 <b>보조 챕터 전술</b>을 새로 선택합니다.</div>`
       : `<div class="rule-alert-cyan" style="font-size:11.5px;line-height:1.45;"><b>공식 규칙:</b> 8종 중 서로 다른 <b>주 전술(Primary) 1종 + 보조 전술(Secondary) 1종</b>을 선택해 고정합니다. (전투 중 보조 전술 교체 시 <b>[적응 전술 -1 CP]</b> 사용)</div>
          <div class="grid-2" style="gap:6px;">
            <button type="button" class="btn btn-xs ${pickingSlot==='primary'?'btn-orange':''}" style="min-height:36px;" onclick="setFactionLockSlot('primary')">① 주 전술: <b>${esc(draftPrimary)}</b></button>
@@ -2706,7 +2706,7 @@ function renderFactionLockModal() {
           : (isSec ? '<span class="badge badge-cyan">✓ 보조 전술</span>' : '<span class="badge">선택</span>');
         return `<button type="button" class="equip-pick-card ${(isPri || isSec) ? 'picked' : ''} ${disabledForAdaptive ? 'disabled-dim' : ''}" ${disabledForAdaptive ? 'disabled' : ''} onclick="setFactionLockTactic('${jsStr(t.id)}')">
           <div class="flex items-center justify-between gap-2">
-            <span style="font-weight:900;font-size:13px;color:#fff;">${t.icon} ${esc(t.id)} <span class="mono" style="font-size:9.5px;color:var(--dim);font-weight:700;">${esc(t.eng)}</span></span>
+            <span style="font-weight:900;font-size:13px;color:#fff;">${esc(t.id)} <span class="mono" style="font-size:9.5px;color:var(--dim);font-weight:700;">${esc(t.eng)}</span></span>
             ${badgeHtml}
           </div>
           <div style="font-size:11px;color:#cbd5e1;margin-top:4px;line-height:1.4;">${esc(t.desc)}</div>
@@ -2779,9 +2779,9 @@ function unlockFactionRuleOptionFromMenu() {
 function openDwMissionTacticsPicker(teamKey) {
   const team = state.teams[teamKey];
   if (!team) return;
-  openChoiceModal('🎯 임무 전술 (Mission Tactics · dw_s3)', '이번 TP 동안 균형(Balanced)을 적용할 적 요원의 명령을 선택하세요.', [
-    { label: '⚔️ 교전(Engage) 적 대상 균형', cls: 'btn-orange', onClick: () => { team.dwMissionTacticOrder = 'engage'; saveState(); if (typeof syncPloysToActiveCombat === 'function') syncPloysToActiveCombat(); renderTracker(); toast('🎯 임무 전술: 교전(Engage) 적 공격 시 균형 적용!'); } },
-    { label: '🛡️ 은폐(Conceal) 적 대상 균형', cls: 'btn-cyan', onClick: () => { team.dwMissionTacticOrder = 'conceal'; saveState(); if (typeof syncPloysToActiveCombat === 'function') syncPloysToActiveCombat(); renderTracker(); toast('🎯 임무 전술: 은폐(Conceal) 적 공격 시 균형 적용!'); } }
+  openChoiceModal('임무 전술 (Mission Tactics · dw_s3)', '이번 TP 동안 균형(Balanced)을 적용할 적 요원의 명령을 선택하세요.', [
+    { label: '교전(Engage) 적 대상 균형', cls: 'btn-orange', onClick: () => { team.dwMissionTacticOrder = 'engage'; saveState(); if (typeof syncPloysToActiveCombat === 'function') syncPloysToActiveCombat(); renderTracker(); toast('임무 전술: 교전(Engage) 적 공격 시 균형 적용!'); } },
+    { label: '은폐(Conceal) 적 대상 균형', cls: 'btn-cyan', onClick: () => { team.dwMissionTacticOrder = 'conceal'; saveState(); if (typeof syncPloysToActiveCombat === 'function') syncPloysToActiveCombat(); renderTracker(); toast('임무 전술: 은폐(Conceal) 적 공격 시 균형 적용!'); } }
   ]);
 }
 
@@ -2789,15 +2789,15 @@ function openDwAuspicatorPicker(teamKey, onCommit = null) {
   const team = state.teams[teamKey];
   const alive = (team && team.operatives || []).filter(o => o.currentWounds > 0);
   if (!alive.length) { toastWarn('선택할 생존 데스워치 요원이 없습니다.'); return; }
-  openChoiceModal('👁️ 오스피케이터 추적 (dw_f4)', '대응(Counteract) 행동 전 명령(은폐↔교전)을 전환할 데스워치 요원을 선택하세요.', [
+  openChoiceModal('오스피케이터 추적 (dw_f4)', '대응(Counteract) 행동 전 명령(은폐↔교전)을 전환할 데스워치 요원을 선택하세요.', [
     ...alive.map(o => ({
       label: `${o.name} (${o.order==='engage'?'교전 → 은폐':'은폐 → 교전'})`, cls: 'btn-cyan',
       onClick: () => {
         if (typeof onCommit === 'function' && !onCommit()) return;
         o.order = o.order === 'engage' ? 'conceal' : 'engage';
-        addBattleLog(`👁️ [${o.name}] 오스피케이터 추적: 대응 전 ${o.order==='engage'?'교전':'은폐'} 전환`);
+        addBattleLog(`[${o.name}] 오스피케이터 추적: 대응 전 ${o.order==='engage'?'교전':'은폐'} 전환`);
         saveState(); renderTracker();
-        toast(`👁️ ${o.name} 명령 전환 완료 (${o.order==='engage'?'교전':'은폐'})!`);
+        toast(`${o.name} 명령 전환 완료 (${o.order==='engage'?'교전':'은폐'})!`);
       }
     })),
     { label: '취소', cls: '', onClick: () => {} }
@@ -2808,15 +2808,15 @@ function openCiSuspicionPicker(teamKey) {
   const oppKey = teamKey === 'my' ? 'enemy' : 'my';
   const enemies = (state.teams[oppKey] && state.teams[oppKey].operatives || []).filter(o => o.currentWounds > 0);
   if (!enemies.length) return;
-  openChoiceModal('🔍 의심과 처단 (Suspect & Eliminate · ci_s1)', '이번 TP 의심 토큰(응징 부여)을 찍을 적 요원을 선택하세요. (2" 시야 내 적도 추가 지정 가능)', [
+  openChoiceModal('의심과 처단 (Suspect & Eliminate · ci_s1)', '이번 TP 의심 토큰(응징 부여)을 찍을 적 요원을 선택하세요. (2" 시야 내 적도 추가 지정 가능)', [
     ...enemies.map(o => ({
       label: `${o.name}${o.statusTags && o.statusTags.suspicion ? ' (의심 적용됨)' : ''}`, cls: 'btn-orange',
       onClick: () => {
         ensureOpStatusFields(o);
         o.statusTags.suspicion = true;
-        addBattleLog(`🔍 [${o.name}]에게 의심(Suspicion) 토큰 부여 (TP ${state.tp})`);
+        addBattleLog(`[${o.name}]에게 의심(Suspicion) 토큰 부여 (TP ${state.tp})`);
         saveState(); renderTracker();
-        toast(`🔍 ${o.name}에게 의심 토큰 적용 완료! (사격·근접 시 응징 자동 적용)`);
+        toast(`${o.name}에게 의심 토큰 적용 완료! (사격·근접 시 응징 자동 적용)`);
       }
     })),
     { label: '완료', cls: 'btn-emerald', onClick: () => {} }
@@ -2827,15 +2827,15 @@ function openCiUnshakeablePicker(teamKey, onCommit = null) {
   const team = state.teams[teamKey];
   const alive = (team && team.operatives || []).filter(o => o.currentWounds > 0);
   if (!alive.length) { toastWarn('선택할 생존 아군 요원이 없습니다.'); return; }
-  openChoiceModal('🏃 흔들리지 않는 추격 (ci_f2)', '이번 운용 이동력 변화 무시 (+고무 시 이동력 +1")를 적용할 요원을 선택하세요.', [
+  openChoiceModal('흔들리지 않는 추격 (ci_f2)', '이번 운용 이동력 변화 무시 (+고무 시 이동력 +1")를 적용할 요원을 선택하세요.', [
     ...alive.map(o => ({
-      label: `${o.name}${o.inspiring ? ' (✨고무 +1")' : ''}`, cls: 'btn-orange',
+      label: `${o.name}${o.inspiring ? ' (고무 +1")' : ''}`, cls: 'btn-orange',
       onClick: () => {
         if (typeof onCommit === 'function' && !onCommit()) return;
         o.unshakeableTp = state.tp;
-        addBattleLog(`🏃 [${o.name}] 흔들리지 않는 추격 활성 (이동 페널티 무시${o.inspiring?' · 고무 +1"':''})`);
+        addBattleLog(`[${o.name}] 흔들리지 않는 추격 활성 (이동 페널티 무시${o.inspiring?' · 고무 +1"':''})`);
         saveState(); renderTracker();
-        toast(`🏃 ${o.name} 흔들리지 않는 추격 적용됨!`);
+        toast(`${o.name} 흔들리지 않는 추격 적용됨!`);
       }
     })),
     { label: '취소', cls: '', onClick: () => {} }
@@ -2846,13 +2846,13 @@ function openCiFaithFuryPicker(teamKey, onCommit = null) {
   const oppKey = teamKey === 'my' ? 'enemy' : 'my';
   const enemies = (state.teams[oppKey] && state.teams[oppKey].operatives || []).filter(o => o.currentWounds > 0);
   if (!enemies.length) { toastWarn('대상으로 선택할 생존 적 모델이 없습니다.'); return; }
-  openChoiceModal('🔥 신앙과 분노 (Faith & Fury · ci_f3)', '근접 치명 타격 직후 2" 시야 내 다른 적에게 각각 D3 피해를 적용할 대상을 선택하세요.', [
+  openChoiceModal('신앙과 분노 (Faith & Fury · ci_f3)', '근접 치명 타격 직후 2" 시야 내 다른 적에게 각각 D3 피해를 적용할 대상을 선택하세요.', [
     ...enemies.map(o => ({
       label: `${o.name} (${o.currentWounds}/${o.maxWounds}W)`, cls: 'btn-red',
       onClick: () => {
         if (typeof onCommit === 'function' && !onCommit()) return;
         const dmg = rollD3();
-        addBattleLog(`🔥 [신앙과 분노] ${o.name}에게 D3=${dmg} 피해 적용`);
+        addBattleLog(`[신앙과 분노] ${o.name}에게 D3=${dmg} 피해 적용`);
         applyDamageWithTriggers(oppKey, o.id, dmg, 0, null);
       }
     })),
@@ -2864,14 +2864,14 @@ function openSpDisappearPicker(teamKey) {
   const team = state.teams[teamKey];
   const alive = (team && team.operatives || []).filter(o => o.currentWounds > 0);
   if (!alive.length) return;
-  openChoiceModal('🌫️ 소실 (Disappear · sp_s3)', '즉시 무료 재배치(이번 TP 재배치 재사용 불가)를 수행할 스펙터 요원을 선택하세요.', [
+  openChoiceModal('소실 (Disappear · sp_s3)', '즉시 무료 재배치(이번 TP 재배치 재사용 불가)를 수행할 스펙터 요원을 선택하세요.', [
     ...alive.map(o => ({
       label: `${o.name}`, cls: 'btn-cyan',
       onClick: () => {
         o.disappearTp = state.tp;
-        addBattleLog(`🌫️ [${o.name}] 소실(Disappear): 무료 재배치 수행 (TP ${state.tp} 추가 재배치 불가)`);
+        addBattleLog(`[${o.name}] 소실(Disappear): 무료 재배치 수행 (TP ${state.tp} 추가 재배치 불가)`);
         saveState(); renderTracker();
-        toast(`🌫️ ${o.name} 소실 무료 재배치 기록 완료!`);
+        toast(`${o.name} 소실 무료 재배치 기록 완료!`);
       }
     })),
     { label: '취소', cls: '', onClick: () => {} }
@@ -2882,15 +2882,15 @@ function openSpSilentKillersPicker(teamKey, onCommit = null) {
   const team = state.teams[teamKey];
   const alive = (team && team.operatives || []).filter(o => o.currentWounds > 0 && o.order === 'conceal');
   if (!alive.length) { toastWarn('현재 은폐(Conceal) 명령 상태인 생존 스펙터 요원이 없습니다.'); return; }
-  openChoiceModal('🗡️ 침묵의 암살자 (Silent Killers · sp_f4)', '은폐 돌격 허용 + 근접 첫 타격 +3 피해를 적용할 요원을 선택하세요.', [
+  openChoiceModal('침묵의 암살자 (Silent Killers · sp_f4)', '은폐 돌격 허용 + 근접 첫 타격 +3 피해를 적용할 요원을 선택하세요.', [
     ...alive.map(o => ({
       label: `${o.name}`, cls: 'btn-red',
       onClick: () => {
         if (typeof onCommit === 'function' && !onCommit()) return;
         o.silentKillersTp = state.tp;
-        addBattleLog(`🗡️ [${o.name}] 침묵의 암살자 활성: 은폐 돌격 가능 · 근접 첫 타격 +3 DMG`);
+        addBattleLog(`[${o.name}] 침묵의 암살자 활성: 은폐 돌격 가능 · 근접 첫 타격 +3 DMG`);
         saveState(); renderTracker();
-        toast(`🗡️ ${o.name} 침묵의 암살자 활성! (은폐 돌격 & 첫 타격 +3 DMG)`);
+        toast(`${o.name} 침묵의 암살자 활성! (은폐 돌격 & 첫 타격 +3 DMG)`);
       }
     })),
     { label: '취소', cls: '', onClick: () => {} }
@@ -2910,25 +2910,25 @@ function openAodDoctrinePicker(teamKey, isAdjust = false, onCommit = null) {
     toast(msg);
   };
   const btns = [
-    { label: '🎯 데바스테이터 교리 (6" 초과 사격 균형)', cls: 'btn-cyan', onClick: () => pick('devastator', '📘 데바스테이터 교리 활성 (6" 초과 사격 균형)!') },
-    { label: '🔫 택티컬 교리 (6" 이내 사격 균형)', cls: 'btn-orange', onClick: () => pick('tactical', '📘 택티컬 교리 활성 (6" 이내 사격 균형)!') },
-    { label: '⚔️ 어썰트 교리 (근접전·반격 균형)', cls: 'btn-red', onClick: () => pick('assault', '📘 어썰트 교리 활성 (근접전·반격 균형)!') }
+    { label: '데바스테이터 교리 (6" 초과 사격 균형)', cls: 'btn-cyan', onClick: () => pick('devastator', '데바스테이터 교리 활성 (6" 초과 사격 균형)!') },
+    { label: '택티컬 교리 (6" 이내 사격 균형)', cls: 'btn-orange', onClick: () => pick('tactical', '택티컬 교리 활성 (6" 이내 사격 균형)!') },
+    { label: '어썰트 교리 (근접전·반격 균형)', cls: 'btn-red', onClick: () => pick('assault', '어썰트 교리 활성 (근접전·반격 균형)!') }
   ];
   if (isAdjust) btns.push({ label: '취소', cls: '', onClick: () => {} });
-  openChoiceModal(isAdjust ? '🔄 교리 전환 (Adjust Doctrine · aod_f1)' : '📘 전투 교리 선택 (Combat Doctrine · aod_s3)', '이번 TP에 활성화할 전투 교리 1종을 선택하세요 (해당 조건에서 무기 균형 부여).', btns);
+  openChoiceModal(isAdjust ? '교리 전환 (Adjust Doctrine · aod_f1)' : '전투 교리 선택 (Combat Doctrine · aod_s3)', '이번 TP에 활성화할 전투 교리 1종을 선택하세요 (해당 조건에서 무기 균형 부여).', btns);
 }
 
 function openNcReturnDarknessPicker(teamKey) {
   const team = state.teams[teamKey];
   const alive = (team && team.operatives || []).filter(o => o.currentWounds > 0);
   if (!alive.length) return;
-  openChoiceModal('🌑 어둠으로의 귀환 (Return to Darkness · nc_s2)', '최대 4" 무료 후퇴/재배치(고밀도 지형 장악 범위 또는 고지 아래 종료)를 수행할 요원을 선택하세요.', [
+  openChoiceModal('어둠으로의 귀환 (Return to Darkness · nc_s2)', '최대 4" 무료 후퇴/재배치(고밀도 지형 장악 범위 또는 고지 아래 종료)를 수행할 요원을 선택하세요.', [
     ...alive.map(o => ({
       label: `${o.name}`, cls: 'btn-cyan',
       onClick: () => {
-        addBattleLog(`🌑 [${o.name}] 어둠으로의 귀환: 최대 4" 무료 후퇴/재배치 수행`);
+        addBattleLog(`[${o.name}] 어둠으로의 귀환: 최대 4" 무료 후퇴/재배치 수행`);
         saveState(); renderTracker();
-        toast(`🌑 ${o.name} 어둠으로의 귀환(최대 4") 기록 완료!`);
+        toast(`${o.name} 어둠으로의 귀환(최대 4") 기록 완료!`);
       }
     })),
     { label: '취소', cls: '', onClick: () => {} }
@@ -2939,7 +2939,7 @@ function openNcVoxScreamModal(teamKey, paidCost, onCommit = null) {
   const oppKey = teamKey === 'my' ? 'enemy' : 'my';
   const enemies = (state.teams[oppKey] && state.teams[oppKey].operatives || []).filter(o => o.currentWounds > 0 && o.ready);
   if (!enemies.length) { toastWarn('준비 상태인 적 모델이 없습니다.'); return; }
-  openChoiceModal(`📢 복스 비명 (Vox Scream · -${paidCost} CP)`, '시야 내 활성화 대상 적을 선택해 1D6 > 적 APL 판정을 굴립니다. (≤ APL 시 CP 환급 · 26.10 패치: 활성화 방해 인터럽트가 모두 해결된 뒤 적 오더 결정)', [
+  openChoiceModal(`복스 비명 (Vox Scream · -${paidCost} CP)`, '시야 내 활성화 대상 적을 선택해 1D6 > 적 APL 판정을 굴립니다. (≤ APL 시 CP 환급 · 26.10 패치: 활성화 방해 인터럽트가 모두 해결된 뒤 적 오더 결정)', [
     ...enemies.map(o => ({
       label: `${o.name} (APL ${getMaxAp(o)})`, cls: 'btn-red',
       onClick: () => {
@@ -2949,14 +2949,14 @@ function openNcVoxScreamModal(teamKey, paidCost, onCommit = null) {
         const apl = getMaxAp(o);
         if (d > apl) {
           team.voxScreamUses = (team.voxScreamUses || 0) + 1;
-          addBattleLog(`📢 [복스 비명] 1D6=${d} > ${o.name} APL(${apl}) → 활성화 차단 성공! (누적 ${team.voxScreamUses}회)`);
+          addBattleLog(`[복스 비명] 1D6=${d} > ${o.name} APL(${apl}) → 활성화 차단 성공! (누적 ${team.voxScreamUses}회)`);
           saveState(); renderTracker();
-          toast(`📢 복스 비명 성공! (1D6=${d} > APL ${apl}) [${o.name}] 활성화 차단됨!`);
+          toast(`복스 비명 성공! (1D6=${d} > APL ${apl}) [${o.name}] 활성화 차단됨!`);
         } else {
           team.cp += paidCost;
-          addBattleLog(`📢 [복스 비명] 1D6=${d} ≤ ${o.name} APL(${apl}) → 실패 (${paidCost} CP 환급 · 이번 TP 재사용 불가)`);
+          addBattleLog(`[복스 비명] 1D6=${d} ≤ ${o.name} APL(${apl}) → 실패 (${paidCost} CP 환급 · 이번 TP 재사용 불가)`);
           saveState(); renderTracker();
-          toast(`📢 복스 비명 실패 (1D6=${d} ≤ APL ${apl}) — ${paidCost} CP 환급됨 (이번 TP 재사용 불가)`);
+          toast(`복스 비명 실패 (1D6=${d} ≤ APL ${apl}) — ${paidCost} CP 환급됨 (이번 TP 재사용 불가)`);
         }
       }
     })),
@@ -2968,16 +2968,16 @@ function openDkInLifeShamePicker(teamKey, onCommit = null) {
   const team = state.teams[teamKey];
   const alive = (team && team.operatives || []).filter(o => o.currentWounds > 0);
   if (!alive.length) { toastWarn('선택할 생존 아군 요원이 없습니다.'); return; }
-  openChoiceModal('🎖️ 삶에서는 수치 (In Life, Shame · dk_f3)', '교전(Engage) 명령으로 활성화되며 모든 근위병 명령을 동시에 받을 요원을 선택하세요.', [
+  openChoiceModal('삶에서는 수치 (In Life, Shame · dk_f3)', '교전(Engage) 명령으로 활성화되며 모든 근위병 명령을 동시에 받을 요원을 선택하세요.', [
     ...alive.map(o => ({
       label: `${o.name}`, cls: 'btn-orange',
       onClick: () => {
         if (typeof onCommit === 'function' && !onCommit()) return;
         o.order = 'engage';
         o.memo = ((o.memo ? o.memo + ' / ' : '') + `TP${state.tp} 모든 근위병 명령 수혜`).slice(0, 80);
-        addBattleLog(`🎖️ [${o.name}] 삶에서는 수치: 교전 전환 & 모든 근위병 명령 동시 수혜`);
+        addBattleLog(`[${o.name}] 삶에서는 수치: 교전 전환 & 모든 근위병 명령 동시 수혜`);
         saveState(); renderTracker();
-        toast(`🎖️ ${o.name} 모든 근위병 명령 적용 완료!`);
+        toast(`${o.name} 모든 근위병 명령 적용 완료!`);
       }
     })),
     { label: '취소', cls: '', onClick: () => {} }
@@ -2988,15 +2988,15 @@ function openAqDetectedPicker(teamKey) {
   const oppKey = teamKey === 'my' ? 'enemy' : 'my';
   const enemies = (state.teams[oppKey] && state.teams[oppKey].operatives || []).filter(o => o.currentWounds > 0);
   if (!enemies.length) return;
-  openChoiceModal('👁️ 상공 관측 (Eye Above · aq_s3)', '이번 TP 탐지(Detected) 토큰을 부여할 적 요원(및 3" 내 적)을 선택하세요.', [
+  openChoiceModal('상공 관측 (Eye Above · aq_s3)', '이번 TP 탐지(Detected) 토큰을 부여할 적 요원(및 3" 내 적)을 선택하세요.', [
     ...enemies.map(o => ({
       label: `${o.name}${o.statusTags && o.statusTags.detected ? ' (탐지됨)' : ''}`, cls: 'btn-cyan',
       onClick: () => {
         ensureOpStatusFields(o);
         o.statusTags.detected = true;
-        addBattleLog(`👁️ [${o.name}]에게 탐지(Detected) 토큰 부여 (TP ${state.tp})`);
+        addBattleLog(`[${o.name}]에게 탐지(Detected) 토큰 부여 (TP ${state.tp})`);
         saveState(); renderTracker();
-        toast(`👁️ ${o.name} 탐지 토큰 적용! (사격 방어 재굴림 · 근접 막기 2상쇄 자동 연동)`);
+        toast(`${o.name} 탐지 토큰 적용! (사격 방어 재굴림 · 근접 막기 2상쇄 자동 연동)`);
       }
     })),
     { label: '완료', cls: 'btn-emerald', onClick: () => {} }
@@ -3007,7 +3007,7 @@ function openAqProgenaPicker(teamKey, onCommit = null) {
   const team = state.teams[teamKey];
   const alive = (team && team.operatives || []).filter(o => o.currentWounds > 0 && !String(o.name || '').includes('센트리'));
   if (!alive.length) { toastWarn('선택할 생존 아퀼론 요원이 없습니다.'); return; }
-  openChoiceModal('💚 프로게나 (Progena · aq_f4)', '체력 2D3 회복 및 이번 운용 APL 변화 무시를 적용할 아퀼론 요원을 선택하세요.', [
+  openChoiceModal('프로게나 (Progena · aq_f4)', '체력 2D3 회복 및 이번 운용 APL 변화 무시를 적용할 아퀼론 요원을 선택하세요.', [
     ...alive.map(o => ({
       label: `${o.name} (${o.currentWounds}/${o.maxWounds}W)`, cls: 'btn-emerald',
       onClick: () => {
@@ -3016,9 +3016,9 @@ function openAqProgenaPicker(teamKey, onCommit = null) {
         const prev = o.currentWounds;
         o.currentWounds = Math.min(o.maxWounds, o.currentWounds + heal);
         o.progenaTp = state.tp;
-        addBattleLog(`💚 [${o.name}] 프로게나: 2D3(${h1}+${h2}=${heal}) 회복 (${prev}→${o.currentWounds}W) & 운용 중 APL 변화 무시`);
+        addBattleLog(`[${o.name}] 프로게나: 2D3(${h1}+${h2}=${heal}) 회복 (${prev}→${o.currentWounds}W) & 운용 중 APL 변화 무시`);
         saveState(); renderTracker();
-        toast(`💚 ${o.name} +${heal}W 회복 & 이번 운용 APL 변화 무시!`);
+        toast(`${o.name} +${heal}W 회복 & 이번 운용 APL 변화 무시!`);
       }
     })),
     { label: '취소', cls: '', onClick: () => {} }
@@ -3037,9 +3037,9 @@ function openPloyAplMinusPicker(teamKey, title, desc, onCommit = null) {
         ensureOpStatusFields(o);
         o.statusTags.stunned = true;
         o.remAp = Math.min(getMaxAp(o), getRemAp(o));
-        addBattleLog(`💫 [${o.name}] 플로이 효과로 다음 운용 끝까지 APL -1 적용`);
+        addBattleLog(`[${o.name}] 플로이 효과로 다음 운용 끝까지 APL -1 적용`);
         saveState(); renderTracker();
-        toast(`💫 ${o.name}에게 APL -1 적용 완료!`);
+        toast(`${o.name}에게 APL -1 적용 완료!`);
       }
     })),
     { label: '취소', cls: '', onClick: () => {} }
@@ -3051,16 +3051,16 @@ function openLegMutabilityPicker(teamKey, onCommit = null) {
   const alive = (team && team.operatives || []).filter(o => o.currentWounds > 0 && o.chaosMark === 'tzeentch');
   const pool = alive.length ? alive : (team && team.operatives || []).filter(o => o.currentWounds > 0);
   if (!pool.length) { toastWarn('선택할 생존 아군 요원이 없습니다.'); return; }
-  openChoiceModal('🔮 변화와 변이 (Mutability and Change · leg_f4)', '이번 운용 끝까지 APL +1(동일 행동 2회 금지)을 적용할 젠취 아군을 선택하세요.', [
+  openChoiceModal('변화와 변이 (Mutability and Change · leg_f4)', '이번 운용 끝까지 APL +1(동일 행동 2회 금지)을 적용할 젠취 아군을 선택하세요.', [
     ...pool.map(o => ({
       label: `${o.name}${o.chaosMark==='tzeentch'?' (젠취)':' (비젠취)'}`, cls: 'btn-cyan',
       onClick: () => {
         if (typeof onCommit === 'function' && !onCommit()) return;
         o.aplMod = (o.aplMod || 0) + 1;
         if (o.ready) o.remAp = getRemAp(o) + 1;
-        addBattleLog(`🔮 [${o.name}] 변화와 변이: 이번 운용 APL +1 (동일 행동 2회 금지)`);
+        addBattleLog(`[${o.name}] 변화와 변이: 이번 운용 APL +1 (동일 행동 2회 금지)`);
         saveState(); renderTracker();
-        toast(`🔮 ${o.name} APL +1 적용됨!`);
+        toast(`${o.name} APL +1 적용됨!`);
       }
     })),
     { label: '취소', cls: '', onClick: () => {} }
@@ -3071,15 +3071,15 @@ function openPmVirulentPoisonModal(teamKey, onCommit = null) {
   const oppKey = teamKey === 'my' ? 'enemy' : 'my';
   const enemies = (state.teams[oppKey] && state.teams[oppKey].operatives || []).filter(o => o.currentWounds > 0);
   if (!enemies.length) { toastWarn('대상으로 선택할 생존 적 모델이 없습니다.'); return; }
-  openChoiceModal('🧪 치명적 맹독 (Virulent Poison · pm_f1)', '① 3" 내 적은 즉시 독성 부여, ② 7" 내 적은 2D6(7+) 판정으로 독성 토큰을 부여합니다.', [
+  openChoiceModal('치명적 맹독 (Virulent Poison · pm_f1)', '① 3" 내 적은 즉시 독성 부여, ② 7" 내 적은 2D6(7+) 판정으로 독성 토큰을 부여합니다.', [
     ...enemies.map(o => ({
       label: `3" 내 즉시 독성: ${o.name}`, cls: 'btn-emerald',
       onClick: () => {
         if (typeof onCommit === 'function' && !onCommit()) return;
         ensureOpStatusFields(o); o.statusTags.poisoned = true;
-        addBattleLog(`🧪 [치명적 맹독 3"] ${o.name}에게 독성 토큰 즉시 부여`);
+        addBattleLog(`[치명적 맹독 3"] ${o.name}에게 독성 토큰 즉시 부여`);
         saveState(); renderTracker();
-        toast(`🧪 ${o.name}에게 독성 토큰 즉시 부여!`);
+        toast(`${o.name}에게 독성 토큰 즉시 부여!`);
       }
     })),
     ...enemies.map(o => ({
@@ -3089,13 +3089,13 @@ function openPmVirulentPoisonModal(teamKey, onCommit = null) {
         const d1 = rollD6(), d2 = rollD6(), sum = d1 + d2;
         if (sum >= 7) {
           ensureOpStatusFields(o); o.statusTags.poisoned = true;
-          addBattleLog(`🧪 [치명적 맹독 7"] 2D6=${d1}+${d2}=${sum} (7+ 성공) → ${o.name} 독성 부여!`);
+          addBattleLog(`[치명적 맹독 7"] 2D6=${d1}+${d2}=${sum} (7+ 성공) → ${o.name} 독성 부여!`);
           saveState(); renderTracker();
-          toast(`🧪 2D6=${sum} (7+ 성공)! ${o.name} 독성 부여!`);
+          toast(`2D6=${sum} (7+ 성공)! ${o.name} 독성 부여!`);
         } else {
-          addBattleLog(`🧪 [치명적 맹독 7"] 2D6=${d1}+${d2}=${sum} (7 미만 실패)`);
+          addBattleLog(`[치명적 맹독 7"] 2D6=${d1}+${d2}=${sum} (7 미만 실패)`);
           saveState(); renderTracker();
-          toast(`🧪 2D6=${sum} (7 미만 실패) — 독성 미적용`);
+          toast(`2D6=${sum} (7 미만 실패) — 독성 미적용`);
         }
       }
     })),

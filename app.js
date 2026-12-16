@@ -1,5 +1,5 @@
 /* ============================================================================
-   KILL TEAM 3RD (KT24) v6.39 - 코어 애플리케이션 모듈 (app.js)
+   KILL TEAM 3RD (KT24) v6.41 - 코어 애플리케이션 모듈 (app.js)
    유틸리티 / 상태 관리 / 사진(IndexedDB) / 홈·가이드·로스터 / 설정·슬롯·로그·뒤로가기 차단
    * 분리 모듈: tracker.js · combat.js · ops.js · devlan.js · tutorial.js *
    ============================================================================ */
@@ -31,7 +31,7 @@ function lookupRuleInfo(kind, rawText) {
   if (TRAIT_GLOSSARY[clean]) {
     return { cat: '유닛 특성', title: clean, desc: TRAIT_GLOSSARY[clean] };
   }
-  const stripped = clean.replace(/^[⚠️💉💥🪂✈️✨☆🦂🕳️🌋♻️🛡️⬆️💀🤖]+\s*/g, '').replace(/\s*\([^)]*\)$/, '').trim();
+  const stripped = clean.replace(/^[☆]+\s*/g, '').replace(/\s*\([^)]*\)$/, '').trim();
   if (TRAIT_GLOSSARY[stripped]) {
     return { cat: '유닛 특성', title: clean, desc: TRAIT_GLOSSARY[stripped] };
   }
@@ -156,14 +156,14 @@ function renderAbilityConfirmModal() {
         <b>효과:</b> ${esc(ab.effect)}
       </div>
       <div class="ability-restriction">
-        <b>⚠️ 제한 사항:</b> ${esc(ab.restriction)}
+        <b>제한 사항:</b> ${esc(ab.restriction)}
       </div>
-      ${!st.canUse ? `<div class="badge badge-soft-red w-full" style="justify-content:center;padding:6px;">⛔ ${esc(st.exhaustedReason)} — 다음 TP에 자동 초기화</div>` : ''}
+      ${!st.canUse ? `<div class="badge badge-soft-red w-full" style="justify-content:center;padding:6px;">${esc(st.exhaustedReason)} — 다음 TP에 자동 초기화</div>` : ''}
     </div>
     <div class="text-center" style="font-size:13px;font-weight:800;color:var(--orange);">이 특성을 발동시키겠습니까?</div>
     <div class="grid-2">
-      <button class="btn" onclick="resolveAbilityConfirm(false)">❌ 발동 안 함</button>
-      <button class="btn btn-orange" ${st.canUse ? '' : 'disabled'} onclick="resolveAbilityConfirm(true)">⚡ 발동하기</button>
+      <button class="btn" onclick="resolveAbilityConfirm(false)">발동 안 함</button>
+      <button class="btn btn-orange" ${st.canUse ? '' : 'disabled'} onclick="resolveAbilityConfirm(true)">발동하기</button>
     </div>
   `;
 }
@@ -210,7 +210,7 @@ function rerollPrescienceD3(teamKey) {
   t.prescience = rollD3();
   saveState();
   renderTracker();
-  toast(`🔮 비저너리 예지 D3 굴림: ${t.prescience} 포인트 획득!`);
+  toast(`비저너리 예지 D3 굴림: ${t.prescience} 포인트 획득!`);
 }
 
 
@@ -243,10 +243,10 @@ const KT24_KILL_THRESHOLDS = {
 
 function defaultTeamEquip() {
   return [
-    { id: 'frag', name: '프래그 수류탄', icon: '💥', count: 2, max: 2, desc: '사거리 6", 폭발 2", 포화(Saturate) · 4A 4+ 2/4' },
-    { id: 'krak', name: '크랙 수류탄', icon: '🎯', count: 2, max: 2, desc: '사거리 6", 관통 1, 포화(Saturate) · 4A 4+ 4/5' },
-    { id: 'smoke', name: '연막탄', icon: '💨', count: 2, max: 2, isSmoke: true, desc: '사거리 6" 배치 · 1" 내 연막 구역 자동 등록 (2" 밖 차폐)' },
-    { id: 'stun', name: '섬광탄', icon: '⚡', count: 2, max: 2, isStun: true, desc: '사거리 6", 1" 스플래시 · 유효 대상 2+ / 그 외 3+ 혼미 [26.12 패치]' }
+    { id: 'frag', name: '프래그 수류탄', icon: '', count: 2, max: 2, desc: '사거리 6", 폭발 2", 포화(Saturate) · 4A 4+ 2/4' },
+    { id: 'krak', name: '크랙 수류탄', icon: '', count: 2, max: 2, desc: '사거리 6", 관통 1, 포화(Saturate) · 4A 4+ 4/5' },
+    { id: 'smoke', name: '연막탄', icon: '', count: 2, max: 2, isSmoke: true, desc: '사거리 6" 배치 · 1" 내 연막 구역 자동 등록 (2" 밖 차폐)' },
+    { id: 'stun', name: '섬광탄', icon: '', count: 2, max: 2, isStun: true, desc: '사거리 6", 1" 스플래시 · 유효 대상 2+ / 그 외 3+ 혼미 [26.12 패치]' }
   ];
 }
 
@@ -525,9 +525,9 @@ function renderPortraitModal() {
         사진 팩(<code>.json</code>)은 이 기기 브라우저에만 저장되며, 새 팩을 불러와도 기존 사진에 자동 병합됩니다.
       </div>
       <div class="grid-3 mt-2">
-        <button class="btn btn-xs btn-cyan" onclick="document.getElementById('portrait-pack-input').click()">📥 불러오기</button>
-        <button class="btn btn-xs btn-ghost-orange" ${total === 0 ? 'disabled' : ''} onclick="exportPortraitPack()">📤 백업</button>
-        <button class="btn btn-xs btn-ghost-red" ${total === 0 ? 'disabled' : ''} onclick="confirmClearPortraits()">🗑️ 비우기</button>
+        <button class="btn btn-xs btn-cyan" onclick="document.getElementById('portrait-pack-input').click()">불러오기</button>
+        <button class="btn btn-xs btn-ghost-orange" ${total === 0 ? 'disabled' : ''} onclick="exportPortraitPack()">백업</button>
+        <button class="btn btn-xs btn-ghost-red" ${total === 0 ? 'disabled' : ''} onclick="confirmClearPortraits()">비우기</button>
       </div>
     </div>
 
@@ -546,7 +546,7 @@ function renderPortraitModal() {
         `).join('')}
         ${customKeys.length ? `
           <div class="flex items-center justify-between gap-2" style="padding:6px 8px;background:var(--deep);border:1px solid var(--border);border-radius:9px;">
-            <span style="font-weight:800;font-size:12px;color:#fff;">📷 개별 등록 사진</span>
+            <span style="font-weight:800;font-size:12px;color:#fff;">개별 등록 사진</span>
             <span class="badge badge-cyan mono">${customKeys.length}장</span>
           </div>
         ` : ''}
@@ -570,14 +570,14 @@ async function handlePortraitPackImport(ev) {
     if (!imgMap || typeof imgMap !== 'object') throw new Error('invalid');
     const added = await savePortraitEntries(imgMap);
     if (added === 0) {
-      toast('⚠️ 불러올 수 있는 이미지 데이터가 없습니다.');
+      toast('불러올 수 있는 이미지 데이터가 없습니다.');
       return;
     }
     renderPortraitModal();
     refreshActiveViewForPortraits();
-    toast(`🖼️ 요원 사진 ${added}장 불러오기 완료! (총 ${getPortraitCount()}장)`);
+    toast(`요원 사진 ${added}장 불러오기 완료! (총 ${getPortraitCount()}장)`);
   } catch (e) {
-    toast('⚠️ 올바른 사진 팩(.json) 파일이 아닙니다.');
+    toast('올바른 사진 팩(.json) 파일이 아닙니다.');
   }
 }
 
@@ -599,7 +599,7 @@ function exportPortraitPack() {
   a.click();
   document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  toast(`📤 요원 사진 ${total}장 백업 파일 다운로드 시작!`);
+  toast(`요원 사진 ${total}장 백업 파일 다운로드 시작!`);
 }
 
 function deleteFactionPortraits(fid) {
@@ -613,7 +613,7 @@ function deleteFactionPortraits(fid) {
     await deletePortraitKeys(keys);
     renderPortraitModal();
     refreshActiveViewForPortraits();
-    toast(`🗑️ ${f.name} 사진 삭제됨`);
+    toast(`${f.name} 사진 삭제됨`);
   });
 }
 
@@ -622,7 +622,7 @@ function confirmClearPortraits() {
     await clearAllPortraitsStore();
     renderPortraitModal();
     refreshActiveViewForPortraits();
-    toast('🗑️ 저장된 요원 사진을 모두 비웠습니다.');
+    toast('저장된 요원 사진을 모두 비웠습니다.');
   });
 }
 
@@ -662,9 +662,9 @@ async function handleOpPhotoSelect(ev) {
   try {
     pendingOpPhoto = await compressImageFile(file, 320, 0.82);
     renderOpModalPhotoPreview();
-    toast('📷 사진 준비 완료! [저장하기]를 누르면 적용됩니다.');
+    toast('사진 준비 완료! [저장하기]를 누르면 적용됩니다.');
   } catch (e) {
-    toast('⚠️ 이미지를 불러오지 못했습니다.');
+    toast('이미지를 불러오지 못했습니다.');
   }
 }
 
@@ -702,16 +702,16 @@ function updateOfflinePillUi() {
   const pill = document.getElementById('home-offline-pill');
   if (!pill) return;
   if (!navigator.onLine) {
-    pill.textContent = '✈️ 오프라인 모드 실행 중 (와이파이 없이 정상 작동)';
+    pill.textContent = '오프라인 모드 실행 중 (와이파이 없이 정상 작동)';
     pill.className = 'home-offline-pill ready';
   } else if (swRegistration || (navigator.serviceWorker && navigator.serviceWorker.controller)) {
-    pill.textContent = '📡 오프라인 모드 사용 가능 (인터넷 연결 없이 실행 가능)';
+    pill.textContent = '오프라인 모드 사용 가능 (인터넷 연결 없이 실행 가능)';
     pill.className = 'home-offline-pill ready';
   } else if (window.location.protocol === 'file:') {
-    pill.textContent = '📁 로컬 파일 모드 실행 중 (데이터 기기 내부 자동 저장)';
+    pill.textContent = '로컬 파일 모드 실행 중 (데이터 기기 내부 자동 저장)';
     pill.className = 'home-offline-pill';
   } else {
-    pill.textContent = '📡 오프라인 캐시 준비 중... (최초 1회 접속 시 자동 저장)';
+    pill.textContent = '오프라인 캐시 준비 중... (최초 1회 접속 시 자동 저장)';
     pill.className = 'home-offline-pill';
   }
 }
@@ -735,7 +735,7 @@ function registerOfflineServiceWorker() {
 async function forceRefreshApp() {
   isForceRefreshing = true;
   saveState();
-  toast('🔄 오프라인 캐시를 비우고 최신 버전을 불러오는 중...');
+  toast('오프라인 캐시를 비우고 최신 버전을 불러오는 중...');
   try {
     if ('caches' in window) {
       const keys = await caches.keys();
@@ -758,9 +758,9 @@ async function handleHeroBannerSelect(ev) {
     const dataUrl = await compressImageFile(file, 1280, 0.86);
     await savePortraitEntries({ banner__hero: dataUrl });
     renderHome();
-    toast('🖼️ 메인 배너가 변경되었습니다! (오프라인 자동 저장)');
+    toast('메인 배너가 변경되었습니다! (오프라인 자동 저장)');
   } catch (e) {
-    toastWarn('⚠️ 이미지를 불러오지 못했습니다.');
+    toastWarn('이미지를 불러오지 못했습니다.');
   }
 }
 
@@ -916,7 +916,7 @@ function passTurnManually() {
   syncSingleViewActiveTeam(next);
   saveState();
   renderTracker();
-  toast(next === 'my' ? '🛡️ 내 킬팀 차례로 전환되었습니다.' : `⚔️ ${state.npoMode ? 'NPO' : '상대 킬팀'} 차례로 넘겼습니다.`);
+  toast(next === 'my' ? '내 킬팀 차례로 전환되었습니다.' : `${state.npoMode ? 'NPO' : '상대 킬팀'} 차례로 넘겼습니다.`);
 }
 
 function toggleTurnLock() {
@@ -930,7 +930,7 @@ function toggleTurnLock() {
   saveState();
   if (!document.getElementById('modal-menu').classList.contains('hidden')) openMenuModal();
   renderTracker();
-  toast(state.turnLockEnabled ? '🔒 교대 턴 잠금 켜짐 (1명씩 번갈아 조종)' : '🔓 교대 턴 잠금 꺼짐 (자유 조종 모드)');
+  toast(state.turnLockEnabled ? '교대 턴 잠금 켜짐 (1명씩 번갈아 조종)' : '교대 턴 잠금 꺼짐 (자유 조종 모드)');
 }
 
 function buildTurnBarHtml() {
@@ -945,13 +945,13 @@ function buildTurnBarHtml() {
     if (state.tp >= maxTp) {
       return `
         <div class="turn-bar turn-complete">
-          <span class="truncate">🏆 마지막 턴(TP ${state.tp}) 모든 요원 완료 — 최종 점수를 정산하세요</span>
-          <button class="btn btn-xs btn-orange shrink-0" style="min-height:28px;padding:2px 9px;" onclick="openTokenHub('score')">🏆 점수판</button>
+          <span class="truncate">마지막 턴(TP ${state.tp}) 모든 요원 완료 — 최종 점수를 정산하세요</span>
+          <button class="btn btn-xs btn-orange shrink-0" style="min-height:28px;padding:2px 9px;" onclick="openTokenHub('score')">점수판</button>
         </div>`;
     }
     return `
       <div class="turn-bar turn-complete">
-        <span class="truncate">🏁 TP ${state.tp} 모든 요원 완료 — 정산 후 다음 턴으로 넘어가세요</span>
+        <span class="truncate">TP ${state.tp} 모든 요원 완료 — 정산 후 다음 턴으로 넘어가세요</span>
         <button class="btn btn-xs btn-emerald shrink-0" style="min-height:28px;padding:2px 10px;" onclick="executeNextRound(true)">▶ TP ${state.tp + 1}로</button>
       </div>`;
   }
@@ -959,8 +959,8 @@ function buildTurnBarHtml() {
   if (!state.turnLockEnabled) {
     return `
       <div class="turn-bar turn-free">
-        <span class="truncate">🔓 교대 턴 잠금 OFF (자유 조종 모드)</span>
-        <button class="btn btn-xs btn-ghost-emerald shrink-0" style="min-height:26px;padding:2px 8px;" onclick="toggleTurnLock()">🔒 잠금 켜기</button>
+        <span class="truncate">교대 턴 잠금 OFF (자유 조종 모드)</span>
+        <button class="btn btn-xs btn-ghost-emerald shrink-0" style="min-height:26px;padding:2px 8px;" onclick="toggleTurnLock()">잠금 켜기</button>
       </div>`;
   }
 
@@ -970,8 +970,8 @@ function buildTurnBarHtml() {
   if (state.turnOwner === 'my') {
     const myReady = state.teams.my.operatives.filter(o => o.currentWounds > 0 && o.ready).length;
     const msg = state.ga2Chain
-      ? '⚡ 내 킬팀 GA2 연속 차례 (트루퍼 1명 더)'
-      : (myReady > 0 ? '🛡️ 내 킬팀 차례 — 요원 1명 터치해 조종' : '⚡ 내 차례 (준비 0명 · 교전 요원 반격 또는 넘기기)');
+      ? '내 킬팀 GA2 연속 차례 (트루퍼 1명 더)'
+      : (myReady > 0 ? '내 킬팀 차례 — 요원 1명 터치해 조종' : '내 차례 (준비 0명 · 교전 요원 반격 또는 넘기기)');
     return `
       <div class="turn-bar turn-my">
         <span class="truncate">${msg}</span>
@@ -984,14 +984,14 @@ function buildTurnBarHtml() {
     const hasDevlanTarget = state.appMode === 'devlan' && state.devlan && state.devlan.activeTargetType;
     const leftTxt = (state.appMode === 'devlan' && state.enemyActsLeft > 1) ? ` (남은 ${state.enemyActsLeft}명)` : '';
     const barMsg = hasDevlanTarget
-      ? `🎯 ${getDevlanTargetLabel(state.devlan.activeTargetType)} 차례${leftTxt} — 강조된 NPO 조종`
-      : `🔒 ${enemyName} 차례${leftTxt} — 완료 시 내 요원 잠금 해제`;
+      ? `${getDevlanTargetLabel(state.devlan.activeTargetType)} 차례${leftTxt} — 강조된 NPO 조종`
+      : `${enemyName} 차례${leftTxt} — 완료 시 내 요원 잠금 해제`;
     return `
       <div class="turn-bar turn-enemy">
         <span class="truncate">${barMsg}</span>
         <div class="flex items-center gap-1 shrink-0">
           ${hasDevlanTarget
-            ? `<button class="btn btn-xs btn-orange" style="min-height:26px;padding:2px 8px;" onclick="focusHighlightedNpo()">🎯 대상 조종</button>`
+            ? `<button class="btn btn-xs btn-orange" style="min-height:26px;padding:2px 8px;" onclick="focusHighlightedNpo()">대상 조종</button>`
             : (!dualActive && state.activeTeam !== 'enemy' ? `<button class="btn btn-xs btn-orange" style="min-height:26px;padding:2px 8px;" onclick="switchTeam('enemy')">${enemyName} 보기</button>` : '')
           }
           <button class="btn btn-xs" style="min-height:26px;padding:2px 8px;" onclick="passTurnManually()">⇄ 내 턴으로</button>
@@ -1000,8 +1000,8 @@ function buildTurnBarHtml() {
   } else {
     return `
       <div class="turn-bar turn-free">
-        <span class="truncate">⚖️ 교대 턴 대기 — 전략 단계에서 주도권을 정하거나 요원을 터치하세요</span>
-        <button class="btn btn-xs btn-ghost-cyan shrink-0" style="min-height:26px;padding:2px 8px;" onclick="openStrategyPhaseModal(false)">🎲 주도권</button>
+        <span class="truncate">교대 턴 대기 — 전략 단계에서 주도권을 정하거나 요원을 터치하세요</span>
+        <button class="btn btn-xs btn-ghost-cyan shrink-0" style="min-height:26px;padding:2px 8px;" onclick="openStrategyPhaseModal(false)">주도권</button>
       </div>`;
   }
 }
@@ -1195,12 +1195,12 @@ function switchAppMode(mode) {
   if (mode === 'devlan') {
     state.matchFlow = 'devlan';
     goToView('devlan');
-    toast('🦂 테러 온 데블란 PvE 모드로 전환');
+    toast('테러 온 데블란 PvE 모드로 전환');
   } else {
     const hasAny = state.teams.my.operatives.length > 0 || state.teams.enemy.operatives.length > 0;
     if (hasAny && currentActiveView !== 'factions') {
       goToView('tracker');
-      toast('⚔️ 일반 킬팀 운드표로 이동');
+      toast('일반 킬팀 운드표로 이동');
     } else {
       startNewMatchFlow();
     }
@@ -1280,7 +1280,7 @@ function renderHome() {
     if (hasBattle) {
       resBtn.classList.remove('hidden');
       const modeTag = state.appMode === 'devlan' ? `데블란 M${String((state.devlan && state.devlan.missionId) || 1).padStart(2,'0')} · ` : '';
-      document.getElementById('home-resume-title').textContent = `⚡ 진행 중인 전투 이어하기 (${modeTag}TP ${state.tp}라운드)`;
+      document.getElementById('home-resume-title').textContent = `진행 중인 전투 이어하기 (${modeTag}TP ${state.tp}라운드)`;
       document.getElementById('home-resume-desc').textContent =
         `${state.teams.my.label}(${myLen}) vs ${state.teams.enemy.label}(${enLen})${state.npoMode ? ' [NPO AI]' : ''}`;
     } else {
@@ -1291,10 +1291,10 @@ function renderHome() {
   const recentTxt = document.getElementById('home-recent-text');
   if (recentTxt) {
     if (myLen > 0) {
-      recentTxt.textContent = `📦 최근 플레이 로스터: ${state.teams.my.label} (${myLen}인)`;
+      recentTxt.textContent = `최근 플레이 로스터: ${state.teams.my.label} (${myLen}인)`;
     } else {
       const snapCnt = (state.snapshots || []).filter(Boolean).length;
-      recentTxt.textContent = snapCnt > 0 ? `💾 저장된 전투 슬롯 ${snapCnt}개 확인하기` : '💾 상황 저장 슬롯 / 백업 열기';
+      recentTxt.textContent = snapCnt > 0 ? `저장된 전투 슬롯 ${snapCnt}개 확인하기` : '상황 저장 슬롯 / 백업 열기';
     }
   }
 
@@ -1324,16 +1324,16 @@ function renderGuideView() {
   const curFilter = state.guideFilter || 'all';
 
   const filterCats = [
-    { id: 'all', name: '전체 12개', icon: '📖', cnt: playableFactions.length },
-    { id: 'imperium', name: '제국', icon: '🦅', cnt: playableFactions.filter(f => f.army === 'imperium').length },
-    { id: 'chaos', name: '카오스', icon: '✴️', cnt: playableFactions.filter(f => f.army === 'chaos').length },
-    { id: 'npo', name: 'NPO AI', icon: '🤖', cnt: npoFactions.length }
+    { id: 'all', name: '전체 12개', icon: '', cnt: playableFactions.length },
+    { id: 'imperium', name: '제국', icon: '', cnt: playableFactions.filter(f => f.army === 'imperium').length },
+    { id: 'chaos', name: '카오스', icon: '', cnt: playableFactions.filter(f => f.army === 'chaos').length },
+    { id: 'npo', name: 'NPO AI', icon: '', cnt: npoFactions.length }
   ];
 
   const fBar = document.getElementById('guide-filter-bar');
   if (fBar) {
     fBar.innerHTML = filterCats.map(c =>
-      `<button type="button" class="army-pill ${curFilter === c.id ? 'active' : ''}" onclick="setGuideFilter('${c.id}')">${c.icon} ${c.name}<span class="army-cnt mono">${c.cnt}</span></button>`
+      `<button type="button" class="army-pill ${curFilter === c.id ? 'active' : ''}" onclick="setGuideFilter('${c.id}')">${c.name}<span class="army-cnt mono">${c.cnt}</span></button>`
     ).join('');
   }
 
@@ -1387,7 +1387,7 @@ function buildFactionPloysGuideHtml(fid) {
         </div>
         <span class="badge ${isFirefight ? 'badge-orange' : 'badge-cyan'} mono shrink-0">${p.cp != null ? p.cp : 1} CP</span>
       </div>
-      ${p.timing ? `<div style="font-size:10.5px;color:#fde68a;font-weight:700;">⏱️ 타이밍: ${esc(p.timing)}</div>` : ''}
+      ${p.timing ? `<div style="font-size:10.5px;color:#fde68a;font-weight:700;">타이밍: ${esc(p.timing)}</div>` : ''}
       <div style="font-size:11.5px;color:#cbd5e1;line-height:1.45;">${esc(p.desc || '')}</div>
     </div>`;
 
@@ -1395,13 +1395,13 @@ function buildFactionPloysGuideHtml(fid) {
     <div class="space-y-3">
       <div class="space-y-2">
         <div class="flex items-center justify-between">
-          <span class="mono" style="font-size:11px;font-weight:900;color:var(--cyan);">📘 전략 플로이 (Strategy Ploys · ${strat.length})</span>
+          <span class="mono" style="font-size:11px;font-weight:900;color:var(--cyan);">전략 플로이 (Strategy Ploys · ${strat.length})</span>
         </div>
         ${strat.length ? `<div class="guide-detail-grid">${strat.map(p => renderCard(p, false)).join('')}</div>` : '<div style="font-size:11px;color:var(--dim);">등록된 전략 플로이 없음</div>'}
       </div>
       <div class="space-y-2">
         <div class="flex items-center justify-between">
-          <span class="mono" style="font-size:11px;font-weight:900;color:var(--orange);">🔥 총력전 플로이 (Firefight Ploys · ${ff.length})</span>
+          <span class="mono" style="font-size:11px;font-weight:900;color:var(--orange);">총력전 플로이 (Firefight Ploys · ${ff.length})</span>
         </div>
         ${ff.length ? `<div class="guide-detail-grid">${ff.map(p => renderCard(p, true)).join('')}</div>` : '<div style="font-size:11px;color:var(--dim);">등록된 총력전 플로이 없음</div>'}
       </div>
@@ -1416,7 +1416,7 @@ function buildFactionEquipGuideHtml(fid) {
   }
   return `
     <div class="space-y-2">
-      <div class="mono" style="font-size:11px;font-weight:900;color:var(--emerald);">🎒 팩션 전용 장비 (Faction Equipment · ${eqs.length}종)</div>
+      <div class="mono" style="font-size:11px;font-weight:900;color:var(--emerald);">팩션 전용 장비 (Faction Equipment · ${eqs.length}종)</div>
       <div class="guide-detail-grid">
       ${eqs.map(eq => `
         <div class="card space-y-1" style="padding:10px;border-color:rgba(16,185,129,0.42);">
@@ -1441,8 +1441,7 @@ function buildFactionOperativesGuideHtml(f) {
   ];
   return `
     <div class="space-y-2">
-      <div class="rule-alert-cyan" style="font-size:11px;line-height:1.45;">
-        💡 <b>요원을 터치</b>하면 팀 내 역할, 실전 운용 팁, <b>특성·고유 기능</b>, 상세 무장을 확인할 수 있습니다.
+      <div class="rule-alert-cyan" style="font-size:11px;line-height:1.45;"><b>요원을 터치</b>하면 팀 내 역할, 실전 운용 팁, <b>특성·고유 기능</b>, 상세 무장을 확인할 수 있습니다.
       </div>
       <div class="guide-detail-grid">
       ${allOps.map(({ tpl, isLeader }) => {
@@ -1525,18 +1524,18 @@ function renderFactionGuideModal() {
       <div class="flex gap-1" style="flex-wrap:wrap;">
         ${tags.map(t => `<span class="guide-tag">${esc(t)}</span>`).join('')}
       </div>
-      ${f.ruleSummary ? `<div class="rule-alert-cyan" style="font-size:11.5px;line-height:1.45;"><b>⚙️ 팩션 핵심 규칙:</b> ${esc(f.ruleSummary)}${f.ruleText ? `<div style="margin-top:3px;color:var(--muted);font-size:11px;">편성: ${esc(f.ruleText)}</div>` : ''}</div>` : ''}
+      ${f.ruleSummary ? `<div class="rule-alert-cyan" style="font-size:11.5px;line-height:1.45;"><b>팩션 핵심 규칙:</b> ${esc(f.ruleSummary)}${f.ruleText ? `<div style="margin-top:3px;color:var(--muted);font-size:11px;">편성: ${esc(f.ruleText)}</div>` : ''}</div>` : ''}
       ${g ? `
         <div class="guide-sec">
-          <div class="guide-sec-label" style="color:var(--orange);">✨ 한 줄 컨셉 &amp; 분위기</div>
+          <div class="guide-sec-label" style="color:var(--orange);">한 줄 컨셉 &amp; 분위기</div>
           <div>${esc(g.concept)}</div>
         </div>
         <div class="guide-sec">
-          <div class="guide-sec-label" style="color:var(--cyan);">⚔️ 핵심 전술 &amp; 실전 운영법</div>
+          <div class="guide-sec-label" style="color:var(--cyan);">핵심 전술 &amp; 실전 운영법</div>
           <div>${esc(g.tactics)}</div>
         </div>
         <div class="guide-sec">
-          <div class="guide-sec-label" style="color:var(--emerald);">👍 이런 분께 추천</div>
+          <div class="guide-sec-label" style="color:var(--emerald);">이런 분께 추천</div>
           <div>${esc(g.recommend)}</div>
         </div>
       ` : `<div class="guide-sec">${esc(f.ruleSummary)}</div>`}
@@ -1615,7 +1614,7 @@ function openOperativeGuideDetailModal(fid, tplKey, ev) {
     return profs.map(p => `
       <div class="card" style="padding:8px 10px;background:var(--deep);">
         <div class="flex items-center justify-between gap-2">
-          <span style="font-weight:800;font-size:12px;color:#fff;">${w.type === 'ranged' ? '🎯' : '⚔️'} ${esc(p.name || w.name)}</span>
+          <span style="font-weight:800;font-size:12px;color:#fff;display:inline-flex;align-items:center;gap:5px;"><span class="badge ${w.type === 'ranged' ? 'badge-cyan' : 'badge-orange'}" style="font-size:9px;padding:1px 5px;">${w.type === 'ranged' ? '사격' : '근접'}</span><span>${esc(p.name || w.name)}</span></span>
           <span class="mono shrink-0" style="font-size:11px;color:${w.type === 'ranged' ? 'var(--cyan)' : 'var(--orange)'};font-weight:900;">A${esc(String(p.atk ?? '-'))} · ${esc(String(p.hit ?? '-'))} · ${esc(String(p.dmg ?? '-'))}</span>
         </div>
         ${renderWeaponRuleChipsHtml(p.wr)}
@@ -1654,13 +1653,13 @@ function openOperativeGuideDetailModal(fid, tplKey, ev) {
 
   const passiveCardsHtml = passiveFeatures.map(pf => `
     <div class="card" style="padding:8px 10px;background:rgba(245,158,11,0.08);border-color:rgba(245,158,11,0.42);">
-      <div style="font-weight:900;font-size:12px;color:#fde68a;">⚡ ${esc(pf.title)}</div>
+      <div style="font-weight:900;font-size:12px;color:#fde68a;">${esc(pf.title)}</div>
       <div style="font-size:11.5px;color:#e2e8f0;margin-top:3px;line-height:1.45;">${esc(pf.desc)}</div>
     </div>`).join('');
 
   const abilityCardsHtml = opAbilities.map(ab => `
     <div class="card" style="padding:8px 10px;background:rgba(16,185,129,0.08);border-color:rgba(16,185,129,0.42);">
-      <div style="font-weight:900;font-size:12px;color:#6ee7b7;">🔥 ${esc(ab.name)}</div>
+      <div style="font-weight:900;font-size:12px;color:#6ee7b7;">${esc(ab.name)}</div>
       ${ab.restriction ? `<div style="font-size:10px;color:#fde68a;margin-top:2px;">조건: ${esc(ab.restriction)}</div>` : ''}
       <div style="font-size:11.5px;color:#e2e8f0;margin-top:3px;line-height:1.45;">${esc(ab.effect)}</div>
     </div>`).join('');
@@ -1677,18 +1676,18 @@ function openOperativeGuideDetailModal(fid, tplKey, ev) {
     </div>
 
     <div class="guide-sec">
-      <div class="guide-sec-label" style="color:var(--cyan);">🎯 팀 내 역할</div>
+      <div class="guide-sec-label" style="color:var(--cyan);">팀 내 역할</div>
       <div style="font-size:12.5px;line-height:1.5;color:#f1f5f9;">${esc(og.summary)}</div>
     </div>
 
     <div class="guide-sec">
-      <div class="guide-sec-label" style="color:var(--emerald);">💡 실전 운용 팁</div>
+      <div class="guide-sec-label" style="color:var(--emerald);">실전 운용 팁</div>
       <div style="font-size:12px;line-height:1.55;color:#e2e8f0;">${esc(og.tips)}</div>
     </div>
 
     ${hasAnyFeature ? `
       <div class="space-y-2">
-        <div class="mono" style="font-size:10.5px;color:var(--orange);font-weight:900;">✨ 보유 특성 &amp; 고유 기능</div>
+        <div class="mono" style="font-size:10.5px;color:var(--orange);font-weight:900;">보유 특성 &amp; 고유 기능</div>
         ${passiveCardsHtml}
         ${traitCardsHtml}
         ${abilityCardsHtml}
@@ -1696,7 +1695,7 @@ function openOperativeGuideDetailModal(fid, tplKey, ev) {
     ` : ''}
 
     <div class="space-y-2">
-      <div class="mono" style="font-size:10.5px;color:#fff;font-weight:900;">🔫 무장 프로필</div>
+      <div class="mono" style="font-size:10.5px;color:#fff;font-weight:900;">무장 프로필</div>
       ${fixedWeaponsHtml}
       ${slotsHtml}
     </div>
@@ -1729,7 +1728,7 @@ function skipEnemyAndStartTracker() {
   state.activeTeam = 'my';
   saveState();
   goToView('tracker');
-  toast('⚡ 상대 팀 생략 · 내 킬팀 운드표로 바로 시작합니다!');
+  toast('상대 팀 생략 · 내 킬팀 운드표로 바로 시작합니다!');
 }
 
 function renderFactions() {
@@ -1761,11 +1760,11 @@ function renderFactions() {
     if (isNewMatch && state.pickerTarget === 'my') {
       flowBanner.className = 'step-flow-banner';
       flowBanner.innerHTML = `
-        <span>⚔️ 1/2단계: 나의 킬팀을 확정하면 자동으로 <b>상대 킬팀 선택</b>으로 이어집니다.</span>`;
+        <span>1/2단계: 나의 킬팀을 확정하면 자동으로 <b>상대 킬팀 선택</b>으로 이어집니다.</span>`;
     } else if (isNewMatch && state.pickerTarget === 'enemy') {
       flowBanner.className = 'step-flow-banner';
       flowBanner.innerHTML = `
-        <span>✅ 내 팀(${esc(state.teams.my.label)}) 확정! 이제 상대 킬팀 또는 NPO를 고르세요.</span>
+        <span>내 팀(${esc(state.teams.my.label)}) 확정! 이제 상대 킬팀 또는 NPO를 고르세요.</span>
         <button type="button" class="btn btn-xs btn-emerald shrink-0" onclick="skipEnemyAndStartTracker()">상대 생략하고 바로 시작 →</button>`;
     } else {
       flowBanner.className = 'hidden';
@@ -1776,7 +1775,7 @@ function renderFactions() {
   const pBtn = document.getElementById('btn-f-portraits');
   if (pBtn) {
     const pCnt = Object.keys(portraitCache).filter(k => k !== 'banner__hero').length;
-    pBtn.textContent = pCnt > 0 ? `🖼️ 사진 (${pCnt})` : '🖼️ 사진';
+    pBtn.textContent = pCnt > 0 ? `사진 (${pCnt})` : '사진';
     pBtn.className = 'btn btn-xs ' + (pCnt > 0 ? 'btn-ghost-cyan' : '');
   }
 
@@ -1786,7 +1785,7 @@ function renderFactions() {
   if (filterBar && typeof ARMY_CATEGORIES !== 'undefined') {
     filterBar.innerHTML = ARMY_CATEGORIES.map(cat => {
       const cnt = cat.id === 'all' ? allFactions.length : allFactions.filter(f => f.army === cat.id).length;
-      return `<button type="button" class="army-pill ${curArmy === cat.id ? 'active' : ''}" onclick="setArmyFilter('${cat.id}')">${cat.icon} ${cat.name}${cnt > 0 ? `<span class="army-cnt mono">${cnt}</span>` : ''}</button>`;
+      return `<button type="button" class="army-pill ${curArmy === cat.id ? 'active' : ''}" onclick="setArmyFilter('${cat.id}')">${cat.name}${cnt > 0 ? `<span class="army-cnt mono">${cnt}</span>` : ''}</button>`;
     }).join('');
   }
 
@@ -1828,12 +1827,12 @@ function renderFactions() {
             </div>
           </div>
           <div class="flex items-center gap-1 shrink-0">
-            <button type="button" class="btn btn-xs btn-ghost-cyan" style="min-height:30px;" onclick="openFactionGuideModal('${f.id}',event)">📖 소개</button>
+            <button type="button" class="btn btn-xs btn-ghost-cyan" style="min-height:30px;" onclick="openFactionGuideModal('${f.id}',event)">소개</button>
             <span style="color:var(--muted);font-weight:800;padding-left:2px;">→</span>
           </div>
         </div>
         ${tagsHtml}
-        <div style="font-size:11px;color:#cbd5e1;margin-top:7px;">⚡ ${f.ruleSummary}</div>
+        <div style="font-size:11px;color:#cbd5e1;margin-top:7px;">${f.ruleSummary}</div>
         <div style="font-size:10px;color:var(--orange);margin-top:4px;font-weight:700;">${f.ruleText}</div>
       </div>
     </div>`;
@@ -1842,7 +1841,7 @@ function renderFactions() {
   const curCatObj = (typeof ARMY_CATEGORIES !== 'undefined') ? ARMY_CATEGORIES.find(c => c.id === curArmy) : null;
   const emptyArmyCard = filtered.length === 0 ? `
     <div class="card text-center" style="padding:20px 14px;border-style:dashed;">
-      <div style="font-weight:800;font-size:13px;color:var(--muted);">${curCatObj ? `${curCatObj.icon} ${curCatObj.name}` : '해당 진영'} 킬팀이 아직 등록되지 않았습니다</div>
+      <div style="font-weight:800;font-size:13px;color:var(--muted);">${curCatObj ? `${curCatObj.name}` : '해당 진영'} 킬팀이 아직 등록되지 않았습니다</div>
       <div style="font-size:11px;color:var(--dim);margin-top:4px;">추후 팩션 추가 시 이 카테고리에 자동 표시되며, 아래 [자유 편성]으로도 바로 만들 수 있습니다.</div>
     </div>` : '';
 
@@ -1970,16 +1969,16 @@ function toggleDraftUnique(key) {
     if (getDraftTotal() >= f.maxSize) { toast(`최대 ${f.maxSize}명까지 선택 가능합니다.`); return; }
     if (tpl && tpl.gravis) {
       const hasGravis = f.pool.some(p => p.gravis && draft.counts[p.key] > 0);
-      if (hasGravis) { toast('⚠️ 그라비스 모델은 팀에 최대 1명만 편성할 수 있습니다.'); return; }
+      if (hasGravis) { toast('그라비스 모델은 팀에 최대 1명만 편성할 수 있습니다.'); return; }
     }
     if (tpl && tpl.specLimit) {
       const specCnt = f.pool.filter(p => p.specLimit && draft.counts[p.key] > 0).length;
-      if (specCnt >= 4) { toast('⚠️ 거너 및 샤프슈터는 합계 최대 4명까지 선택 가능합니다.'); return; }
+      if (specCnt >= 4) { toast('거너 및 샤프슈터는 합계 최대 4명까지 선택 가능합니다.'); return; }
     }
     if (f.id === 'death_korps' && key !== 'dk_trooper') {
       const nonTrooperCnt = (draft.leaderKey ? 1 : 0) + f.pool.filter(p => p.key !== 'dk_trooper' && draft.counts[p.key] > 0).length;
       if (nonTrooperCnt >= 10) {
-        toast('⚠️ 공식 규칙: 데스 코어 10명 초과 인원(11~14명)은 일반 트루퍼만 추가 편성할 수 있습니다.');
+        toast('공식 규칙: 데스 코어 10명 초과 인원(11~14명)은 일반 트루퍼만 추가 편성할 수 있습니다.');
         return;
       }
     }
@@ -1993,7 +1992,7 @@ function adjustDraftDup(key, delta, e) {
   const tpl = getDraftTpl(key);
   if (delta > 0 && getDraftTotal() >= f.maxSize) { toast(`최대 ${f.maxSize}명까지 선택 가능합니다.`); return; }
   if (delta > 0 && tpl && tpl.maxCount && (draft.counts[key] || 0) >= tpl.maxCount) {
-    toast(`⚠️ ${tpl.name}은(는) 최대 ${tpl.maxCount}명까지 선택 가능합니다.`);
+    toast(`${tpl.name}은(는) 최대 ${tpl.maxCount}명까지 선택 가능합니다.`);
     return;
   }
   draft.counts[key] = Math.max(0, (draft.counts[key] || 0) + delta);
@@ -2059,11 +2058,11 @@ function renderRoster() {
                   : `
                     <div class="flex gap-1" style="flex-wrap:wrap;">${(g.tags||[]).map(t => `<span class="guide-tag">${esc(t)}</span>`).join('')}</div>
                     <div class="guide-sec">
-                      <div class="guide-sec-label" style="color:var(--cyan);">⚔️ 핵심 전술 &amp; 실전 운영법</div>
+                      <div class="guide-sec-label" style="color:var(--cyan);">핵심 전술 &amp; 실전 운영법</div>
                       <div>${esc(g.tactics)}</div>
                     </div>
                     <div class="guide-sec">
-                      <div class="guide-sec-label" style="color:var(--emerald);">👍 이런 분께 추천</div>
+                      <div class="guide-sec-label" style="color:var(--emerald);">이런 분께 추천</div>
                       <div>${esc(g.recommend)}</div>
                     </div>
                   `)}
@@ -2106,10 +2105,10 @@ function renderRoster() {
         </div>
         <div class="roster-weapons-row">
           <div class="flex gap-1" style="flex-wrap:wrap;">
-            ${ws.map(w => `<span class="badge ${w.type==='ranged'?'badge-cyan':'badge-orange'}">${w.type==='ranged'?'🎯':'⚔️'} ${esc(w.name)}</span>`).join('')}
+            ${ws.map(w => `<span class="badge ${w.type==='ranged'?'badge-cyan':'badge-orange'}">${esc(w.name)}</span>`).join('')}
           </div>
           <div class="flex items-center gap-1 shrink-0">
-            <button type="button" class="btn btn-xs btn-ghost-cyan shrink-0" onclick="openOperativeGuideDetailModal('${f.id}','${tpl.key}',event)">ℹ️ 역할</button>
+            <button type="button" class="btn btn-xs btn-ghost-cyan shrink-0" onclick="openOperativeGuideDetailModal('${f.id}','${tpl.key}',event)">역할</button>
             ${sel && tpl.slots && tpl.slots.length ? `<button class="btn btn-xs btn-ghost-orange shrink-0" onclick="openLoadoutModal('draft','${tpl.key}',event)">무기 변경 ⇄</button>` : ''}
           </div>
         </div>`;
@@ -2132,7 +2131,7 @@ function renderRoster() {
             ${!tpl.duplicate ? `<span class="badge ${sel ? 'badge-orange' : ''}">${sel ? '✓' : '+'}</span>` : ''}
             <span class="roster-name-text">${esc(tpl.name)}</span>
             <span class="badge">${esc(tpl.role)}</span>
-            ${tpl.aiType ? `<span class="badge badge-cyan">🤖 ${esc(tpl.aiType)}</span>` : ''}
+            ${tpl.aiType ? `<span class="badge badge-cyan">${esc(tpl.aiType)}</span>` : ''}
           </div>
           ${tpl.duplicate ? `
             <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
@@ -2151,10 +2150,10 @@ function renderRoster() {
       </div>
       <div class="roster-weapons-row">
         <div class="flex gap-1" style="flex-wrap:wrap;">
-          ${ws.map(w => `<span class="badge ${w.type==='ranged'?'badge-cyan':'badge-orange'}">${w.type==='ranged'?'🎯':'⚔️'} ${esc(w.name)}</span>`).join('')}
+          ${ws.map(w => `<span class="badge ${w.type==='ranged'?'badge-cyan':'badge-orange'}">${esc(w.name)}</span>`).join('')}
         </div>
         <div class="flex items-center gap-1 shrink-0">
-          <button type="button" class="btn btn-xs btn-ghost-cyan shrink-0" onclick="openOperativeGuideDetailModal('${f.id}','${tpl.key}',event)">ℹ️ 역할</button>
+          <button type="button" class="btn btn-xs btn-ghost-cyan shrink-0" onclick="openOperativeGuideDetailModal('${f.id}','${tpl.key}',event)">역할</button>
           ${sel && tpl.slots && tpl.slots.length ? `<button class="btn btn-xs btn-ghost-orange shrink-0" onclick="openLoadoutModal('draft','${tpl.key}',event)">무기 변경 ⇄</button>` : ''}
         </div>
       </div>`;
@@ -2239,19 +2238,19 @@ function finishDeployNavigation(k, f, ops) {
     state.pickerTarget = 'enemy';
     saveState();
     goToView('factions');
-    toast(`✅ 내 킬팀 [${f.name}] 확정! 바로 상대 킬팀(또는 NPO)을 선택하세요.`);
+    toast(`내 킬팀 [${f.name}] 확정! 바로 상대 킬팀(또는 NPO)을 선택하세요.`);
   } else {
     state.matchFlow = '';
     saveState();
     goToView('tracker');
     const bothReady = state.teams.my.operatives.length > 0 && state.teams.enemy.operatives.length > 0;
     if (maybeTriggerTp1StrategyPhase()) {
-      toast(`⚔️ 양 팀 편성 완료! 전투 준비 후 TP 1 주도권을 시작하세요.`);
+      toast(`양 팀 편성 완료! 전투 준비 후 TP 1 주도권을 시작하세요.`);
     } else if (!bothReady) {
       const otherLabel = k === 'my' ? '상대 킬팀(또는 NPO)' : '내 킬팀';
       toast(`${f.name} (${ops.length}명) 투입 완료! ${otherLabel}도 편성하면 전투 준비가 자동으로 열립니다.`);
     } else {
-      toast(f.id === 'nemesis_claw' ? `${f.name} 투입 완료! 🔮 비저너리 예지 ${state.teams[k].prescience} pt 획득 (TP 1)` : `${f.name} (${ops.length}명) 전장 투입 완료!`);
+      toast(f.id === 'nemesis_claw' ? `${f.name} 투입 완료! 비저너리 예지 ${state.teams[k].prescience} pt 획득 (TP 1)` : `${f.name} (${ops.length}명) 전장 투입 완료!`);
     }
   }
 }
@@ -2409,7 +2408,7 @@ function renderLoadoutModal() {
         ${cws.length ? cws.map((w, i) => `
           <div class="card flex items-center justify-between" style="padding:10px;">
             <div>
-              <div style="font-weight:800;font-size:13px;">${w.type==='ranged'?'🎯':'⚔️'} ${esc(w.name)}</div>
+              <div style="font-weight:800;font-size:13px;display:flex;align-items:center;gap:5px;"><span class="badge ${w.type==='ranged'?'badge-cyan':'badge-orange'}" style="font-size:9px;padding:1px 5px;">${w.type==='ranged'?'사격':'근접'}</span><span>${esc(w.name)}</span></div>
               <div class="mono" style="font-size:11px;color:var(--muted);">${w.profiles[0].atk}A · ${w.profiles[0].hit} · ${w.profiles[0].dmg} ${w.profiles[0].wr && w.profiles[0].wr!=='-'?`· ${w.profiles[0].wr}`:''}</div>
             </div>
             <button class="btn btn-xs btn-ghost-red" onclick="deleteCustomWeapon('${op.id}',${i},'${loadoutCtx.teamKey}')">삭제</button>
@@ -2658,7 +2657,7 @@ function toggleNpoMode() {
   saveState();
   openMenuModal();
   renderTracker();
-  toast(state.npoMode ? '🤖 상대 팀 NPO AI 모드 켜짐' : '2인 핫시트 모드로 전환');
+  toast(state.npoMode ? '상대 팀 NPO AI 모드 켜짐' : '2인 핫시트 모드로 전환');
 }
 
 function openJsonModal() {
@@ -2670,7 +2669,7 @@ function closeJsonModal() { document.getElementById('modal-json').classList.add(
 function copyJson() {
   const area = document.getElementById('json-area');
   area.select();
-  try { document.execCommand('copy'); toast('📋 JSON 데이터가 클립보드에 복사되었습니다.'); }
+  try { document.execCommand('copy'); toast('JSON 데이터가 클립보드에 복사되었습니다.'); }
   catch (e) { toast('복사에 실패했습니다. 직접 선택해 복사해 주세요.'); }
 }
 function importJson() {
@@ -2681,9 +2680,9 @@ function importJson() {
     saveState();
     closeJsonModal();
     goToView(state.view || 'tracker');
-    toast('📥 로스터 데이터 복원 완료!');
+    toast('로스터 데이터 복원 완료!');
   } catch (e) {
-    toast('⚠️ 올바른 JSON 형식이 아닙니다.');
+    toast('올바른 JSON 형식이 아닙니다.');
   }
 }
 
@@ -2695,7 +2694,7 @@ function confirmResetGame() {
     state.snapshots = savedSnaps;
     saveState();
     goToView('home');
-    toast('🔄 게임이 초기화되었습니다. (저장 슬롯 유지)');
+    toast('게임이 초기화되었습니다. (저장 슬롯 유지)');
   });
 }
 
@@ -2722,8 +2721,8 @@ function buildSnapshotSummary(snap) {
   const enTotal = (d.teams && d.teams.enemy && d.teams.enemy.operatives)
     ? d.teams.enemy.operatives.length : 0;
   const modeTag = d.appMode === 'devlan'
-    ? `🦂 데블란 M${String((d.devlan && d.devlan.missionId) || 1).padStart(2,'0')}`
-    : '⚔️ 일반 킬팀';
+    ? `데블란 M${String((d.devlan && d.devlan.missionId) || 1).padStart(2,'0')}`
+    : '일반 킬팀';
   return `${modeTag} · TP ${d.tp} · 내팀 ${myAlive}/${myTotal} · 상대 ${enAlive}/${enTotal}`;
 }
 
@@ -2743,8 +2742,8 @@ function renderSaveSlotsModal() {
           <div class="mono" style="font-size:10px;color:var(--muted);">${esc(buildSnapshotSummary(snap))}</div>
         ` : `<div style="font-size:11px;color:var(--dim);padding:4px 0;">저장된 전투 상황이 없습니다.</div>`}
         <div class="grid-3 mt-1">
-          <button class="btn btn-xs btn-ghost-orange" onclick="saveSituationToSlot(${idx})">💾 현재 저장</button>
-          <button class="btn btn-xs btn-ghost-cyan" ${!snap?'disabled':''} onclick="loadSituationFromSlot(${idx})">📥 불러오기</button>
+          <button class="btn btn-xs btn-ghost-orange" onclick="saveSituationToSlot(${idx})">현재 저장</button>
+          <button class="btn btn-xs btn-ghost-cyan" ${!snap?'disabled':''} onclick="loadSituationFromSlot(${idx})">불러오기</button>
           <button class="btn btn-xs btn-ghost-red" ${!snap?'disabled':''} onclick="deleteSituationSlot(${idx})">삭제</button>
         </div>
       </div>`;
@@ -2767,7 +2766,7 @@ function saveSituationToSlot(idx) {
   };
   saveState();
   renderSaveSlotsModal();
-  toast(`💾 슬롯 #${idx + 1}에 현재 상황을 저장했습니다.`);
+  toast(`슬롯 #${idx + 1}에 현재 상황을 저장했습니다.`);
 }
 
 function loadSituationFromSlot(idx) {
@@ -2781,7 +2780,7 @@ function loadSituationFromSlot(idx) {
     saveState();
     closeSaveSlotsModal();
     goToView(state.view || 'tracker');
-    toast(`📥 슬롯 #${idx + 1} 상황을 불러왔습니다!`);
+    toast(`슬롯 #${idx + 1} 상황을 불러왔습니다!`);
   });
 }
 
@@ -2790,7 +2789,7 @@ function deleteSituationSlot(idx) {
     state.snapshots[idx] = null;
     saveState();
     renderSaveSlotsModal();
-    toast(`🗑️ 슬롯 #${idx + 1} 삭제됨`);
+    toast(`슬롯 #${idx + 1} 삭제됨`);
   });
 }
 
@@ -2861,7 +2860,7 @@ function openUndoScopeModal() {
   const btns = [];
   if (op && !isTeamTurnLocked(ctx.teamKey)) {
     btns.push({
-      label: lastAct ? `↩️ 직전 행동만 취소 ('${lastAct}' 되돌림 · AP 복구)` : '↩️ 직전 행동 취소 (현재 기록 없음)',
+      label: lastAct ? `직전 행동만 취소 ('${lastAct}' 되돌림 · AP 복구)` : '직전 행동 취소 (현재 기록 없음)',
       cls: lastAct ? 'btn-cyan' : '',
       onClick: () => { if (lastAct) undoLastAction(); else toast('되돌릴 직전 행동이 없습니다.'); }
     });
@@ -2875,28 +2874,28 @@ function openUndoScopeModal() {
     });
     if (op.currentWounds > 0 && getRemAp(op) > 0) {
       btns.push({
-        label: `➖ 수동 AP 보정: -1 AP 차감 (현재 ${getRemAp(op)} → ${getRemAp(op) - 1} AP)`,
+        label: `수동 AP 보정: -1 AP 차감 (현재 ${getRemAp(op)} → ${getRemAp(op) - 1} AP)`,
         cls: '',
         onClick: () => adjustOpRemAp(-1)
       });
     }
     if (op.currentWounds > 0 && getRemAp(op) < getMaxAp(op)) {
       btns.push({
-        label: `➕ 수동 AP 보정: +1 AP 복구 (현재 ${getRemAp(op)} → ${getRemAp(op) + 1} AP)`,
+        label: `수동 AP 보정: +1 AP 복구 (현재 ${getRemAp(op)} → ${getRemAp(op) + 1} AP)`,
         cls: '',
         onClick: () => adjustOpRemAp(1)
       });
     }
   }
   btns.push({
-    label: globalLast ? `⏮️ 이전 게임 상태 복구 ('${globalLast}' · ${undoStack.length}건)` : '⏮️ 이전 게임 상태 복구 (기록 없음)',
+    label: globalLast ? `이전 게임 상태 복구 ('${globalLast}' · ${undoStack.length}건)` : '이전 게임 상태 복구 (기록 없음)',
     cls: globalLast ? 'btn-ghost-red' : '',
     onClick: () => performGlobalUndo()
   });
   btns.push({ label: '닫기', cls: '', onClick: () => {} });
 
   openChoiceModal(
-    '↩️ 행동 취소 · 상태 복구 범위 선택',
+    '행동 취소 · 상태 복구 범위 선택',
     '• 직전 행동 취소: 방금 수행한 이동/공격 1개만 AP 복구\n• 운용 전체 취소: 이 요원의 이번 턴 전체 초기화\n• 이전 게임 상태 복구: 피해·턴 전환 포함 전장 전체 1단계 복구',
     btns
   );
@@ -2913,7 +2912,7 @@ function performGlobalUndo() {
   if (combat) closeCombatModal();
   renderTracker();
   updateGlobalUndoButton();
-  toast(`↩️ 되돌림: ${entry.label}`);
+  toast(`되돌림: ${entry.label}`);
 }
 
 let choiceCallbacks = [];
@@ -2989,17 +2988,17 @@ async function acquireWakeLock() {
 
 async function toggleWakeLock() {
   if (!('wakeLock' in navigator)) {
-    toastWarn('⚠️ 이 브라우저는 화면 꺼짐 방지(Wake Lock)를 지원하지 않습니다.');
+    toastWarn('이 브라우저는 화면 꺼짐 방지(Wake Lock)를 지원하지 않습니다.');
     return;
   }
   wakeLockWanted = !wakeLockWanted;
   if (wakeLockWanted) {
     const ok = await acquireWakeLock();
-    if (!ok) { wakeLockWanted = false; toastWarn('⚠️ 화면 꺼짐 방지를 운용할 수 없습니다.'); }
-    else toast('☀️ 화면 꺼짐 방지 켜짐 (게임 중 화면이 꺼지지 않습니다)');
+    if (!ok) { wakeLockWanted = false; toastWarn('화면 꺼짐 방지를 운용할 수 없습니다.'); }
+    else toast('화면 꺼짐 방지 켜짐 (게임 중 화면이 꺼지지 않습니다)');
   } else {
     if (wakeLockSentinel) { try { await wakeLockSentinel.release(); } catch (e) {} wakeLockSentinel = null; }
-    toast('🌙 화면 꺼짐 방지 꺼짐');
+    toast('화면 꺼짐 방지 꺼짐');
   }
   if (!document.getElementById('modal-menu').classList.contains('hidden')) openMenuModal();
 }
@@ -3040,7 +3039,7 @@ function clearBattleLog() {
   state.battleLog = [];
   saveState();
   openBattleLogModal();
-  toast('🗑️ 전투 로그를 비웠습니다.');
+  toast('전투 로그를 비웠습니다.');
 }
 
 function buildBattleSummaryText() {
@@ -3076,9 +3075,9 @@ function buildBattleSummaryText() {
   const recent = (state.battleLog || []).slice(0, 5).map(l => `  • [TP${l.tp}] ${l.text}`).join('\n');
   return [
     `[킬팀 전황 요약 | TP ${state.tp} | ${turnStr} | ${missionHdr}]`,
-    fmtTeam('my', '🛡️ 내 팀:'),
-    fmtTeam('enemy', state.npoMode ? '🤖 NPO:' : '⚔️ 상대 팀:'),
-    recent ? `📜 최근 기록:\n${recent}` : ''
+    fmtTeam('my', '내 팀:'),
+    fmtTeam('enemy', state.npoMode ? 'NPO:' : '상대 팀:'),
+    recent ? `최근 기록:\n${recent}` : ''
   ].filter(Boolean).join('\n\n');
 }
 
@@ -3087,7 +3086,7 @@ async function copyBattleSummary() {
   try {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       await navigator.clipboard.writeText(txt);
-      toast('📋 현재 전황이 클립보드에 복사되었습니다! 채팅에 바로 붙여넣으세요.');
+      toast('현재 전황이 클립보드에 복사되었습니다! 채팅에 바로 붙여넣으세요.');
       return;
     }
   } catch (e) {}
@@ -3101,9 +3100,9 @@ async function copyBattleSummary() {
     ta.select();
     document.execCommand('copy');
     document.body.removeChild(ta);
-    toast('📋 현재 전황이 복사되었습니다!');
+    toast('현재 전황이 복사되었습니다!');
   } catch (e) {
-    openChoiceModal('📋 전황 요약 (직접 복사)', txt, [{ label: '닫기', cls: 'btn-cyan', onClick: () => {} }]);
+    openChoiceModal('전황 요약 (직접 복사)', txt, [{ label: '닫기', cls: 'btn-cyan', onClick: () => {} }]);
   }
 }
 
@@ -3167,7 +3166,7 @@ function setupExitAndSaveProtection() {
     if (allowAppExit) return;
     saveState();
     scheduleBackGuardRearm();
-    toastWarn('🔒 실수 방지를 위해 뒤로가기가 잠겨 있습니다. 화면 안의 버튼(← / ✕ / ☰)을 사용해 주세요.');
+    toastWarn('실수 방지를 위해 뒤로가기가 잠겨 있습니다. 화면 안의 버튼(← / ✕ / ☰)을 사용해 주세요.');
   });
 
   // 백그라운드 전환 / 페이지 숨김 시 즉시 자동 저장
@@ -3199,7 +3198,7 @@ window.onload = function () {
   const hasAny = state.teams.my.operatives.length > 0 || state.teams.enemy.operatives.length > 0;
   goToView('home');
   if (hasAny) {
-    toast(`💾 진행 중이던 전투(TP ${state.tp})가 상단 [이어하기]에 준비되어 있습니다.`);
+    toast(`진행 중이던 전투(TP ${state.tp})가 상단 [이어하기]에 준비되어 있습니다.`);
   }
 
   let lastUnfolded = isUnfolded();
@@ -3211,3 +3210,184 @@ window.onload = function () {
     }
   });
 };
+
+
+// ============================================================================
+// 킬팀 2024 실물 펀치보드 스타일 공용 토큰 SVG (교전/은폐/엄폐/고지/엄호/혼미/부상/운반/대응)
+// ============================================================================
+const KT_TOKEN_SVGS = {
+  // 교전 (Engage): 주황·적색 원형 펀치보드 토큰 + 흰색 해골 & 교차 검
+  engage: `<svg viewBox="0 0 32 32" width="__SZ__" height="__SZ__" aria-hidden="true">
+    <circle cx="16" cy="16" r="15" fill="#7c2d12"/>
+    <circle cx="16" cy="16" r="13.7" fill="#dc441c" stroke="#fdba74" stroke-width="1.1"/>
+    <circle cx="16" cy="16" r="11.6" fill="none" stroke="rgba(67,20,7,0.55)" stroke-width="1"/>
+    <path d="M9 22.5 L22.5 9 M23 22.5 L9.5 9" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round"/>
+    <path d="M7.8 20.3 L11.4 23.8 M24.2 20.3 L20.6 23.8" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M16 8.2 C12.4 8.2 10.2 10.6 10.2 13.7 C10.2 15.8 11.4 17.3 12.6 18.1 L12.6 20.6 L19.4 20.6 L19.4 18.1 C20.6 17.3 21.8 15.8 21.8 13.7 C21.8 10.6 19.6 8.2 16 8.2 Z" fill="#ffffff" stroke="#7c2d12" stroke-width="0.7"/>
+    <circle cx="13.7" cy="14" r="1.5" fill="#7c2d12"/>
+    <circle cx="18.3" cy="14" r="1.5" fill="#7c2d12"/>
+    <path d="M15.2 17 L16 15.6 L16.8 17 Z" fill="#7c2d12"/>
+    <path d="M14.2 20.6 L14.2 18.8 M16 20.6 L16 18.8 M17.8 20.6 L17.8 18.8" stroke="#7c2d12" stroke-width="1"/>
+  </svg>`,
+  // 은폐 (Conceal): 스틸블루 원형 펀치보드 토큰 + 흰색 스텔스 조준경/은폐 마크
+  conceal: `<svg viewBox="0 0 32 32" width="__SZ__" height="__SZ__" aria-hidden="true">
+    <circle cx="16" cy="16" r="15" fill="#0c2a42"/>
+    <circle cx="16" cy="16" r="13.7" fill="#25638f" stroke="#93c5fd" stroke-width="1.1"/>
+    <circle cx="16" cy="16" r="11.6" fill="none" stroke="rgba(12,42,66,0.55)" stroke-width="1"/>
+    <circle cx="16" cy="16" r="7.4" fill="none" stroke="#ffffff" stroke-width="2"/>
+    <path d="M16 5.6 L16 11.2 M16 20.8 L16 26.4 M5.6 16 L11.2 16 M20.8 16 L26.4 16" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round"/>
+    <circle cx="16" cy="16" r="2.1" fill="#ffffff"/>
+  </svg>`,
+  // 엄폐 (Cover): 딥블루 원형 펀치보드 토큰 + 흰색 방패 & 조준선
+  cover: `<svg viewBox="0 0 32 32" width="__SZ__" height="__SZ__" aria-hidden="true">
+    <circle cx="16" cy="16" r="15" fill="#172554"/>
+    <circle cx="16" cy="16" r="13.7" fill="#2b5c8f" stroke="#7dd3fc" stroke-width="1.1"/>
+    <circle cx="16" cy="16" r="11.4" fill="none" stroke="rgba(23,37,84,0.55)" stroke-width="1"/>
+    <circle cx="16" cy="16" r="8.2" fill="none" stroke="rgba(255,255,255,0.65)" stroke-width="1.4" stroke-dasharray="6 3"/>
+    <path d="M16 8.2 L21.8 10.4 L21.8 16.2 C21.8 20.1 19.2 22.8 16 24.2 C12.8 22.8 10.2 20.1 10.2 16.2 L10.2 10.4 Z" fill="#ffffff" stroke="#172554" stroke-width="0.8"/>
+    <path d="M16 10.5 L16 22" stroke="#2b5c8f" stroke-width="1.2"/>
+  </svg>`,
+  // 고지 (Vantage): 골든 앰버 팔각형 펀치보드 토큰 + 흰색 이중 상승 쉐브론
+  vantage: `<svg viewBox="0 0 32 32" width="__SZ__" height="__SZ__" aria-hidden="true">
+    <polygon points="10.2,1.2 21.8,1.2 30.8,10.2 30.8,21.8 21.8,30.8 10.2,30.8 1.2,21.8 1.2,10.2" fill="#78350f"/>
+    <polygon points="10.7,2.5 21.3,2.5 29.5,10.7 29.5,21.3 21.3,29.5 10.7,29.5 2.5,21.3 2.5,10.7" fill="#d99b1e" stroke="#fef08a" stroke-width="1.1"/>
+    <path d="M9.2 16.2 L16 9.5 L22.8 16.2" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M9.2 22.4 L16 15.7 L22.8 22.4" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`,
+  // 엄호 (Guard): 에메랄드 그린 원형 펀치보드 토큰 + 흰색 방패 & 경계 눈
+  guard: `<svg viewBox="0 0 32 32" width="__SZ__" height="__SZ__" aria-hidden="true">
+    <circle cx="16" cy="16" r="15" fill="#064e3b"/>
+    <circle cx="16" cy="16" r="13.7" fill="#158052" stroke="#6ee7b7" stroke-width="1.1"/>
+    <circle cx="16" cy="16" r="11.6" fill="none" stroke="rgba(6,78,59,0.55)" stroke-width="1"/>
+    <path d="M16 7.4 L23 10.1 L23 16.4 C23 20.8 19.9 23.8 16 25.3 C12.1 23.8 9 20.8 9 16.4 L9 10.1 Z" fill="none" stroke="#ffffff" stroke-width="1.9" stroke-linejoin="round"/>
+    <path d="M11 16 C12.4 13.4 14.1 12.4 16 12.4 C17.9 12.4 19.6 13.4 21 16 C19.6 18.6 17.9 19.6 16 19.6 C14.1 19.6 12.4 18.6 11 16 Z" fill="#ffffff"/>
+    <circle cx="16" cy="16" r="2" fill="#064e3b"/>
+  </svg>`,
+  // 혼미 (Stun / -1AP): 오렌지-레드 팔각형 펀치보드 토큰 + 번개 & -1AP
+  stun: `<svg viewBox="0 0 32 32" width="__SZ__" height="__SZ__" aria-hidden="true">
+    <polygon points="10.2,1.2 21.8,1.2 30.8,10.2 30.8,21.8 21.8,30.8 10.2,30.8 1.2,21.8 1.2,10.2" fill="#7c2d12"/>
+    <polygon points="10.7,2.5 21.3,2.5 29.5,10.7 29.5,21.3 21.3,29.5 10.7,29.5 2.5,21.3 2.5,10.7" fill="#d4551d" stroke="#fdba74" stroke-width="1.1"/>
+    <polygon points="17.5,4.6 11.4,16.4 15.8,16.4 14.1,27.4 20.9,14.8 16.4,14.8" fill="rgba(254,240,138,0.42)"/>
+    <text x="16" y="19.6" text-anchor="middle" fill="#ffffff" font-size="9.6" font-weight="900" font-family="system-ui,sans-serif" letter-spacing="-0.4">-1AP</text>
+  </svg>`,
+  // 부상 (Injured): 크림슨 레드 원형 펀치보드 토큰 + 흰색 해골 & X 마크
+  injured: `<svg viewBox="0 0 32 32" width="__SZ__" height="__SZ__" aria-hidden="true">
+    <circle cx="16" cy="16" r="15" fill="#450a0a"/>
+    <circle cx="16" cy="16" r="13.7" fill="#b91c1c" stroke="#fca5a5" stroke-width="1.1"/>
+    <circle cx="16" cy="16" r="11.6" fill="none" stroke="rgba(69,10,10,0.6)" stroke-width="1"/>
+    <path d="M16 9.4 C11.9 9.4 9.6 12.1 9.6 15.4 C9.6 17.6 10.9 19.3 12.2 20.1 L12.2 23.2 L19.8 23.2 L19.8 20.1 C21.1 19.3 22.4 17.6 22.4 15.4 C22.4 12.1 20.1 9.4 16 9.4 Z" fill="#ffffff"/>
+    <path d="M13.5 7.6 L18.5 12.6 M18.5 7.6 L13.5 12.6" stroke="#b91c1c" stroke-width="2.1" stroke-linecap="round"/>
+    <circle cx="13.4" cy="16.4" r="1.7" fill="#7f1d1d"/>
+    <circle cx="18.6" cy="16.4" r="1.7" fill="#7f1d1d"/>
+    <path d="M14.2 23.2 L14.2 20.8 M16 23.2 L16 20.8 M17.8 23.2 L17.8 20.8" stroke="#7f1d1d" stroke-width="1.2"/>
+  </svg>`,
+  // 운반 (Carrying): 브라운 팔각형 펀치보드 토큰 + 흰색 보급 상자
+  carry: `<svg viewBox="0 0 32 32" width="__SZ__" height="__SZ__" aria-hidden="true">
+    <polygon points="10.2,1.2 21.8,1.2 30.8,10.2 30.8,21.8 21.8,30.8 10.2,30.8 1.2,21.8 1.2,10.2" fill="#451a03"/>
+    <polygon points="10.7,2.5 21.3,2.5 29.5,10.7 29.5,21.3 21.3,29.5 10.7,29.5 2.5,21.3 2.5,10.7" fill="#a85d24" stroke="#fde68a" stroke-width="1.1"/>
+    <polygon points="16,7.6 24,11.8 16,16 8,11.8" fill="#ffffff"/>
+    <polygon points="8,13 15.3,16.8 15.3,24.4 8,20.6" fill="#fef3c7"/>
+    <polygon points="24,13 16.7,16.8 16.7,24.4 24,20.6" fill="#fde68a"/>
+    <path d="M12.2 9.6 L20.2 13.8" stroke="#a85d24" stroke-width="1.3"/>
+  </svg>`,
+  // 대응 완료 (Counteracted): 슬레이트 팔각형 펀치보드 토큰 + 흰색 번개
+  counteract: `<svg viewBox="0 0 32 32" width="__SZ__" height="__SZ__" aria-hidden="true">
+    <polygon points="10.2,1.2 21.8,1.2 30.8,10.2 30.8,21.8 21.8,30.8 10.2,30.8 1.2,21.8 1.2,10.2" fill="#0f172a"/>
+    <polygon points="10.7,2.5 21.3,2.5 29.5,10.7 29.5,21.3 21.3,29.5 10.7,29.5 2.5,21.3 2.5,10.7" fill="#475569" stroke="#cbd5e1" stroke-width="1.1"/>
+    <polygon points="18,6.5 10.6,17.2 15.7,17.2 13.9,25.6 21.6,14.7 16.5,14.7" fill="#ffffff"/>
+  </svg>`,
+  // 목표물 (Objective): 실물 킬팀 펀치보드 원형 4분할(청/백) 목표물 마커
+  objective: `<svg viewBox="0 0 32 32" width="__SZ__" height="__SZ__" aria-hidden="true">
+    <circle cx="16" cy="16" r="15" fill="#172554"/>
+    <circle cx="16" cy="16" r="13.7" fill="#25638f" stroke="#93c5fd" stroke-width="1.1"/>
+    <path d="M16 4.4 A11.6 11.6 0 0 1 27.6 16 L16 16 Z" fill="#ffffff"/>
+    <path d="M16 27.6 A11.6 11.6 0 0 1 4.4 16 L16 16 Z" fill="#ffffff"/>
+    <circle cx="16" cy="16" r="11.6" fill="none" stroke="#1e3a8a" stroke-width="1.1"/>
+    <circle cx="16" cy="16" r="2.6" fill="#172554" stroke="#ffffff" stroke-width="1"/>
+  </svg>`,
+  // 연막 (Smoke): 원형 슬레이트·청회색 연막 구름 토큰
+  smoke: `<svg viewBox="0 0 32 32" width="__SZ__" height="__SZ__" aria-hidden="true">
+    <circle cx="16" cy="16" r="15" fill="#1e293b"/>
+    <circle cx="16" cy="16" r="13.7" fill="#475569" stroke="#cbd5e1" stroke-width="1.1"/>
+    <circle cx="16" cy="16" r="11.4" fill="none" stroke="rgba(15,23,42,0.55)" stroke-width="1"/>
+    <path d="M10.5 20.6 C8.4 20.6 7 19.2 7 17.3 C7 15.6 8.2 14.3 9.9 14.1 C10.4 11.4 12.7 9.6 15.6 9.6 C18.1 9.6 20.2 11 21 13.1 C23.3 13.3 25 15 25 17.2 C25 19.2 23.4 20.6 21.2 20.6 Z" fill="#f1f5f9" stroke="#1e293b" stroke-width="0.9"/>
+    <path d="M11 22.8 L21 22.8" stroke="#cbd5e1" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="3 2.5"/>
+  </svg>`,
+  // 지뢰 (Mine): 팔각형 오렌지-레드 지뢰 폭발 토큰
+  mine: `<svg viewBox="0 0 32 32" width="__SZ__" height="__SZ__" aria-hidden="true">
+    <polygon points="10.2,1.2 21.8,1.2 30.8,10.2 30.8,21.8 21.8,30.8 10.2,30.8 1.2,21.8 1.2,10.2" fill="#7c2d12"/>
+    <polygon points="10.7,2.5 21.3,2.5 29.5,10.7 29.5,21.3 21.3,29.5 10.7,29.5 2.5,21.3 2.5,10.7" fill="#c2410c" stroke="#fdba74" stroke-width="1.1"/>
+    <polygon points="16,6.4 18.4,11.6 24.2,9.8 20.8,14.8 25.8,17.8 20,18.8 21.2,24.6 16,20.8 10.8,24.6 12,18.8 6.2,17.8 11.2,14.8 7.8,9.8 13.6,11.6" fill="#ffffff"/>
+    <circle cx="16" cy="16" r="2.7" fill="#c2410c"/>
+  </svg>`,
+  // 특수 마커 / 통신 (Marker): 원형 슬레이트 신호 마커 토큰
+  marker: `<svg viewBox="0 0 32 32" width="__SZ__" height="__SZ__" aria-hidden="true">
+    <circle cx="16" cy="16" r="15" fill="#0f172a"/>
+    <circle cx="16" cy="16" r="13.7" fill="#334155" stroke="#94a3b8" stroke-width="1.1"/>
+    <circle cx="16" cy="16" r="11.4" fill="none" stroke="rgba(15,23,42,0.55)" stroke-width="1"/>
+    <rect x="14.5" y="7.5" width="3" height="11.5" rx="1.2" fill="#ffffff"/>
+    <circle cx="16" cy="22.8" r="1.9" fill="#ffffff"/>
+  </svg>`,
+  // 탄약 보급 (Ammo): 팔각형 에메랄드 탄약 보관함 토큰
+  ammo: `<svg viewBox="0 0 32 32" width="__SZ__" height="__SZ__" aria-hidden="true">
+    <polygon points="10.2,1.2 21.8,1.2 30.8,10.2 30.8,21.8 21.8,30.8 10.2,30.8 1.2,21.8 1.2,10.2" fill="#064e3b"/>
+    <polygon points="10.7,2.5 21.3,2.5 29.5,10.7 29.5,21.3 21.3,29.5 10.7,29.5 2.5,21.3 2.5,10.7" fill="#15803d" stroke="#86efac" stroke-width="1.1"/>
+    <path d="M10.5 23 L10.5 13 C10.5 10.6 11.7 9 11.7 9 C11.7 9 12.9 10.6 12.9 13 L12.9 23 Z M14.8 23 L14.8 13 C14.8 10.6 16 9 16 9 C16 9 17.2 10.6 17.2 13 L17.2 23 Z M19.1 23 L19.1 13 C19.1 10.6 20.3 9 20.3 9 C20.3 9 21.5 10.6 21.5 13 L21.5 23 Z" fill="#ffffff"/>
+    <path d="M9.5 19.6 L22.5 19.6" stroke="#15803d" stroke-width="1.2"/>
+  </svg>`,
+  // 탐지 / 스캔 (Detected): 원형 시안 레이더/스캔 토큰
+  detected: `<svg viewBox="0 0 32 32" width="__SZ__" height="__SZ__" aria-hidden="true">
+    <circle cx="16" cy="16" r="15" fill="#083344"/>
+    <circle cx="16" cy="16" r="13.7" fill="#0e7490" stroke="#67e8f9" stroke-width="1.1"/>
+    <circle cx="16" cy="16" r="9.4" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="1.4"/>
+    <circle cx="16" cy="16" r="5.2" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="1.4"/>
+    <path d="M16 16 L23.2 10.2" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="16" cy="16" r="2" fill="#ffffff"/>
+  </svg>`,
+  // 강하 마커 (Drop): 원형 스카이블루 강하 마커 토큰
+  drop: `<svg viewBox="0 0 32 32" width="__SZ__" height="__SZ__" aria-hidden="true">
+    <circle cx="16" cy="16" r="15" fill="#0c4a6e"/>
+    <circle cx="16" cy="16" r="13.7" fill="#0284c7" stroke="#7dd3fc" stroke-width="1.1"/>
+    <path d="M9.2 12.2 L16 19.2 L22.8 12.2" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M16 7.5 L16 18.6" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M9.5 23.2 L22.5 23.2" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+  </svg>`,
+  // 독가스 (Gas): 팔각형 퍼플 독가스 토큰
+  gas: `<svg viewBox="0 0 32 32" width="__SZ__" height="__SZ__" aria-hidden="true">
+    <polygon points="10.2,1.2 21.8,1.2 30.8,10.2 30.8,21.8 21.8,30.8 10.2,30.8 1.2,21.8 1.2,10.2" fill="#3b0764"/>
+    <polygon points="10.7,2.5 21.3,2.5 29.5,10.7 29.5,21.3 21.3,29.5 10.7,29.5 2.5,21.3 2.5,10.7" fill="#6b21a8" stroke="#d8b4fe" stroke-width="1.1"/>
+    <circle cx="16" cy="11.4" r="3.4" fill="none" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="11.5" cy="19.2" r="3.4" fill="none" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="20.5" cy="19.2" r="3.4" fill="none" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="16" cy="16.2" r="1.8" fill="#ffffff"/>
+  </svg>`
+};
+
+function ktResolveBoardMarkerKind(m) {
+  if (!m) return 'marker';
+  const k = (m.kind || m.icon || '').toString().toLowerCase();
+  const lbl = (m.label || '').toString();
+  if (m.isGasMarker || k === 'gas' || lbl.includes('독가스') || lbl.includes('가스')) return 'gas';
+  if (k === 'mine' || lbl.includes('지뢰') || lbl.includes('폭약')) return 'mine';
+  if (k === 'drop' || lbl.includes('강하')) return 'drop';
+  if (k === 'ammo' || lbl.includes('탄약')) return 'ammo';
+  if (k === 'smoke' || lbl.includes('연막')) return 'smoke';
+  if (k === 'detected' || lbl.includes('스캔') || lbl.includes('탐지')) return 'detected';
+  return 'marker';
+}
+
+function ktTokenSvg(kind, size = 18) {
+  const raw = KT_TOKEN_SVGS[kind] || KT_TOKEN_SVGS.cover;
+  return `<span class="kt-tok-ico">${raw.replace(/__SZ__/g, String(size))}</span>`;
+}
+
+function ktOrderTokenHtml(order, mode = 'full', size = 18) {
+  const isEng = order === 'engage';
+  const kind = isEng ? 'engage' : 'conceal';
+  const lbl = isEng ? '교전' : '은폐';
+  if (mode === 'icon') {
+    return `<span class="kt-order-ico-wrap" title="${lbl} 명령">${ktTokenSvg(kind, size)}</span>`;
+  }
+  return `<span class="kt-order-pill ${isEng ? 'kt-order-engage' : 'kt-order-conceal'}">${ktTokenSvg(kind, size)}<span>${lbl}</span></span>`;
+}
+

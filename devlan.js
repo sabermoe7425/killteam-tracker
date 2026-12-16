@@ -1,5 +1,5 @@
 /* ============================================================================
-   KILL TEAM 3RD (KT24) v6.39 - 테러 온 데블란 PvE 전용 모듈 (devlan.js)
+   KILL TEAM 3RD (KT24) v6.41 - 테러 온 데블란 PvE 전용 모듈 (devlan.js)
    미션 01~09 공식 규칙 교정 / 전투 상단 전체 지도 & NPO 자동 배치 / 1~13 덱 / 미션 전용 시스템
    * 선행 로드 필수: data.js, app.js *
    ============================================================================ */
@@ -290,7 +290,7 @@ function renderDevlanDiceTrayHtml(rollObj, compact = false) {
     <div class="card space-y-2" style="padding:${compact ? '8px 10px' : '9px 11px'};border-color:${isRolling ? 'rgba(245,158,11,0.75)' : 'rgba(6,182,212,0.5)'};background:rgba(15,23,42,0.88);">
       <div class="flex items-center justify-between gap-2">
         <span class="mono" style="font-size:10.5px;font-weight:900;color:${isRolling ? '#fde68a' : 'var(--cyan)'};">
-          ${isRolling ? '🎲 주사위 굴리는 중...' : esc(rollObj.title || '🎲 최근 배치 주사위 결과')}
+          ${isRolling ? '주사위 굴리는 중...' : esc(rollObj.title || '최근 배치 주사위 결과')}
         </span>
         ${!compact ? `<button type="button" class="btn btn-xs" style="min-height:22px;padding:1px 6px;" onclick="clearDevlanDiceLog()">✕</button>` : ''}
       </div>
@@ -351,8 +351,8 @@ function rollDevlanAlliesOnMap() {
   });
 
   const title = isM6
-    ? '🎲 M06 아군 분산 배치 주사위 (1~4구역 · 5-6 재굴림)'
-    : `🎲 M${m.code} 아군 배치 위치 주사위 (1D6 · 상단 지도 표시)`;
+    ? 'M06 아군 분산 배치 주사위 (1~4구역 · 5-6 재굴림)'
+    : `M${m.code} 아군 배치 위치 주사위 (1D6 · 상단 지도 표시)`;
 
   animateDevlanDiceRoll('battle', title, rolled, () => {
     // 좌표 초기화 후 순차 배치 (구역별 겹침 방지)
@@ -366,8 +366,8 @@ function rollDevlanAlliesOnMap() {
       }
     });
     dv.highlightDz = null;
-    addBattleLog(`🎲 [아군 배치 주사위] ${rolled.map(r => `${r.label}→${r.zone}구역`).join(', ')}`);
-    toast(`🎲 아군 ${rolled.length}명 주사위 배치 완료! 상단 지도에서 A1~A${rolled.length} 위치를 확인하세요.`);
+    addBattleLog(`[아군 배치 주사위] ${rolled.map(r => `${r.label}→${r.zone}구역`).join(', ')}`);
+    toast(`아군 ${rolled.length}명 주사위 배치 완료! 상단 지도에서 A1~A${rolled.length} 위치를 확인하세요.`);
     if (isM6) checkDevlanAutoOutcome('m6_zone');
   });
 }
@@ -394,23 +394,23 @@ function rollDevlanTermagantZoneDice() {
         team: 'enemy'
       };
     });
-    animateDevlanDiceRoll('battle', `🎲 터마건트 ${aliveTerms.length}기 드롭존 주사위 (1~${m.dropZones})`, rolled, () => {
+    animateDevlanDiceRoll('battle', `터마건트 ${aliveTerms.length}기 드롭존 주사위 (1~${m.dropZones})`, rolled, () => {
       aliveTerms.forEach(o => { o.mapZone = null; });
       rolled.forEach(item => {
         const op = getOp(item.opId, 'enemy');
         if (op) assignDevlanMapCoords(op, m.id, item.zone);
       });
       dv.highlightDz = rolled.length ? rolled[rolled.length - 1].zone : null;
-      addBattleLog(`🎲 [터마건트 배치 주사위] ${rolled.map(r => `${r.label}→${r.zone}구역`).join(', ')}`);
-      toast(`🎲 터마건트 ${aliveTerms.length}기 주사위 배치 완료!`);
+      addBattleLog(`[터마건트 배치 주사위] ${rolled.map(r => `${r.label}→${r.zone}구역`).join(', ')}`);
+      toast(`터마건트 ${aliveTerms.length}기 주사위 배치 완료!`);
     });
   } else {
     const r = Math.floor(Math.random() * m.dropZones) + 1;
-    animateDevlanDiceRoll('battle', `🎲 NPO 드롭존 주사위 (1~${m.dropZones})`, [
+    animateDevlanDiceRoll('battle', `NPO 드롭존 주사위 (1~${m.dropZones})`, [
       { label: 'NPO 드롭존', val: r, sides: m.dropZones, zone: r, zoneLabel: `${r}번 구역`, team: 'enemy' }
     ], () => {
       dv.highlightDz = r;
-      toast(`🎲 NPO 드롭존 주사위 결과: [ ${r}번 구역 ]`);
+      toast(`NPO 드롭존 주사위 결과: [ ${r}번 구역 ]`);
     });
   }
 }
@@ -425,10 +425,10 @@ function matchesDevlanTarget(op, targetType) {
 }
 
 function getDevlanTargetLabel(targetType) {
-  if (targetType === 'red_terror') return '🦂 레드 테러';
-  if (targetType === 'termagant') return '🐛 터마건트';
-  if (targetType === 'term_or_ripper') return '🐛 터마건트/리퍼 스웜';
-  return '🤖 NPO';
+  if (targetType === 'red_terror') return '레드 테러';
+  if (targetType === 'termagant') return '터마건트';
+  if (targetType === 'term_or_ripper') return '터마건트/리퍼 스웜';
+  return 'NPO';
 }
 
 function isDevlanNpoHighlighted(op, teamKey) {
@@ -466,7 +466,7 @@ function focusHighlightedNpo() {
   const cardEl = document.querySelector('[data-npo-highlight="1"]');
   if (cardEl) {
     cardEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    toast(`🎯 강조 표시된 ${getDevlanTargetLabel(state.devlan.activeTargetType)} 중 이동할 유닛을 터치하세요!`);
+    toast(`강조 표시된 ${getDevlanTargetLabel(state.devlan.activeTargetType)} 중 이동할 유닛을 터치하세요!`);
   } else {
     toast('현재 준비 상태인 강조 대상 NPO가 없습니다.');
   }
@@ -507,22 +507,22 @@ function openDevlanTerrainTip(missionId, pieceId, ev) {
   if (!piece) return;
   const roleInfo = (typeof DEVLAN_ALT_ROLES !== 'undefined' && DEVLAN_ALT_ROLES[piece.role]) || DEVLAN_ALT_ROLES.scatter;
   document.getElementById('ri-cat').textContent = `대체 배치 가이드 // 공식 기호 [${piece.official}]`;
-  document.getElementById('ri-title').textContent = `🏗️ ${roleInfo.code} (${piece.official})`;
+  document.getElementById('ri-title').textContent = `${roleInfo.code} (${piece.official})`;
   document.getElementById('ri-body').innerHTML = `
     <div class="space-y-2" style="font-size:12.5px;line-height:1.5;color:#e2e8f0;">
       <div class="op-section-box space-y-1">
-        <div style="font-weight:900;color:${roleInfo.color};">📐 권장 크기 &amp; 룰 역할</div>
+        <div style="font-weight:900;color:${roleInfo.color};">권장 크기 &amp; 룰 역할</div>
         <div>• <b>권장 규격:</b> ${esc(roleInfo.sizeGuide)}</div>
         <div>• <b>게임 룰 역할:</b> ${esc(roleInfo.ruleRole)}</div>
       </div>
       <div class="op-section-box space-y-1">
-        <div style="font-weight:900;color:var(--orange);">🧱 보유 지형 대체 방법</div>
+        <div style="font-weight:900;color:var(--orange);">보유 지형 대체 방법</div>
         <div>${esc(roleInfo.substitute)}</div>
       </div>
       <div class="op-section-box space-y-1" style="border-color:rgba(16,185,129,0.5);">
-        <div style="font-weight:900;color:var(--emerald);">🎯 이 미션(M${String(missionId).padStart(2,'0')}) 배치 포인트</div>
+        <div style="font-weight:900;color:var(--emerald);">이 미션(M${String(missionId).padStart(2,'0')}) 배치 포인트</div>
         <div>${esc(piece.note)}</div>
-        <div style="font-size:11px;color:var(--muted);margin-top:4px;">💡 ${esc(roleInfo.tip)}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:4px;">${esc(roleInfo.tip)}</div>
       </div>
     </div>`;
   document.getElementById('modal-rule-info').classList.remove('hidden');
@@ -540,7 +540,7 @@ function renderAltTerrainPieceSvg(missionId, p) {
         <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="${role.fill}" stroke="${role.stroke}" stroke-width="1.8"/>
         <rect x="${x+pad}" y="${y+pad}" width="${Math.max(10, w-pad*2)}" height="${Math.max(10, h-pad*2)}" rx="2" fill="#06b6d4" fill-opacity="0.18" stroke="#67e8f9" stroke-width="1" stroke-dasharray="3 2"/>
         <line x1="${x+w/2-6}" y1="${y+h-3}" x2="${x+w/2+6}" y2="${y+h-3}" stroke="#fde68a" stroke-width="2"/>
-        <text x="${x+w/2}" y="${y+h/2-1}" fill="#a5f3fc" font-size="8.5" font-weight="900" text-anchor="middle">⬆️ 고지</text>
+        <text x="${x+w/2}" y="${y+h/2-1}" fill="#a5f3fc" font-size="8.5" font-weight="900" text-anchor="middle">고지</text>
         <text x="${x+w/2}" y="${y+h/2+9}" fill="#e2e8f0" font-size="7.5" font-weight="700" text-anchor="middle">2층(${p.official})</text>
       </g>`;
   } else if (p.shape && p.shape.startsWith('l_')) {
@@ -603,7 +603,7 @@ function renderDevlanLiveOverlaySvg(missionId) {
   // 미션 07: Quarry Sighted 상태 배지
   if (missionId === 7) {
     out += `<rect x="114" y="126" width="72" height="13" rx="3" fill="${dv.quarrySighted ? '#7f1d1d' : '#1e293b'}" stroke="${dv.quarrySighted ? '#ef4444' : '#94a3b8'}" stroke-width="1"/>
-      <text x="150" y="135" fill="${dv.quarrySighted ? '#fecaca' : '#cbd5e1'}" font-size="7" font-weight="900" text-anchor="middle">${dv.quarrySighted ? '🎯 사냥감 포착!' : '⏳ 미발동(7-13스킵)'}</text>`;
+      <text x="150" y="135" fill="${dv.quarrySighted ? '#fecaca' : '#cbd5e1'}" font-size="7" font-weight="900" text-anchor="middle">${dv.quarrySighted ? '사냥감 포착!' : '미발동(7-13스킵)'}</text>`;
   }
 
   // 미션 08: 설치된 비콘 & 카운트다운 표시
@@ -626,7 +626,7 @@ function renderDevlanLiveOverlaySvg(missionId) {
     out += `<rect x="${hb.x - 2}" y="${hb.y - 2}" width="${hb.w + 4}" height="${hb.h + 4}" rx="4" fill="rgba(250,204,21,0.14)" stroke="#fde047" stroke-width="1.8" stroke-dasharray="4 2"/>`;
   }
 
-  // 살아 있는 아군 요원(도주 제외) 상단 지도 토큰 표시 (v6.39)
+  // 살아 있는 아군 요원(도주 제외) 상단 지도 토큰 표시 (v6.41)
   const myOps = (state.teams && state.teams.my && state.teams.my.operatives) || [];
   let allyDispIdx = 0;
   myOps.forEach((op) => {
@@ -744,7 +744,7 @@ function renderDevlanMapSvg(missionId, withLiveTokens = false, previewData = nul
     <circle cx="${x}" cy="${y}" r="3.5" fill="#fb923c"/>`;
   const escapeEdge = () => `
     <line x1="296" y1="8" x2="296" y2="212" stroke="#10b981" stroke-width="4" stroke-dasharray="6 4"/>
-    <text x="284" y="114" fill="#10b981" font-size="9" font-weight="900" text-anchor="middle" transform="rotate(-90 284 114)">탈출선 ➔</text>`;
+    <text x="284" y="114" fill="#10b981" font-size="9" font-weight="900" text-anchor="middle" transform="rotate(-90 284 114)">탈출선</text>`;
 
   let zones = '';
   let terrain = '';
@@ -847,8 +847,8 @@ function renderDevlanMapSvg(missionId, withLiveTokens = false, previewData = nul
   return `
     <div class="devlan-map-wrap space-y-2">
       <div class="pack-seg">
-        <button type="button" class="${!isAlt ? 'active-2024' : ''}" onclick="setDevlanTerrainMode(false)">🗺️ 공식 기호 (A~D)</button>
-        <button type="button" class="${isAlt ? 'active-2025' : ''}" onclick="setDevlanTerrainMode(true)">🧱 대체 배치 모드</button>
+        <button type="button" class="${!isAlt ? 'active-2024' : ''}" onclick="setDevlanTerrainMode(false)">공식 기호 (A~D)</button>
+        <button type="button" class="${isAlt ? 'active-2025' : ''}" onclick="setDevlanTerrainMode(true)">대체 배치 모드</button>
       </div>
       <svg viewBox="0 0 300 220" xmlns="http://www.w3.org/2000/svg">
         <rect x="0" y="0" width="300" height="220" fill="#0d131f"/>
@@ -878,8 +878,8 @@ function renderDevlanMapSvg(missionId, withLiveTokens = false, previewData = nul
       </div>
       ${isAlt && altLayout ? `
         <div class="devlan-alt-summary">
-          <div style="font-weight:900;color:#fde68a;font-size:11px;">🧱 필요 지형 요약: ${esc(altLayout.needSummary)}</div>
-          <div style="font-size:10px;color:#cbd5e1;margin-top:2px;">💡 맵 위의 지형 도형을 터치하면 대체 팁, NPO 토큰을 터치하면 해당 NPO 조종 창이 열립니다.</div>
+          <div style="font-weight:900;color:#fde68a;font-size:11px;">필요 지형 요약: ${esc(altLayout.needSummary)}</div>
+          <div style="font-size:10px;color:#cbd5e1;margin-top:2px;">맵 위의 지형 도형을 터치하면 대체 팁, NPO 토큰을 터치하면 해당 NPO 조종 창이 열립니다.</div>
         </div>
       ` : ''}
     </div>`;
@@ -901,7 +901,7 @@ function renderDevlanTopMapPanelHtml() {
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 flex-1" style="min-width:0;">
           <span class="badge badge-red mono">M${m.code}</span>
-          <span style="font-weight:900;font-size:13px;color:#fff;" class="truncate">🗺️ 전술 전체 지도 · 아군 ${aliveAlly}기 · 지상 NPO ${aliveNpo}기</span>
+          <span style="font-weight:900;font-size:13px;color:#fff;" class="truncate">전술 전체 지도 · 아군 ${aliveAlly}기 · 지상 NPO ${aliveNpo}기</span>
         </div>
         <div class="flex items-center gap-1 shrink-0">
           <button type="button" class="btn btn-xs btn-ghost-orange" onclick="toggleDevlanTopMap()">${open ? '지도 접기 ▲' : '지도 펼치기 ▼'}</button>
@@ -910,11 +910,11 @@ function renderDevlanTopMapPanelHtml() {
       ${open ? `
         ${renderDevlanMapSvg(m.id, true)}
         <div class="grid-2" style="gap:6px;">
-          <button type="button" class="btn btn-xs btn-ghost-cyan w-full" onclick="rollDevlanAlliesOnMap()">🎲 아군 배치 주사위 (${m.id===6 ? '1~4구역' : '1D6'})</button>
-          <button type="button" class="btn btn-xs btn-ghost-orange w-full" onclick="rollDevlanTermagantZoneDice()">🎲 터마건트 배치 주사위 (1~${m.dropZones})</button>
+          <button type="button" class="btn btn-xs btn-ghost-cyan w-full" onclick="rollDevlanAlliesOnMap()">아군 배치 주사위 (${m.id===6 ? '1~4구역' : '1D6'})</button>
+          <button type="button" class="btn btn-xs btn-ghost-orange w-full" onclick="rollDevlanTermagantZoneDice()">터마건트 배치 주사위 (1~${m.dropZones})</button>
         </div>
         ${diceTrayHtml}
-        ${dv.branchOutcome ? `<div class="rule-alert-cyan flex items-center justify-between gap-2" style="padding:7px 9px;border-color:${dv.branchOutcome==='win'?'var(--emerald)':'var(--red)'};"><div style="font-size:11.5px;font-weight:900;color:#fff;">${dv.branchOutcome==='win'?'🏆 미션 승리 달성!':'💀 미션 패배 기록'}${dv.nextMissionId ? ` → M${getDevlanMission(dv.nextMissionId).code}: ${esc(getDevlanMission(dv.nextMissionId).name)}` : ''}</div><button class="btn btn-xs ${dv.branchOutcome==='win'?'btn-emerald':'btn-orange'} shrink-0" onclick="openDevlanOutcomePopup()">다음 미션 시작</button></div>` : ''}${buildDevlanMissionLiveControlsHtml(m, dv)}
+        ${dv.branchOutcome ? `<div class="rule-alert-cyan flex items-center justify-between gap-2" style="padding:7px 9px;border-color:${dv.branchOutcome==='win'?'var(--emerald)':'var(--red)'};"><div style="font-size:11.5px;font-weight:900;color:#fff;">${dv.branchOutcome==='win'?'미션 승리 달성!':'미션 패배 기록'}${dv.nextMissionId ? ` → M${getDevlanMission(dv.nextMissionId).code}: ${esc(getDevlanMission(dv.nextMissionId).name)}` : ''}</div><button class="btn btn-xs ${dv.branchOutcome==='win'?'btn-emerald':'btn-orange'} shrink-0" onclick="openDevlanOutcomePopup()">다음 미션 시작</button></div>` : ''}${buildDevlanMissionLiveControlsHtml(m, dv)}
       ` : ''}
     </div>`;
 }
@@ -983,22 +983,22 @@ function buildDevlanStratReinforceHtml(m, dv) {
         : `<span class="badge badge-orange mono">TP ${state.tp} 미실행</span>`);
   const btnCls = !spec.eligible ? '' : (doneThisTp ? 'btn-emerald' : 'btn-orange');
   const btnTxt = !spec.eligible
-    ? `🔒 ${spec.btnLabel}`
+    ? `${spec.btnLabel}`
     : (doneThisTp
         ? `✓ TP ${state.tp} ${spec.btnLabel} 완료 (재실행)`
         : (aliveTerm >= 10
-            ? `⚠️ 터마건트 10/10 최대 — TP ${state.tp} 증원 생략 처리`
-            : `🎲 TP ${state.tp} ${spec.btnLabel} 실행`));
+            ? `터마건트 10/10 최대 — TP ${state.tp} 증원 생략 처리`
+            : `TP ${state.tp} ${spec.btnLabel} 실행`));
   return `
     <div class="op-section-box space-y-2" style="border-color:${!spec.eligible ? 'var(--border)' : (doneThisTp ? 'rgba(16,185,129,0.55)' : 'rgba(245,158,11,0.6)')};">
       <div class="flex items-center justify-between gap-2">
-        <span class="mono" style="font-size:10.5px;color:${doneThisTp?'var(--emerald)':'var(--orange)'};font-weight:900;">⚡ ${esc(spec.title)}</span>
+        <span class="mono" style="font-size:10.5px;color:${doneThisTp?'var(--emerald)':'var(--orange)'};font-weight:900;">${esc(spec.title)}</span>
         <div class="flex items-center gap-1 shrink-0">
           <span class="badge mono">생존 ${aliveTerm}/10</span>
           ${statusBadge}
         </div>
       </div>
-      ${!spec.eligible ? `<div style="font-size:10.5px;color:var(--muted);">⛔ ${esc(spec.blockedReason)}</div>` : ''}
+      ${!spec.eligible ? `<div style="font-size:10.5px;color:var(--muted);">${esc(spec.blockedReason)}</div>` : ''}
       <button type="button" class="btn btn-xs ${btnCls} w-full" ${!spec.eligible ? 'disabled' : ''} onclick="runDevlanStratReinforce()">${esc(btnTxt)}</button>
     </div>`;
 }
@@ -1042,20 +1042,20 @@ function buildDevlanMissionSpecificControlsHtml(m, dv) {
     return `
       <div class="op-section-box space-y-2">
         <div class="flex items-center justify-between gap-2">
-          <span class="mono" style="font-size:10.5px;color:var(--emerald);font-weight:900;">🏃 M01 아군 도주(Escape) 현황 · 목표 ${needEsc}명 이상</span>
+          <span class="mono" style="font-size:10.5px;color:var(--emerald);font-weight:900;">M01 아군 도주(Escape) 현황 · 목표 ${needEsc}명 이상</span>
           <span class="badge ${escCnt>=needEsc?'badge-emerald':'badge-orange'} mono">도주 ${escCnt}/${totalAllies} (잔여 ${remActive})</span>
         </div>
-        ${won ? `<div class="badge badge-emerald w-full" style="justify-content:center;padding:6px;">🏆 M01 승리 조건 달성! (${escCnt}/${totalAllies}명 탈출 완료)</div>` : ''}
+        ${won ? `<div class="badge badge-emerald w-full" style="justify-content:center;padding:6px;">M01 승리 조건 달성! (${escCnt}/${totalAllies}명 탈출 완료)</div>` : ''}
         <div class="flex gap-1" style="flex-wrap:wrap;">
           ${myOps.map(o => {
             const isEsc = dv.escapedAllyIds.includes(o.id);
             const dead = o.currentWounds <= 0 && !isEsc;
-            return `<button type="button" class="btn btn-xs ${isEsc?'btn-emerald':''}" ${dead?'disabled':''} onclick="toggleDevlanAllyEscaped('${o.id}')">${isEsc?'🏃 도주됨: ':''}${esc(o.name)}</button>`;
+            return `<button type="button" class="btn btn-xs ${isEsc?'btn-emerald':''}" ${dead?'disabled':''} onclick="toggleDevlanAllyEscaped('${o.id}')">${isEsc?'도주됨: ':''}${esc(o.name)}</button>`;
           }).join('')}
         </div>
         ${assigns.length ? `
           <div style="border-top:1px dashed var(--border);padding-top:6px;">
-            <div class="mono" style="font-size:10px;color:var(--orange);font-weight:800;margin-bottom:4px;">🎲 터마건트 10마리 개별 배치 구역 (10회 개별 추첨 · 구역 내 플레이어 배치)</div>
+            <div class="mono" style="font-size:10px;color:var(--orange);font-weight:800;margin-bottom:4px;">터마건트 10마리 개별 배치 구역 (10회 개별 추첨 · 구역 내 플레이어 배치)</div>
             <div class="flex gap-1" style="flex-wrap:wrap;">
               ${assigns.map(a => `<span class="badge badge-soft-red mono">${esc(a.name)} → ${a.zone}번 구역</span>`).join('')}
             </div>
@@ -1069,15 +1069,15 @@ function buildDevlanMissionSpecificControlsHtml(m, dv) {
     return `
       <div class="op-section-box space-y-2">
         <div class="flex items-center justify-between gap-2">
-          <span class="mono" style="font-size:10.5px;color:var(--orange);font-weight:900;">💥 M02 Destroy Tunnel (터널 파괴 · TP 2+)</span>
+          <span class="mono" style="font-size:10.5px;color:var(--orange);font-weight:900;">M02 Destroy Tunnel (터널 파괴 · TP 2+)</span>
           <span class="badge ${destCnt>=3?'badge-emerald':'badge-orange'} mono">파괴 ${destCnt}/3</span>
         </div>
-        ${destCnt >= 3 ? `<div class="badge badge-emerald w-full" style="justify-content:center;padding:6px;">🏆 모든 터널(3/3) 파괴 완료! M02 즉시 승리!</div>` : ''}
-        ${tpBlocked ? `<div style="font-size:10.5px;color:#fca5a5;">⛔ 공식 규칙: TP 1에는 Destroy Tunnel 미션 행동을 사용할 수 없습니다. (TP 2부터 활성화)</div>` : ''}
+        ${destCnt >= 3 ? `<div class="badge badge-emerald w-full" style="justify-content:center;padding:6px;">모든 터널(3/3) 파괴 완료! M02 즉시 승리!</div>` : ''}
+        ${tpBlocked ? `<div style="font-size:10.5px;color:#fca5a5;">공식 규칙: TP 1에는 Destroy Tunnel 미션 행동을 사용할 수 없습니다. (TP 2부터 활성화)</div>` : ''}
         <div class="grid-3">
           ${dv.m2Tunnels.map(t => `
             <button type="button" class="btn btn-xs ${t.destroyed?'btn-emerald':'btn-orange'}" ${(tpBlocked || t.destroyed)?'disabled':''} onclick="openM2DestroyTunnelModal(${t.id})">
-              ${t.destroyed ? `✓ 터널#${t.id} 파괴됨` : `💥 터널#${t.id} 파괴`}
+              ${t.destroyed ? `✓ 터널#${t.id} 파괴됨` : `터널#${t.id} 파괴`}
             </button>`).join('')}
         </div>
       </div>`;
@@ -1093,17 +1093,17 @@ function buildDevlanMissionSpecificControlsHtml(m, dv) {
     return `
       <div class="op-section-box space-y-2">
         <div class="flex items-center justify-between gap-2">
-          <span class="mono" style="font-size:10.5px;color:var(--cyan);font-weight:900;">📡 M03 SCAN &amp; 탈출 기록</span>
-          <button type="button" class="btn btn-xs btn-cyan shrink-0" onclick="openM3ScanModal()">📡 SCAN 행동 (1AP)</button>
+          <span class="mono" style="font-size:10.5px;color:var(--cyan);font-weight:900;">M03 SCAN &amp; 탈출 기록</span>
+          <button type="button" class="btn btn-xs btn-cyan shrink-0" onclick="openM3ScanModal()">SCAN 행동 (1AP)</button>
         </div>
         <div style="font-size:10.5px;color:#cbd5e1;">스캔 보유: <b>${dv.m3ScannedOpIds.length}명</b> · 탈출: <b>${escCnt}/${totalAllies}</b> (목표 ${needEsc}명+ · 스캔 보유 탈출 <b>${escWithScan}명</b>)</div>
-        ${won ? `<div class="badge badge-emerald w-full" style="justify-content:center;padding:6px;">🏆 M03 승리! 스캔 마커 보유 요원 탈출 완료!</div>` : ''}
+        ${won ? `<div class="badge badge-emerald w-full" style="justify-content:center;padding:6px;">M03 승리! 스캔 마커 보유 요원 탈출 완료!</div>` : ''}
         <div class="flex gap-1" style="flex-wrap:wrap;">
           ${myOps.map(o => {
             const isEsc = dv.escapedAllyIds.includes(o.id);
             const hasScan = dv.m3ScannedOpIds.includes(o.id);
             const dead = o.currentWounds <= 0 && !isEsc;
-            return `<button type="button" class="btn btn-xs ${isEsc?'btn-emerald':(hasScan?'btn-ghost-cyan':'')}" ${dead?'disabled':''} onclick="toggleDevlanAllyEscaped('${o.id}')">${hasScan?'📡':''}${isEsc?'🏃탈출: ':''}${esc(o.name)}</button>`;
+            return `<button type="button" class="btn btn-xs ${isEsc?'btn-emerald':(hasScan?'btn-ghost-cyan':'')}" ${dead?'disabled':''} onclick="toggleDevlanAllyEscaped('${o.id}')">${hasScan?ktTokenSvg('detected',14):''}${isEsc?'[탈출] ':''}${esc(o.name)}</button>`;
           }).join('')}
         </div>
       </div>`;
@@ -1116,15 +1116,15 @@ function buildDevlanMissionSpecificControlsHtml(m, dv) {
     return `
       <div class="op-section-box space-y-2">
         <div class="flex items-center justify-between gap-2">
-          <span class="mono" style="font-size:10.5px;color:var(--cyan);font-weight:900;">🔍 M04 수색 덱 &amp; 소굴(Lair) ${lairCnt}/3</span>
-          <button type="button" class="btn btn-xs btn-cyan shrink-0" ${!dv.sideDeck.length?'disabled':''} onclick="openM4SearchModal()">🔍 수색 실행 (${dv.sideDeck.length}장)</button>
+          <span class="mono" style="font-size:10.5px;color:var(--cyan);font-weight:900;">M04 수색 덱 &amp; 소굴(Lair) ${lairCnt}/3</span>
+          <button type="button" class="btn btn-xs btn-cyan shrink-0" ${!dv.sideDeck.length?'disabled':''} onclick="openM4SearchModal()">수색 실행 (${dv.sideDeck.length}장)</button>
         </div>
         ${dv.m4IgnoreRedrawUses > 0 ? `<div class="badge badge-orange">🃏 카드 8 효과 보유: NPO 카드 무시 후 재뽑기 ${dv.m4IgnoreRedrawUses}회 가능</div>` : ''}
-        ${won ? `<div class="badge badge-emerald w-full" style="justify-content:center;padding:6px;">🏆 M04 승리 조건 달성! (소굴 3개 발견 · 아군 ${myCtrl}개 통제)</div>` : ''}
+        ${won ? `<div class="badge badge-emerald w-full" style="justify-content:center;padding:6px;">M04 승리 조건 달성! (소굴 3개 발견 · 아군 ${myCtrl}개 통제)</div>` : ''}
         <div class="space-y-1">
           ${dv.m4Lairs.length ? dv.m4Lairs.map((l, i) => `
             <div class="flex items-center justify-between gap-1" style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:4px 7px;">
-              <span style="font-size:11px;font-weight:800;color:#fff;">🔥 Lair #${i+1} (카드 ${l.card})</span>
+              <span style="font-size:11px;font-weight:800;color:#fff;">Lair #${i+1} (카드 ${l.card})</span>
               <div class="flex gap-1">
                 <button type="button" class="btn btn-xs ${l.controlledBy==='my'?'btn-cyan':''}" style="min-height:24px;" onclick="setM4LairControl(${i},'my')">내 팀</button>
                 <button type="button" class="btn btn-xs ${l.controlledBy==='enemy'?'btn-red':''}" style="min-height:24px;" onclick="setM4LairControl(${i},'enemy')">적</button>
@@ -1140,13 +1140,13 @@ function buildDevlanMissionSpecificControlsHtml(m, dv) {
     return `
       <div class="op-section-box space-y-2">
         <div class="flex items-center justify-between gap-2">
-          <span class="mono" style="font-size:10.5px;color:var(--orange);font-weight:900;">⚠️ M05 매복 구역 최초 확인 (미확인 ${uncheckedCnt}곳)</span>
+          <span class="mono" style="font-size:10.5px;color:var(--orange);font-weight:900;">M05 매복 구역 최초 확인 (미확인 ${uncheckedCnt}곳)</span>
           <span class="badge badge-orange mono">재생 ${dv.rtTotalRegen||0}/3</span>
         </div>
         <div class="grid-3">
           ${[1, 2, 3].map(z => {
             const st = dv.m5Zones[z] || { checked: false, card: null };
-            return `<button type="button" class="btn btn-xs ${st.checked?'btn-emerald':'btn-orange'}" ${st.checked?'disabled':''} onclick="checkM5AmbushZone(${z})">${st.checked ? `✓ 구역${z}(${st.card})` : `🔍 구역 ${z} 확인`}</button>`;
+            return `<button type="button" class="btn btn-xs ${st.checked?'btn-emerald':'btn-orange'}" ${st.checked?'disabled':''} onclick="checkM5AmbushZone(${z})">${st.checked ? `✓ 구역${z}(${st.card})` : `구역 ${z} 확인`}</button>`;
           }).join('')}
         </div>
         <div style="font-size:10px;color:var(--muted);">최초 확인 구역에서만 매복 카드를 뽑으며, 마지막 미확인 구역은 공식 규칙에 따라 13번(레드 테러 출현)이 확정 처리됩니다.</div>
@@ -1158,7 +1158,7 @@ function buildDevlanMissionSpecificControlsHtml(m, dv) {
     return `
       <div class="op-section-box space-y-2">
         <div class="flex items-center justify-between gap-2">
-          <span class="mono" style="font-size:10.5px;color:var(--cyan);font-weight:900;">🧭 M06 구역별 승리 판정 (적 장악 범위 제외)</span>
+          <span class="mono" style="font-size:10.5px;color:var(--cyan);font-weight:900;">M06 구역별 승리 판정 (적 장악 범위 제외)</span>
           <button type="button" class="btn btn-xs btn-cyan shrink-0" onclick="openM6ZoneTrackerModal()">구역·통제 편집</button>
         </div>
         <div class="grid-4">
@@ -1166,9 +1166,9 @@ function buildDevlanMissionSpecificControlsHtml(m, dv) {
         </div>
         <div style="font-size:11px;color:#e2e8f0;line-height:1.45;">
           • 구역 ${res.zone} 아군 APL: <b style="color:var(--cyan);">${res.allyApl}</b> vs NPO APL: <b style="color:var(--orange);">${res.npoApl}</b> (차이 <b>${res.diff >= 0 ? '+' : ''}${res.diff}</b> · 목표 +4 이상)<br>
-          • 생존 아군 전원 집결: <b>${res.allAlliesInZone ? '✅ 예' : '❌ 아니오'}</b> · 레드 테러 해당 구역 없음: <b>${!res.rtInZone ? '✅ 예' : '❌ 있음'}</b>
+          • 생존 아군 전원 집결: <b>${res.allAlliesInZone ? '예' : '아니오'}</b> · 레드 테러 해당 구역 없음: <b>${!res.rtInZone ? '예' : '있음'}</b>
         </div>
-        ${res.victory ? `<div class="badge badge-emerald w-full" style="justify-content:center;padding:6px;">🏆 M06 승리 조건 충족! (구역 ${res.zone} 아군 APL 우위 +${res.diff})</div>` : ''}
+        ${res.victory ? `<div class="badge badge-emerald w-full" style="justify-content:center;padding:6px;">M06 승리 조건 충족! (구역 ${res.zone} 아군 APL 우위 +${res.diff})</div>` : ''}
       </div>`;
   }
 
@@ -1176,11 +1176,11 @@ function buildDevlanMissionSpecificControlsHtml(m, dv) {
     return `
       <div class="op-section-box space-y-2">
         <div class="flex items-center justify-between gap-2">
-          <span class="mono" style="font-size:10.5px;color:${dv.quarrySighted?'#fca5a5':'var(--orange)'};font-weight:900;">🎯 M07 Quarry Sighted (구역 4 · 2" 이내)</span>
+          <span class="mono" style="font-size:10.5px;color:${dv.quarrySighted?'#fca5a5':'var(--orange)'};font-weight:900;">M07 Quarry Sighted (구역 4 · 2" 이내)</span>
           <span class="badge ${dv.quarrySighted?'badge-red':'badge-orange'}">${dv.quarrySighted ? '발동됨 (7~13 활성)' : '미발동 (7~13 스킵)'}</span>
         </div>
         ${!dv.quarrySighted ? `
-          <button type="button" class="btn btn-sm btn-red w-full" onclick="triggerM7QuarrySighted()">🚨 구역 4 (2" 이내 이동 완료) → Quarry Sighted 발동!</button>
+          <button type="button" class="btn btn-sm btn-red w-full" onclick="triggerM7QuarrySighted()">구역 4 (2" 이내 이동 완료) → Quarry Sighted 발동!</button>
         ` : `<div style="font-size:11px;color:#fecaca;">레드 테러 등장 가능 상태입니다. 지하 잠복 시 최대 체력 영구 감소(1D6+4)가 자동 연동됩니다.</div>`}
       </div>`;
   }
@@ -1190,19 +1190,19 @@ function buildDevlanMissionSpecificControlsHtml(m, dv) {
     return `
       <div class="op-section-box space-y-2">
         <div class="flex items-center justify-between gap-2">
-          <span class="mono" style="font-size:10.5px;color:var(--orange);font-weight:900;">☄️ M08 비콘 전용 관리 · 레드 테러 비콘 피해 ${dv.beaconDamage||0}/35</span>
-          <button type="button" class="btn btn-xs btn-orange shrink-0" onclick="openM8PlantBeaconModal()">📡 비콘 설치 (1AP)</button>
+          <span class="mono" style="font-size:10.5px;color:var(--orange);font-weight:900;">M08 비콘 전용 관리 · 레드 테러 비콘 피해 ${dv.beaconDamage||0}/35</span>
+          <button type="button" class="btn btn-xs btn-orange shrink-0" onclick="openM8PlantBeaconModal()">비콘 설치 (1AP)</button>
         </div>
-        ${(dv.beaconDamage || 0) >= 35 ? `<div class="badge badge-emerald w-full" style="justify-content:center;padding:6px;">🏆 레드 테러 비콘 누적 피해 ${dv.beaconDamage}/35 달성! M08 승리!</div>` : ''}
+        ${(dv.beaconDamage || 0) >= 35 ? `<div class="badge badge-emerald w-full" style="justify-content:center;padding:6px;">레드 테러 비콘 누적 피해 ${dv.beaconDamage}/35 달성! M08 승리!</div>` : ''}
         ${activeBeacons.length ? activeBeacons.map(b => `
           <div class="flex items-center justify-between gap-2" style="background:var(--card);border:1px solid rgba(245,158,11,0.5);border-radius:8px;padding:5px 8px;">
             <div style="font-size:11px;min-width:0;" class="flex-1">
-              <b style="color:#fde68a;">📡 비콘 #${b.num}</b> (${esc(b.planterName)} · ${esc(b.locationNote)})
+              <b style="color:#fde68a;">비콘 #${b.num}</b> (${esc(b.planterName)} · ${esc(b.locationNote)})
               <div class="mono" style="font-size:10px;color:${b.countdown<=1?'#fca5a5':'var(--cyan)'};">폭발까지 남은 운용/대응: <b>${b.countdown}</b></div>
             </div>
             <div class="flex gap-1 shrink-0">
               <button type="button" class="btn btn-xs" onclick="decrementM8BeaconManual('${b.id}')">-1</button>
-              <button type="button" class="btn btn-xs btn-red" onclick="openM8BeaconDetonateModal('${b.id}')">💥 폭발</button>
+              <button type="button" class="btn btn-xs btn-red" onclick="openM8BeaconDetonateModal('${b.id}')">폭발</button>
             </div>
           </div>`).join('') : `<div style="font-size:10.5px;color:var(--dim);">설치된 활성 비콘 없음. [비콘 설치 (1AP)]로 설치하면 매 운용·대응 종료 시 카운트다운이 자동 감소합니다.</div>`}
       </div>`;
@@ -1212,11 +1212,11 @@ function buildDevlanMissionSpecificControlsHtml(m, dv) {
   return `
     <div class="op-section-box space-y-2">
       <div class="flex items-center justify-between gap-2">
-        <span class="mono" style="font-size:10.5px;color:var(--orange);font-weight:900;">🔥 M09 영웅적 저항 (Heroic Defiance)</span>
-        <button type="button" class="btn btn-xs btn-orange shrink-0" onclick="openM9HeroicDefianceModal()">🔥 영웅적 저항 적용</button>
+        <span class="mono" style="font-size:10.5px;color:var(--orange);font-weight:900;">M09 영웅적 저항 (Heroic Defiance)</span>
+        <button type="button" class="btn btn-xs btn-orange shrink-0" onclick="openM9HeroicDefianceModal()">영웅적 저항 적용</button>
       </div>
       ${dv.m9DefianceHistory.length ? dv.m9DefianceHistory.slice(0, 3).map(h => `
-        <div style="font-size:10.5px;color:#a7f3d0;">✅ [TP${h.tp}] <b>${esc(h.opName)}</b> (1D6=${h.roll}): ${esc(h.summary)}</div>`).join('')
+        <div style="font-size:10.5px;color:#a7f3d0;">[TP${h.tp}] <b>${esc(h.opName)}</b> (1D6=${h.roll}): ${esc(h.summary)}</div>`).join('')
         : `<div style="font-size:10.5px;color:var(--dim);">레드 테러를 0W로 깎으면 요원 선택·체력 회복·APL 증가·NPO 덱 조작을 직접 적용할 수 있습니다.</div>`}
     </div>`;
 }
@@ -1234,15 +1234,15 @@ function toggleDevlanAllyEscaped(opId) {
     dv.escapedAllyIds.splice(idx, 1);
     op.escaped = false;
     if (op.currentWounds > 0) op.ready = true;
-    toast(`↩️ ${op.name} 도주 기록 취소`);
+    toast(`${op.name} 도주 기록 취소`);
   } else {
     pushUndo(`${op.name} 도주(Escape) 기록`);
     dv.escapedAllyIds.push(opId);
     op.escaped = true;
     op.ready = false;
     op.remAp = 0;
-    addBattleLog(`🏃 [${op.name}] 탈출선 돌파 도주 완료!`);
-    toast(`🏃 ${op.name} 도주 기록 완료!`);
+    addBattleLog(`[${op.name}] 탈출선 돌파 도주 완료!`);
+    toast(`${op.name} 도주 기록 완료!`);
   }
   saveState();
   renderTracker();
@@ -1254,11 +1254,11 @@ function toggleDevlanAllyEscaped(opId) {
 function openM2DestroyTunnelModal(tunnelId) {
   const dv = state.devlan;
   ensureDevlanStateFields(dv);
-  if (state.tp < 2) { toastWarn('⛔ TP 1에는 Destroy Tunnel 행동을 사용할 수 없습니다.'); return; }
+  if (state.tp < 2) { toastWarn('TP 1에는 Destroy Tunnel 행동을 사용할 수 없습니다.'); return; }
   const tunnel = dv.m2Tunnels.find(t => t.id === tunnelId);
   if (!tunnel || tunnel.destroyed) { toastWarn('이미 파괴된 터널입니다.'); return; }
   const eligible = state.teams.my.operatives.filter(o => o.currentWounds > 0);
-  document.getElementById('tr-title').textContent = `💥 터널 #${tunnel.id} 파괴 (Destroy Tunnel · 1AP)`;
+  document.getElementById('tr-title').textContent = `터널 #${tunnel.id} 파괴 (Destroy Tunnel · 1AP)`;
   document.getElementById('tr-body').innerHTML = `
     <div class="space-y-2" style="font-size:12px;color:#e2e8f0;">
       <div>목표물을 점령 중인 아군 요원을 선택해 <b>Destroy Tunnel (1 AP)</b>을 실행합니다.</div>
@@ -1275,7 +1275,7 @@ function openM2DestroyTunnelModal(tunnelId) {
     </div>
     <div class="grid-2 mt-2">
       <button class="btn" onclick="closeTriggerModal()">취소</button>
-      <button class="btn btn-red" onclick="executeM2DestroyTunnel(${tunnel.id})">💥 터널 파괴 실행 (-1 AP)</button>
+      <button class="btn btn-red" onclick="executeM2DestroyTunnel(${tunnel.id})">터널 파괴 실행 (-1 AP)</button>
     </div>`;
   document.getElementById('modal-trigger').classList.remove('hidden');
 }
@@ -1284,12 +1284,12 @@ function executeM2DestroyTunnel(tunnelId) {
   const dv = state.devlan;
   ensureDevlanStateFields(dv);
   const inCtrl = document.getElementById('m2-dt-in-ctrl') && document.getElementById('m2-dt-in-ctrl').checked;
-  if (inCtrl) { toastWarn('⛔ 적 장악 범위 안에 있는 요원은 Destroy Tunnel을 사용할 수 없습니다.'); return; }
+  if (inCtrl) { toastWarn('적 장악 범위 안에 있는 요원은 Destroy Tunnel을 사용할 수 없습니다.'); return; }
   const opId = document.getElementById('m2-dt-op') ? document.getElementById('m2-dt-op').value : '';
   const op = getOp(opId, 'my');
   const tunnel = dv.m2Tunnels.find(t => t.id === tunnelId);
   if (!tunnel || tunnel.destroyed) { closeTriggerModal(); return; }
-  if (op && getRemAp(op) < 1) { toastWarn(`⚠️ ${op.name}의 잔여 AP가 부족합니다 (1 AP 필요).`); return; }
+  if (op && getRemAp(op) < 1) { toastWarn(`${op.name}의 잔여 AP가 부족합니다 (1 AP 필요).`); return; }
 
   pushUndo(`M02 터널 #${tunnel.id} 파괴`);
   if (op) {
@@ -1314,12 +1314,12 @@ function executeM2DestroyTunnel(tunnelId) {
   }
 
   const allDestroyed = dv.m2Tunnels.every(t => t.destroyed);
-  addBattleLog(`💥 [M02] 터널 #${tunnel.id} 파괴! ${dmgNote}`);
+  addBattleLog(`[M02] 터널 #${tunnel.id} 파괴! ${dmgNote}`);
   saveState();
   closeTriggerModal();
   renderTracker();
   if (!document.getElementById('modal-devlan-deck').classList.contains('hidden')) renderDevlanDeckModal();
-  toast(allDestroyed ? `🏆 모든 터널(3/3) 파괴 완료! M02 승리! (${dmgNote})` : `💥 터널 #${tunnel.id} 파괴! ${dmgNote}`);
+  toast(allDestroyed ? `모든 터널(3/3) 파괴 완료! M02 승리! (${dmgNote})` : `터널 #${tunnel.id} 파괴! ${dmgNote}`);
   if (allDestroyed) setTimeout(() => checkDevlanAutoOutcome('tunnel'), 250);
 }
 
@@ -1329,11 +1329,11 @@ function openM3ScanModal() {
   ensureDevlanStateFields(dv);
   const rt = state.teams.enemy.operatives.find(o => o.isRedTerror);
   if (!rt || rt.rtUnderground) {
-    toastWarn('⚠️ 레드 테러가 현재 지하에 있어 유효 대상이 아닙니다! 지상 출현 후 스캔하세요.');
+    toastWarn('레드 테러가 현재 지하에 있어 유효 대상이 아닙니다! 지상 출현 후 스캔하세요.');
     return;
   }
   const eligible = state.teams.my.operatives.filter(o => o.currentWounds > 0 && !dv.escapedAllyIds.includes(o.id));
-  document.getElementById('tr-title').textContent = '📡 M03 SCAN 행동 (1 AP)';
+  document.getElementById('tr-title').textContent = 'M03 SCAN 행동 (1 AP)';
   document.getElementById('tr-body').innerHTML = `
     <div class="space-y-2" style="font-size:12px;color:#e2e8f0;">
       <div>레드 테러가 유효 대상일 때 <b>1D6 + 거리(인치) ≤ 9</b>이면 스캔 마커를 획득합니다.</div>
@@ -1351,7 +1351,7 @@ function openM3ScanModal() {
     <div id="m3-scan-result"></div>
     <div id="m3-scan-btns" class="grid-2 mt-2">
       <button class="btn" onclick="closeTriggerModal()">닫기</button>
-      <button class="btn btn-cyan" onclick="executeM3ScanRoll()">🎲 1D6 스캔 판정 (-1 AP)</button>
+      <button class="btn btn-cyan" onclick="executeM3ScanRoll()">1D6 스캔 판정 (-1 AP)</button>
     </div>`;
   document.getElementById('modal-trigger').classList.remove('hidden');
 }
@@ -1363,7 +1363,7 @@ function executeM3ScanRoll() {
   const dist = Math.max(1, parseInt(document.getElementById('m3-scan-dist').value, 10) || 5);
   const op = getOp(opId, 'my');
   if (!op) return;
-  if (getRemAp(op) < 1) { toastWarn(`⚠️ ${op.name}의 잔여 AP가 부족합니다 (1 AP 필요).`); return; }
+  if (getRemAp(op) < 1) { toastWarn(`${op.name}의 잔여 AP가 부족합니다 (1 AP 필요).`); return; }
   pushUndo(`${op.name} M03 SCAN`);
   op.remAp = Math.max(0, getRemAp(op) - 1);
   if (!Array.isArray(op.actionsUsed)) op.actionsUsed = [];
@@ -1375,13 +1375,13 @@ function executeM3ScanRoll() {
     dv.m3ScannedOpIds.push(op.id);
     op.hasScanMarker = true;
   }
-  addBattleLog(`📡 [M03 SCAN] ${op.name}: 1D6(${d}) + 거리(${dist}") = ${total} ${ok ? '≤ 9 성공! 스캔 마커 획득' : '> 9 실패'}`);
+  addBattleLog(`[M03 SCAN] ${op.name}: 1D6(${d}) + 거리(${dist}") = ${total} ${ok ? '≤ 9 성공! 스캔 마커 획득' : '> 9 실패'}`);
   saveState();
   renderTracker();
   document.getElementById('m3-scan-result').innerHTML = `
     <div class="dice-row"><div class="die ${ok?'die-crit':'die-miss'} die-anim"><span>${d}</span><span class="die-tag">1D6</span></div></div>
     <div class="rule-alert text-center" style="font-size:12.5px;font-weight:900;${ok?'border-color:var(--emerald);background:var(--emerald-bg);color:#a7f3d0;':''}">
-      ${d} + ${dist}" = ${total} → ${ok ? `📡 스캔 성공! [${esc(op.name)}] 스캔 마커 획득!` : '스캔 실패 (> 9)'}
+      ${d} + ${dist}" = ${total} → ${ok ? `스캔 성공! [${esc(op.name)}] 스캔 마커 획득!` : '스캔 실패 (> 9)'}
     </div>`;
   document.getElementById('m3-scan-btns').innerHTML = `<button class="btn btn-emerald w-full" style="grid-column:span 2;" onclick="closeTriggerModal()">확인</button>`;
 }
@@ -1392,7 +1392,7 @@ function openM4SearchModal() {
   ensureDevlanStateFields(dv);
   if (!dv.sideDeck || !dv.sideDeck.length) { toast('남은 수색 카드가 없습니다.'); return; }
   const aliveAllies = state.teams.my.operatives.filter(o => o.currentWounds > 0);
-  document.getElementById('tr-title').textContent = `🔍 M04 수색 덱 뽑기 (남은 ${dv.sideDeck.length}장)`;
+  document.getElementById('tr-title').textContent = `M04 수색 덱 뽑기 (남은 ${dv.sideDeck.length}장)`;
   document.getElementById('tr-body').innerHTML = `
     <div class="space-y-2" style="font-size:12px;color:#e2e8f0;">
       <div>수색(1 AP)을 수행하는 활성 아군 요원을 선택하세요. 카드 결과(CP, 피해, APL -1, 리퍼 스웜 무료 근접전 등)가 즉시 적용됩니다.</div>
@@ -1402,7 +1402,7 @@ function openM4SearchModal() {
     </div>
     <div class="grid-2 mt-2">
       <button class="btn" onclick="closeTriggerModal()">취소</button>
-      <button class="btn btn-cyan" onclick="executeM4SearchDraw()">🔍 수색 카드 1장 뽑기</button>
+      <button class="btn btn-cyan" onclick="executeM4SearchDraw()">수색 카드 1장 뽑기</button>
     </div>`;
   document.getElementById('modal-trigger').classList.remove('hidden');
 }
@@ -1436,10 +1436,10 @@ function placeM4SearchPeek(where) {
   if (idx >= 0) dv.sideDeck.splice(idx, 1);
   if (where === 'top') dv.sideDeck.push(card);
   else dv.sideDeck.unshift(card);
-  addBattleLog(`🔍 [M04 카드 9] 수색 덱 다음 카드 [${card}번] → ${where === 'top' ? '맨 위' : '맨 아래'} 배치`);
+  addBattleLog(`[M04 카드 9] 수색 덱 다음 카드 [${card}번] → ${where === 'top' ? '맨 위' : '맨 아래'} 배치`);
   saveState();
   closeTriggerModal();
-  toast(`🔍 다음 수색 카드 [${card}번]을 덱 ${where === 'top' ? '맨 위' : '맨 아래'}에 배치했습니다.`);
+  toast(`다음 수색 카드 [${card}번]을 덱 ${where === 'top' ? '맨 위' : '맨 아래'}에 배치했습니다.`);
 }
 
 function useM4IgnoreRedrawCard() {
@@ -1449,7 +1449,7 @@ function useM4IgnoreRedrawCard() {
   dv.m4IgnoreRedrawUses -= 1;
   clearDevlanAutoClose();
   devlanDrawLock = false;
-  addBattleLog(`🔄 [M04 카드 8] NPO 카드 [${dv.lastCard}] 무시 후 다시 뽑기 실행`);
+  addBattleLog(`[M04 카드 8] NPO 카드 [${dv.lastCard}] 무시 후 다시 뽑기 실행`);
   saveState();
   drawDevlanCard(true);
 }
@@ -1504,7 +1504,7 @@ function checkM5AmbushZone(zoneNum) {
     const added = spawnDevlanUnit('termagant', cnt, true, { dzNum: termZone, ready: false, order: 'conceal' });
     dv.lastSpawnNote = `레드 테러(구역 ${zoneNum}) + 터마건트 ${added}마리(구역 ${termZone} · 소진+은폐)`;
     dv.lastResult = {
-      title: `🦂 매복 13번 확정! (구역 ${zoneNum})`,
+      title: `매복 13번 확정! (구역 ${zoneNum})`,
       desc: `레드 테러가 [구역 ${zoneNum}]에 지상 출현! 추가 터마건트 ${added}마리가 [구역 ${termZone}]에 소진(Expended)+은폐(Conceal) 상태로 배치되었습니다.`
     };
   } else {
@@ -1512,16 +1512,16 @@ function checkM5AmbushZone(zoneNum) {
     const added = spawnDevlanUnit('termagant', cnt, true, { dzNum: zoneNum, ready: false, order: 'conceal' });
     dv.lastSpawnNote = `구역 ${zoneNum} 터마건트 +${added} (소진+은폐)`;
     dv.lastResult = {
-      title: `⚠️ 매복 결과 [${card}번] — 구역 ${zoneNum}`,
+      title: `매복 결과 [${card}번] — 구역 ${zoneNum}`,
       desc: `구역 ${zoneNum}에 터마건트 ${added}마리가 소진(Expended)+은폐(Conceal) 상태로 배치되었습니다.`
     };
   }
 
-  addBattleLog(`⚠️ [M05 구역 ${zoneNum} 확인] 카드 ${card} → ${dv.lastSpawnNote}`);
+  addBattleLog(`[M05 구역 ${zoneNum} 확인] 카드 ${card} → ${dv.lastSpawnNote}`);
   saveState();
   renderTracker();
   if (!document.getElementById('modal-devlan-deck').classList.contains('hidden')) renderDevlanDeckModal();
-  toast(`⚠️ 구역 ${zoneNum} 확인: ${dv.lastSpawnNote}`);
+  toast(`구역 ${zoneNum} 확인: ${dv.lastSpawnNote}`);
 }
 
 // M06: 구역 1~4 개별 선택 + 적 장악 범위 내 모델 제외 APL 계산 + 레드 테러 위치 확인
@@ -1586,15 +1586,15 @@ function openM6ZoneTrackerModal() {
       </div>`;
   };
 
-  document.getElementById('tr-title').textContent = `🧭 M06 플레이어 구역 1~4 판정기`;
+  document.getElementById('tr-title').textContent = `M06 플레이어 구역 1~4 판정기`;
   document.getElementById('tr-body').innerHTML = `
     <div class="rule-alert-cyan" style="font-size:11.5px;">
-      <b>선택 구역 ${res.zone}:</b> 아군 APL <b>${res.allyApl}</b> vs NPO APL <b>${res.npoApl}</b> (차이 ${res.diff>=0?'+':''}${res.diff}) · 전원집결:${res.allAlliesInZone?'✅':'❌'} · 레드테러없음:${!res.rtInZone?'✅':'❌'}
-      ${res.victory ? '<div style="color:var(--emerald);font-weight:900;margin-top:4px;">🏆 M06 승리 조건 충족!</div>' : ''}
+      <b>선택 구역 ${res.zone}:</b> 아군 APL <b>${res.allyApl}</b> vs NPO APL <b>${res.npoApl}</b> (차이 ${res.diff>=0?'+':''}${res.diff}) · 전원집결:${res.allAlliesInZone?'✓':'✕'} · 레드테러없음:${!res.rtInZone?'✓':'✕'}
+      ${res.victory ? '<div style="color:var(--emerald);font-weight:900;margin-top:4px;">M06 승리 조건 충족!</div>' : ''}
     </div>
-    <div class="mono" style="font-size:10px;color:var(--cyan);font-weight:800;">🛡️ 생존 아군 요원 (${aliveAllies.length})</div>
+    <div class="mono" style="font-size:10px;color:var(--cyan);font-weight:800;">생존 아군 요원 (${aliveAllies.length})</div>
     <div class="space-y-1">${aliveAllies.map(o => renderRow(o, 'badge-cyan')).join('')}</div>
-    <div class="mono" style="font-size:10px;color:var(--orange);font-weight:800;">🦂 생존 NPO (${aliveNpos.length})</div>
+    <div class="mono" style="font-size:10px;color:var(--orange);font-weight:800;">생존 NPO (${aliveNpos.length})</div>
     <div class="space-y-1">${aliveNpos.map(o => renderRow(o, 'badge-orange')).join('')}</div>
     <button class="btn btn-emerald w-full mt-2" onclick="closeTriggerModal()">확인</button>`;
   document.getElementById('modal-trigger').classList.remove('hidden');
@@ -1630,11 +1630,11 @@ function triggerM7QuarrySighted() {
   rt.rtUnderground = false;
   rt.rtMode = 'hunt';
   assignDevlanMapCoords(rt, 7, 4);
-  addBattleLog('🎯 [M07] Quarry Sighted 발동! 구역 4(2" 이내)에서 레드 테러 등장!');
+  addBattleLog('[M07] Quarry Sighted 발동! 구역 4(2" 이내)에서 레드 테러 등장!');
   saveState();
   renderTracker();
   if (!document.getElementById('modal-devlan-deck').classList.contains('hidden')) renderDevlanDeckModal();
-  toast('🎯 Quarry Sighted 발동! 이제 카드 7~13에서 레드 테러가 정상 운용됩니다.');
+  toast('Quarry Sighted 발동! 이제 카드 7~13에서 레드 테러가 정상 운용됩니다.');
 }
 
 // M08: 비콘 전용 관리 (1 AP, 3" 내 메모, D6 카운트다운, 활성화/대응 종료 자동 감소, 2D6 피해·고지 아래 제외, 레드 테러 비콘 피해만 별도 누적)
@@ -1642,7 +1642,7 @@ function openM8PlantBeaconModal() {
   const dv = state.devlan;
   ensureDevlanStateFields(dv);
   const aliveAllies = state.teams.my.operatives.filter(o => o.currentWounds > 0);
-  document.getElementById('tr-title').textContent = '📡 M08 비콘 설치 (Plant Beacon · 1 AP)';
+  document.getElementById('tr-title').textContent = 'M08 비콘 설치 (Plant Beacon · 1 AP)';
   document.getElementById('tr-body').innerHTML = `
     <div class="space-y-2" style="font-size:12px;color:#e2e8f0;">
       <div>요원 3" 이내에 비콘을 설치(1 AP 소모)하고 <b>1D6</b>으로 폭발 카운트다운을 결정합니다.</div>
@@ -1669,7 +1669,7 @@ function openM8PlantBeaconModal() {
     </div>
     <div class="grid-2 mt-2">
       <button class="btn" onclick="closeTriggerModal()">취소</button>
-      <button class="btn btn-orange" onclick="executeM8PlantBeacon()">📡 1 AP 소모 &amp; D6 설치</button>
+      <button class="btn btn-orange" onclick="executeM8PlantBeacon()">1 AP 소모 &amp; D6 설치</button>
     </div>`;
   document.getElementById('modal-trigger').classList.remove('hidden');
 }
@@ -1682,7 +1682,7 @@ function executeM8PlantBeacon() {
   const sec = (document.getElementById('m8-plant-sector') ? document.getElementById('m8-plant-sector').value : '150,110').split(',');
   const op = getOp(opId, 'my');
   if (!op) return;
-  if (getRemAp(op) < 1) { toastWarn(`⚠️ ${op.name}의 잔여 AP가 부족합니다 (1 AP 필요).`); return; }
+  if (getRemAp(op) < 1) { toastWarn(`${op.name}의 잔여 AP가 부족합니다 (1 AP 필요).`); return; }
 
   pushUndo(`${op.name} 비콘 설치`);
   op.remAp = Math.max(0, getRemAp(op) - 1);
@@ -1703,12 +1703,12 @@ function executeM8PlantBeacon() {
     x: Number(sec[0]) || 150,
     y: Number(sec[1]) || 110
   });
-  addBattleLog(`📡 [M08] ${op.name} 비콘 #${num} 설치 (${loc}) · 폭발 카운트다운 D6=${cd}`);
+  addBattleLog(`[M08] ${op.name} 비콘 #${num} 설치 (${loc}) · 폭발 카운트다운 D6=${cd}`);
   saveState();
   closeTriggerModal();
   renderTracker();
   if (!document.getElementById('modal-devlan-deck').classList.contains('hidden')) renderDevlanDeckModal();
-  toast(`📡 비콘 #${num} 설치 완료! 폭발까지 ${cd} 운용/대응 남음`);
+  toast(`비콘 #${num} 설치 완료! 폭발까지 ${cd} 운용/대응 남음`);
 }
 
 function decrementM8BeaconManual(beaconId) {
@@ -1757,7 +1757,7 @@ function openM8BeaconDetonateModal(beaconId) {
     ...state.teams.my.operatives.filter(o => o.currentWounds > 0).map(o => ({ teamKey:'my', op:o }))
   ];
 
-  document.getElementById('tr-title').textContent = `💥 비콘 #${b.num} 궤도 폭격 폭발!`;
+  document.getElementById('tr-title').textContent = `비콘 #${b.num} 궤도 폭격 폭발!`;
   document.getElementById('tr-body').innerHTML = `
     <div class="dice-row">
       <div class="die die-auto"><span>${rad}"</span><span class="die-tag">반경 1D6</span></div>
@@ -1775,7 +1775,7 @@ function openM8BeaconDetonateModal(beaconId) {
         <div class="flex items-center justify-between gap-2" style="background:var(--deep);border:1px solid var(--border);border-radius:8px;padding:6px 8px;font-size:11.5px;">
           <label class="flex items-center gap-2 flex-1" style="cursor:pointer;">
             <input type="checkbox" class="m8-hit-chk" data-team="${teamKey}" data-id="${op.id}" ${op.isRedTerror?'checked':''} style="width:16px;min-height:16px;">
-            <span>${teamKey==='enemy'?'🦂':'🛡️'} <b>${esc(op.name)}</b> (${op.currentWounds}/${op.maxWounds}W)</span>
+            <span>${teamKey==='enemy'?'[NPO]':'[아군]'} <b>${esc(op.name)}</b> (${op.currentWounds}/${op.maxWounds}W)</span>
           </label>
           <label class="flex items-center gap-1 shrink-0" style="font-size:10px;color:var(--cyan);cursor:pointer;">
             <input type="checkbox" class="m8-vantage-chk" data-id="${op.id}" onchange="toggleM8VantageExclude('${op.id}',this.checked)" style="width:14px;min-height:14px;">
@@ -1785,7 +1785,7 @@ function openM8BeaconDetonateModal(beaconId) {
     </div>
     <div class="grid-2 mt-2">
       <button class="btn" onclick="closeTriggerModal()">나중에 처리</button>
-      <button class="btn btn-red" onclick="applyM8BeaconExplosion()">💥 선택 대상 ${dmg} 피해 적용</button>
+      <button class="btn btn-red" onclick="applyM8BeaconExplosion()">선택 대상 ${dmg} 피해 적용</button>
     </div>`;
   document.getElementById('modal-trigger').classList.remove('hidden');
 }
@@ -1827,19 +1827,19 @@ function applyM8BeaconExplosion() {
     }
   });
   if (b) { b.detonated = true; b.countdown = 0; }
-  addBattleLog(`💥 [M08 비콘 #${b?b.num:''} 폭발] 반경 ${radius}" · ${dmg} DMG (${hitNames.join(', ') || '적중 없음'}) · 레드 테러 누적 ${dv.beaconDamage}/35`);
+  addBattleLog(`[M08 비콘 #${b?b.num:''} 폭발] 반경 ${radius}" · ${dmg} DMG (${hitNames.join(', ') || '적중 없음'}) · 레드 테러 누적 ${dv.beaconDamage}/35`);
   saveState();
   closeTriggerModal();
   renderTracker();
   if (!document.getElementById('modal-devlan-deck').classList.contains('hidden')) renderDevlanDeckModal();
   if (dv.beaconDamage >= 35) {
-    toast(`🏆 레드 테러 비콘 누적 피해 ${dv.beaconDamage}/35 달성! M08 캠페인 승리!`);
+    toast(`레드 테러 비콘 누적 피해 ${dv.beaconDamage}/35 달성! M08 캠페인 승리!`);
     setTimeout(() => checkDevlanAutoOutcome('beacon'), 250);
   } else if (rtDealt >= 8) {
-    toast(`💥 레드 테러에 ${rtDealt} 피해(8+ 달성)! 버린 카드 더미에서 1장 영구 제거(1·13 제외) 가능!`);
+    toast(`레드 테러에 ${rtDealt} 피해(8+ 달성)! 버린 카드 더미에서 1장 영구 제거(1·13 제외) 가능!`);
     setTimeout(() => checkDevlanAutoOutcome('hp'), 250);
   } else {
-    toast(`💥 비콘 폭발 적용 완료! (레드 테러 비콘 누적 ${dv.beaconDamage}/35)`);
+    toast(`비콘 폭발 적용 완료! (레드 테러 비콘 누적 ${dv.beaconDamage}/35)`);
     setTimeout(() => checkDevlanAutoOutcome('hp'), 250);
   }
 }
@@ -1852,7 +1852,7 @@ function openM9HeroicDefianceModal() {
   const aliveAllies = state.teams.my.operatives.filter(o => o.currentWounds > 0);
   if (!aliveAllies.length) { toastWarn('생존 아군 모델이 없습니다.'); return; }
   m9DefianceCtx = { opId: aliveAllies[0].id, roll: null };
-  document.getElementById('tr-title').textContent = '🔥 M09 영웅적 저항 (Heroic Defiance)';
+  document.getElementById('tr-title').textContent = 'M09 영웅적 저항 (Heroic Defiance)';
   document.getElementById('tr-body').innerHTML = `
     <div class="space-y-2" style="font-size:12px;color:#e2e8f0;">
       <div>레드 테러를 0W로 깎은 아군 요원을 선택해 1D6을 굴리고, 회복 및 추가 효과를 실제 상태에 적용합니다.</div>
@@ -1862,7 +1862,7 @@ function openM9HeroicDefianceModal() {
     </div>
     <div id="m9-dice-area"></div>
     <div id="m9-btn-area" class="mt-2">
-      <button class="btn btn-orange w-full" onclick="rollM9HeroicDefiance()">🎲 영웅적 저항 1D6 굴리기</button>
+      <button class="btn btn-orange w-full" onclick="rollM9HeroicDefiance()">영웅적 저항 1D6 굴리기</button>
     </div>`;
   document.getElementById('modal-trigger').classList.remove('hidden');
 }
@@ -1886,26 +1886,26 @@ function rollM9HeroicDefiance() {
     effectHtml = alreadyAplUsed
       ? `<b>5-6:</b> 체력 <b>+${d} 회복</b>! (단, ${esc(op.name)}은(는) 이미 게임당 1회 APL +1을 적용받았습니다.)`
       : `<b>5-6:</b> 게임 종료까지 <b>${esc(op.name)} APL +1 영구 증가</b> (요원당 1회) + <b>체력 +${d} 회복</b>!`;
-    btnsHtml = `<button class="btn btn-emerald w-full" onclick="applyM9HeroicEffect('apl')">✅ 체력 +${d} 회복${alreadyAplUsed?'':' & APL +1 영구 적용'}</button>`;
+    btnsHtml = `<button class="btn btn-emerald w-full" onclick="applyM9HeroicEffect('apl')">체력 +${d} 회복${alreadyAplUsed?'':' & APL +1 영구 적용'}</button>`;
   } else if (d >= 3) {
     effectHtml = `<b>3-4:</b> ${esc(op.name)} 체력 <b>+${d} 회복</b> + 즉시 <b>이동력 3" 제한 무료 행동(이동/돌격/후퇴)</b> 부여!`;
-    btnsHtml = `<button class="btn btn-cyan w-full" onclick="applyM9HeroicEffect('free3')">✅ 체력 +${d} 회복 &amp; 무료 3" 행동 기록</button>`;
+    btnsHtml = `<button class="btn btn-cyan w-full" onclick="applyM9HeroicEffect('free3')">체력 +${d} 회복 &amp; 무료 3" 행동 기록</button>`;
   } else {
     const nextCard = dv.deck.length ? dv.deck[dv.deck.length - 1] : null;
     effectHtml = `<b>1-2:</b> ${esc(op.name)} 체력 <b>+${d} 회복</b> + NPO 덱 다음 카드 확인: <b class="mono" style="color:var(--orange);font-size:15px;">${nextCard !== null ? `[${nextCard}번 카드]` : '(덱 비어 있음)'}</b>`;
     btnsHtml = nextCard !== null ? `
       <div class="space-y-2">
-        <button class="btn btn-red w-full" onclick="applyM9HeroicEffect('deck_discard')">🗑️ 체력 +${d} 회복 &amp; [${nextCard}번] 버리기</button>
+        <button class="btn btn-red w-full" onclick="applyM9HeroicEffect('deck_discard')">체력 +${d} 회복 &amp; [${nextCard}번] 버리기</button>
         <div class="grid-2">
-          <button class="btn btn-cyan" onclick="applyM9HeroicEffect('deck_top')">⬆️ 회복 &amp; 맨 위 유지</button>
-          <button class="btn btn-orange" onclick="applyM9HeroicEffect('deck_bottom')">⬇️ 회복 &amp; 맨 아래로</button>
+          <button class="btn btn-cyan" onclick="applyM9HeroicEffect('deck_top')">회복 &amp; 맨 위 유지</button>
+          <button class="btn btn-orange" onclick="applyM9HeroicEffect('deck_bottom')">회복 &amp; 맨 아래로</button>
         </div>
-      </div>` : `<button class="btn btn-emerald w-full" onclick="applyM9HeroicEffect('heal_only')">✅ 체력 +${d} 회복 적용</button>`;
+      </div>` : `<button class="btn btn-emerald w-full" onclick="applyM9HeroicEffect('heal_only')">체력 +${d} 회복 적용</button>`;
   }
 
   document.getElementById('m9-dice-area').innerHTML = `
     <div class="dice-row"><div class="die die-crit die-anim"><span>${d}</span><span class="die-tag">1D6</span></div></div>
-    <div class="rule-alert text-center" style="font-size:12px;line-height:1.5;">🔥 ${effectHtml}</div>`;
+    <div class="rule-alert text-center" style="font-size:12px;line-height:1.5;">${effectHtml}</div>`;
   document.getElementById('m9-btn-area').innerHTML = btnsHtml;
 }
 
@@ -1933,7 +1933,7 @@ function applyM9HeroicEffect(action) {
       summary += ' · (APL +1은 요원당 1회 이미 적용됨)';
     }
   } else if (action === 'free3') {
-    op.memo = ((op.memo ? op.memo + ' / ' : '') + '🔥무료 3" 이동·돌격·후퇴 가능').slice(0, 80);
+    op.memo = ((op.memo ? op.memo + ' / ' : '') + '무료 3" 이동·돌격·후퇴 가능').slice(0, 80);
     summary += ' · 무료 3" 제한 행동 부여';
   } else if (action === 'deck_discard' && dv.deck.length) {
     const c = dv.deck.pop();
@@ -1949,12 +1949,12 @@ function applyM9HeroicEffect(action) {
   }
 
   dv.m9DefianceHistory.unshift({ tp: state.tp, opId: op.id, opName: op.name, roll, summary, applied: true });
-  addBattleLog(`🔥 [M09 영웅적 저항] ${op.name} (1D6=${roll}): ${summary}`);
+  addBattleLog(`[M09 영웅적 저항] ${op.name} (1D6=${roll}): ${summary}`);
   saveState();
   closeTriggerModal();
   renderTracker();
   if (!document.getElementById('modal-devlan-deck').classList.contains('hidden')) renderDevlanDeckModal();
-  toast(`🔥 영웅적 저항 적용 완료! ${summary}`);
+  toast(`영웅적 저항 적용 완료! ${summary}`);
 }
 
 // ============================================================================
@@ -1983,11 +1983,11 @@ function renderDevlanHub() {
   const myEl = document.getElementById('dv-my-team-label');
   myEl.innerHTML = myTeam.operatives.length
     ? `${getFactionIconHtml(myTeam.factionId, true)}${esc(myTeam.label)} (${myTeam.operatives.length}명 편성됨)`
-    : `<span style="color:var(--orange);">⚠️ 아직 내 킬팀이 편성되지 않았습니다</span>`;
+    : `<span style="color:var(--orange);">아직 내 킬팀이 편성되지 않았습니다</span>`;
 
   const selM = getDevlanMission();
   const startBtn = document.getElementById('btn-start-devlan');
-  if (startBtn) { startBtn.textContent = `🦂 M${selM.code}. ${selM.name} 시작 (상단 지도 & NPO 자동 배치) →`; }
+  if (startBtn) { startBtn.textContent = `M${selM.code}. ${selM.name} 시작 (상단 지도 & NPO 자동 배치) →`; }
   document.getElementById('dv-mission-list').innerHTML = DEVLAN_MISSIONS.map(m => `
     <button class="mission-card-btn ${m.id === selM.id ? 'selected' : ''}" onclick="selectDevlanMission(${m.id})">
       <div class="flex items-center justify-between gap-2">
@@ -2015,7 +2015,7 @@ function renderDevlanHub() {
         <button type="button" class="flex items-center justify-between gap-2 w-full text-left" style="background:transparent;padding:0;color:inherit;" onclick="state.devlan.prologueOpen=!state.devlan.prologueOpen;saveState();renderDevlanHub();">
           <div style="min-width:0;">
             <div class="mono" style="font-size:9.5px;color:#fca5a5;font-weight:800;">캠페인 서막 // 배경 스토리</div>
-            <div style="font-weight:900;font-size:13.5px;color:#fff;margin-top:1px;" class="truncate">📖 ${esc(prologue.title)}</div>
+            <div style="font-weight:900;font-size:13.5px;color:#fff;margin-top:1px;" class="truncate">${esc(prologue.title)}</div>
           </div>
           <span class="badge badge-soft-red shrink-0">${pOpen ? '접기 ▲' : '읽기 ▼'}</span>
         </button>
@@ -2031,20 +2031,20 @@ function renderDevlanHub() {
       </div>
       ${story ? `
         <div class="devlan-story-box space-y-2">
-          <div class="mono" style="font-size:9.5px;color:#fca5a5;font-weight:800;">📜 작전 상황 브리핑</div>
+          <div class="mono" style="font-size:9.5px;color:#fca5a5;font-weight:800;">작전 상황 브리핑</div>
           <div style="font-size:12px;color:#f1f5f9;line-height:1.55;">${esc(story.brief)}</div>
-          <div class="devlan-why-box"><b>🎯 작전 핵심 이유:</b> ${esc(story.why)}</div>
+          <div class="devlan-why-box"><b>작전 핵심 이유:</b> ${esc(story.why)}</div>
         </div>
       ` : ''}
       ${renderDevlanMapSvg(selM.id, false)}
       <div class="rule-alert">
-        <div style="font-weight:800;color:var(--orange);margin-bottom:3px;">📦 초기 배치 &amp; 덱 규칙</div>
+        <div style="font-weight:800;color:var(--orange);margin-bottom:3px;">초기 배치 &amp; 덱 규칙</div>
         <div style="font-size:11px;line-height:1.45;">${esc(selM.setupSummary)}</div>
       </div>
       <div style="font-size:11px;color:#cbd5e1;line-height:1.45;">
-        <div><b>⚡ 전략 단계/특수:</b> ${esc(selM.stratGambit)}</div>
-        <div class="mt-1"><b>🎯 미션 행동:</b> ${esc(selM.missionAction)}</div>
-        <div class="mt-1" style="color:var(--emerald);"><b>🏆 승리 조건:</b> ${esc(selM.victory)}</div>
+        <div><b>전략 단계/특수:</b> ${esc(selM.stratGambit)}</div>
+        <div class="mt-1"><b>미션 행동:</b> ${esc(selM.missionAction)}</div>
+        <div class="mt-1" style="color:var(--emerald);"><b>승리 조건:</b> ${esc(selM.victory)}</div>
       </div>
       <div style="border-top:1px solid var(--border);padding-top:8px;">
         <div class="mono" style="font-size:10px;color:var(--muted);font-weight:800;margin-bottom:4px;">🃏 NPO 운용 카드 테이블 (1~13)</div>
@@ -2084,7 +2084,7 @@ function makeRedTerrorOp() {
     rtRegenTokens: 0,
     mapZone: 1, mapX: null, mapY: null,
     counteracted: false, limitedUsed: {}, markerColor: '', markerTag: '', statusTags: { cover:false, vantage:false, aura:false, guard:false, stunned:false, poisoned:false, carrying:false },
-    triggers: { fnp:0, dr:0, deathCheck:false, ignoreInj:true, tags:['🦂 보스','불사(생존 본능)','세로 6" 통제'], customAlert:'', customCond:'' },
+    triggers: { fnp:0, dr:0, deathCheck:false, ignoreInj:true, tags:['보스','불사(생존 본능)','세로 6" 통제'], customAlert:'', customCond:'' },
     slots: [],
     fixedWeapons: [W.dtPincerTail, W.dtScythingMaw, W.dtScythingLurk],
     customWeapons: []
@@ -2113,7 +2113,7 @@ function makeTermagantOp(num = '') {
     isTermagant: true,
     mapZone: 1, mapX: null, mapY: null,
     counteracted: false, limitedUsed: {}, markerColor: '', markerTag: '', statusTags: { cover:false, vantage:false, aura:false, guard:false, stunned:false, poisoned:false, carrying:false },
-    triggers: { fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['🤖 사격형'], customAlert:'', customCond:'' },
+    triggers: { fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['사격형'], customAlert:'', customCond:'' },
     slots: [],
     fixedWeapons: [W.dtFleshborer, W.dtTermClaws],
     customWeapons: []
@@ -2142,7 +2142,7 @@ function makeRipperSwarmOp() {
     isRipper: true,
     mapZone: 1, mapX: null, mapY: null,
     counteracted: false, limitedUsed: {}, markerColor: '', markerTag: '', statusTags: { cover:false, vantage:false, aura:false, guard:false, stunned:false, poisoned:false, carrying:false },
-    triggers: { fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['🤖 돌격형','Hidden Horrors'], customAlert:'', customCond:'' },
+    triggers: { fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['돌격형','Hidden Horrors'], customAlert:'', customCond:'' },
     slots: [],
     fixedWeapons: [W.dtRipperClaws],
     customWeapons: []
@@ -2207,7 +2207,7 @@ function rollDevlanSetupDice() {
       zoneLabel: `터마건트 ${v}기`,
       team: 'enemy'
     }));
-    animateDevlanDiceRoll('setup', `🎲 M${m.code} 초기 터마건트 3×D3 주사위`, finalDice, () => {
+    animateDevlanDiceRoll('setup', `M${m.code} 초기 터마건트 3×D3 주사위`, finalDice, () => {
       if (!devlanSetup) return;
       devlanSetup.zoneDice = d;
       devlanSetup.termagants = Math.min(10, d[0] + d[1] + d[2]);
@@ -2225,7 +2225,7 @@ function rollDevlanSetupDice() {
       { label: 'D3+6 합계', val: `${d}+6=${total}`, sides: 3, tag: `총 ${total}기`, team: 'count' },
       ...termZones
     ];
-    animateDevlanDiceRoll('setup', `🎲 M06 터마건트 ${total}기 개별 드롭존 주사위 (1~6)`, finalDice, () => {
+    animateDevlanDiceRoll('setup', `M06 터마건트 ${total}기 개별 드롭존 주사위 (1~6)`, finalDice, () => {
       if (!devlanSetup) return;
       devlanSetup.zoneDice = [d];
       devlanSetup.termagants = total;
@@ -2244,7 +2244,7 @@ function rollDevlanSetupM6TermagantZones() {
     const dz = Math.floor(Math.random() * m.dropZones) + 1;
     termZones.push({ label: `T${i}`, zone: dz, val: dz, sides: m.dropZones, zoneLabel: `드롭존 ${dz}번`, team: 'enemy' });
   }
-  animateDevlanDiceRoll('setup', `🎲 터마건트 ${total}기 드롭존 재배치 주사위 (1~${m.dropZones})`, termZones, () => {
+  animateDevlanDiceRoll('setup', `터마건트 ${total}기 드롭존 재배치 주사위 (1~${m.dropZones})`, termZones, () => {
     if (!devlanSetup) return;
     devlanSetup.m6TermagantZones = termZones.map(t => ({ label: t.label, zone: t.zone }));
   });
@@ -2266,7 +2266,7 @@ function rollM6PlayerZones() {
       team: 'ally'
     };
   });
-  animateDevlanDiceRoll('setup', '🎲 M06 아군 분산 배치 주사위 (1~4구역)', rolled, () => {
+  animateDevlanDiceRoll('setup', 'M06 아군 분산 배치 주사위 (1~4구역)', rolled, () => {
     if (!devlanSetup) return;
     devlanSetup.m6PlayerZones = rolled.map(r => ({ opId: r.opId, name: r.name, zone: r.zone }));
     devlanSetup.allyZones = devlanSetup.m6PlayerZones.slice();
@@ -2293,7 +2293,7 @@ function rollDevlanSetupAllyPositions() {
       team: 'ally'
     };
   });
-  animateDevlanDiceRoll('setup', `🎲 M${m.code} 아군 배치 위치 주사위 (1D6)`, rolled, () => {
+  animateDevlanDiceRoll('setup', `M${m.code} 아군 배치 위치 주사위 (1D6)`, rolled, () => {
     if (!devlanSetup) return;
     devlanSetup.allyZones = rolled.map(r => ({ opId: r.opId, name: r.name, zone: r.zone }));
   });
@@ -2303,7 +2303,7 @@ function rollSetupRandomDz() {
   if (!devlanSetup) return;
   const m = getDevlanMission(devlanSetup.missionId);
   const r = Math.floor(Math.random() * m.dropZones) + 1;
-  animateDevlanDiceRoll('setup', `🎲 랜덤 NPO 드롭존 주사위 (1~${m.dropZones})`, [
+  animateDevlanDiceRoll('setup', `랜덤 NPO 드롭존 주사위 (1~${m.dropZones})`, [
     { label: 'NPO 드롭존', val: r, sides: m.dropZones, zone: r, zoneLabel: `${r}번 구역`, team: 'enemy' }
   ], () => {
     if (!devlanSetup) return;
@@ -2341,8 +2341,8 @@ function renderDevlanSetupModal() {
   const allyRollCard = (m.id !== 6) ? `
     <div style="border-top:1px solid var(--border);padding-top:8px;" class="space-y-2">
       <div class="flex items-center justify-between gap-2">
-        <span style="font-weight:800;font-size:12px;color:var(--cyan);">🧭 아군 배치 위치 주사위 (1D6 · 지도 미리보기)</span>
-        <button class="btn btn-xs btn-cyan" onclick="rollDevlanSetupAllyPositions()">🎲 아군 위치 굴리기</button>
+        <span style="font-weight:800;font-size:12px;color:var(--cyan);">아군 배치 위치 주사위 (1D6 · 지도 미리보기)</span>
+        <button class="btn btn-xs btn-cyan" onclick="rollDevlanSetupAllyPositions()">아군 위치 굴리기</button>
       </div>
       ${devlanSetup.allyZones.length ? `
         <div class="flex gap-1" style="flex-wrap:wrap;">
@@ -2356,8 +2356,8 @@ function renderDevlanSetupModal() {
     diceSection = `
       <div class="card space-y-2" style="padding:12px;">
         <div class="flex items-center justify-between gap-2">
-          <span style="font-weight:800;font-size:12px;color:var(--orange);">🎲 ${label}</span>
-          <button class="btn btn-xs btn-orange" onclick="rollDevlanSetupDice()">🎲 3×D3 굴리기</button>
+          <span style="font-weight:800;font-size:12px;color:var(--orange);">${label}</span>
+          <button class="btn btn-xs btn-orange" onclick="rollDevlanSetupDice()">3×D3 굴리기</button>
         </div>
         ${devlanSetup.rolled ? `
           <div class="dice-row">
@@ -2371,16 +2371,16 @@ function renderDevlanSetupModal() {
           <div class="text-center" style="font-size:12px;font-weight:800;color:var(--emerald);">
             총 터마건트 ${devlanSetup.termagants}마리 주사위 배치 확정! (최대 10)
           </div>
-        ` : `<div class="text-center" style="font-size:12px;color:var(--muted);padding:8px;">[🎲 3×D3 굴리기]를 눌러 구역별 초기 터마건트 수를 주사위로 결정하세요.</div>`}
+        ` : `<div class="text-center" style="font-size:12px;color:var(--muted);padding:8px;">[3×D3 굴리기]를 눌러 구역별 초기 터마건트 수를 주사위로 결정하세요.</div>`}
         ${allyRollCard}
       </div>`;
   } else if (m.id === 6) {
     diceSection = `
       <div class="card space-y-2" style="padding:12px;">
         <div class="flex items-center justify-between gap-2">
-          <span style="font-weight:800;font-size:12px;color:var(--orange);">🎲 초기 터마건트 수 (D3+6) &amp; 개별 드롭존 (1~6)</span>
+          <span style="font-weight:800;font-size:12px;color:var(--orange);">초기 터마건트 수 (D3+6) &amp; 개별 드롭존 (1~6)</span>
           <div class="flex gap-1 shrink-0">
-            <button class="btn btn-xs btn-orange" onclick="rollDevlanSetupDice()">🎲 D3+6 굴리기</button>
+            <button class="btn btn-xs btn-orange" onclick="rollDevlanSetupDice()">D3+6 굴리기</button>
             ${devlanSetup.rolled ? `<button class="btn btn-xs btn-ghost-orange" onclick="rollDevlanSetupM6TermagantZones()">구역 재굴림</button>` : ''}
           </div>
         </div>
@@ -2395,11 +2395,11 @@ function renderDevlanSetupModal() {
               ${devlanSetup.m6TermagantZones.map(t => `<span class="badge badge-soft-red mono">${esc(t.label)} → <b>${t.zone}구역</b></span>`).join('')}
             </div>
           ` : ''}
-        ` : `<div class="text-center" style="font-size:12px;color:var(--muted);padding:6px;">[🎲 D3+6 굴리기]를 누르면 마릿수와 각 터마건트의 1~6 드롭존 주사위가 굴러집니다.</div>`}
+        ` : `<div class="text-center" style="font-size:12px;color:var(--muted);padding:6px;">[D3+6 굴리기]를 누르면 마릿수와 각 터마건트의 1~6 드롭존 주사위가 굴러집니다.</div>`}
         <div style="border-top:1px solid var(--border);padding-top:8px;" class="space-y-2">
           <div class="flex items-center justify-between gap-2">
-            <span style="font-weight:800;font-size:12px;color:var(--cyan);">🧭 아군 분산 배치 주사위 (1~4구역 · 5-6 재굴림)</span>
-            <button class="btn btn-xs btn-cyan" onclick="rollM6PlayerZones()">🎲 아군 구역 주사위</button>
+            <span style="font-weight:800;font-size:12px;color:var(--cyan);">아군 분산 배치 주사위 (1~4구역 · 5-6 재굴림)</span>
+            <button class="btn btn-xs btn-cyan" onclick="rollM6PlayerZones()">아군 구역 주사위</button>
           </div>
           ${devlanSetup.m6PlayerZones.length ? `
             <div class="flex gap-1" style="flex-wrap:wrap;">
@@ -2412,13 +2412,13 @@ function renderDevlanSetupModal() {
     diceSection = `
       <div class="card space-y-2" style="padding:12px;">
         <div class="flex items-center justify-between gap-2">
-          <span style="font-weight:800;font-size:12px;color:var(--emerald);">📦 고정 초기 배치</span>
-          <button class="btn btn-xs btn-ghost-cyan" onclick="rollSetupRandomDz()">🎲 드롭존 주사위 (1~${m.dropZones})</button>
+          <span style="font-weight:800;font-size:12px;color:var(--emerald);">고정 초기 배치</span>
+          <button class="btn btn-xs btn-ghost-cyan" onclick="rollSetupRandomDz()">드롭존 주사위 (1~${m.dropZones})</button>
         </div>
         <div style="font-size:12px;color:#e2e8f0;">
           • 초기 터마건트: <b>${devlanSetup.termagants}마리</b> · 레드 테러: <b>${devlanSetup.redTerror ? '지하 대기 (30W)' : '미출현'}</b>
         </div>
-        ${devlanSetup.testDzRoll ? `<div class="badge badge-orange mono" style="padding:5px 10px;">🎲 랜덤 드롭존 결과: [ ${devlanSetup.testDzRoll}번 구역 ]</div>` : ''}
+        ${devlanSetup.testDzRoll ? `<div class="badge badge-orange mono" style="padding:5px 10px;">랜덤 드롭존 결과: [ ${devlanSetup.testDzRoll}번 구역 ]</div>` : ''}
         ${allyRollCard}
       </div>`;
   }
@@ -2430,7 +2430,7 @@ function renderDevlanSetupModal() {
     ${renderDevlanMapSvg(m.id, false, previewData)}
     ${setupDiceTray}
     <div class="rule-alert" style="font-size:11px;line-height:1.45;">
-      <b style="color:var(--orange);">📋 배치 안내:</b> ${esc(m.setupSummary)}
+      <b style="color:var(--orange);">배치 안내:</b> ${esc(m.setupSummary)}
     </div>
     ${diceSection}
   `;
@@ -2438,7 +2438,7 @@ function renderDevlanSetupModal() {
   const okBtn = document.getElementById('dvs-confirm-btn');
   okBtn.disabled = !devlanSetup.rolled;
   okBtn.textContent = devlanSetup.rolled
-    ? `✅ 배치 완료 · 전투 시작! (상단 지도 아군·NPO 표시) →`
+    ? `배치 완료 · 전투 시작! (상단 지도 아군·NPO 표시) →`
     : '먼저 위에서 초기 배치 주사위를 굴려주세요!';
 }
 
@@ -2600,7 +2600,7 @@ function confirmStartDevlanMission() {
   saveState();
   closeDevlanSetupModal();
   goToView('tracker');
-  toast(`🦂 M${m.code} ${m.name} 시작! 상단 지도에서 아군(A#)·NPO(T#) 배치 위치를 확인하세요.`);
+  toast(`M${m.code} ${m.name} 시작! 상단 지도에서 아군(A#)·NPO(T#) 배치 위치를 확인하세요.`);
 }
 
 // ============================================================================
@@ -2662,7 +2662,7 @@ function unlockM02RetiredRedraw() {
 
 function drawDevlanCard(isForced = false) {
   if (devlanDrawLock) {
-    toast('🔒 이미 1장을 뽑았습니다! 창을 닫고 다음 턴에 다시 뽑으세요.');
+    toast('이미 1장을 뽑았습니다! 창을 닫고 다음 턴에 다시 뽑으세요.');
     return;
   }
   const m = getDevlanMission();
@@ -2705,7 +2705,7 @@ function drawDevlanCard(isForced = false) {
       const summaryPairs = assignments.map(a => `${a.name.replace('터마건트 ', 'T')}→${a.zone}구역`).join(', ');
       dv.lastSpawnNote = `터마건트 ${addedTotal}마리 개별 드롭존 주사위 배치 완료`;
       dv.lastResult = {
-        title: `🚨 1번 카드 등장! 터마건트 ${addedTotal}마리 개별 배치!`,
+        title: `1번 카드 등장! 터마건트 ${addedTotal}마리 개별 배치!`,
         desc: `각 터마건트별 1D6 드롭존 주사위 추첨 완료 (지도에 자동 표시 · 구역 내 플레이어 직접 배치): ${summaryPairs}. 이후 1마리를 운용(균형)하세요.`
       };
       const m1Dice = assignments.map((a, idx) => ({
@@ -2716,13 +2716,13 @@ function drawDevlanCard(isForced = false) {
         zoneLabel: `${a.zone}구역`,
         team: 'enemy'
       }));
-      animateDevlanDiceRoll('battle', `🎲 M01 1번 카드 · 터마건트 ${addedTotal}기 개별 드롭존 주사위`, m1Dice, () => {
+      animateDevlanDiceRoll('battle', `M01 1번 카드 · 터마건트 ${addedTotal}기 개별 드롭존 주사위`, m1Dice, () => {
         dv.highlightDz = m1Dice.length ? m1Dice[m1Dice.length - 1].zone : null;
       });
     } else {
       forceSkipActivation = true;
       dv.lastResult = {
-        title: '⏭️ 운용 스킵 (미션 01)',
+        title: '운용 스킵 (미션 01)',
         desc: '1번 카드가 아직 나오지 않았습니다. 이번 NPO 운용은 건너뛰고 플레이어 턴으로 넘어갑니다.'
       };
     }
@@ -2730,14 +2730,14 @@ function drawDevlanCard(isForced = false) {
     // M07 공식 규칙: Quarry Sighted 발동 전에는 7~13번 카드 무시!
     forceSkipActivation = true;
     dv.lastResult = {
-      title: `⏭️ Quarry Sighted 미발동 — 카드 ${card} 무시 (M07)`,
+      title: `Quarry Sighted 미발동 — 카드 ${card} 무시 (M07)`,
       desc: '아직 플레이어 요원이 배치 구역 4의 2" 이내 이동을 마치지 않았으므로 카드 7~13은 무시됩니다.'
     };
   } else if (m.id === 5 && !dv.m5RtRevealed && card >= 7 && card <= 13) {
     // M05: 매복 덱에서 레드 테러 출현 전 7~13 스킵
     forceSkipActivation = true;
     dv.lastResult = {
-      title: `⏭️ 레드 테러 미등장 — 카드 ${card} 무시 (M05)`,
+      title: `레드 테러 미등장 — 카드 ${card} 무시 (M05)`,
       desc: '아직 매복 구역에서 레드 테러(13번)가 출현하지 않아 이번 카드는 스킵됩니다.'
     };
   } else {
@@ -2766,14 +2766,14 @@ function drawDevlanCard(isForced = false) {
           dv.lastSpawnNote = `터마건트 +${added} (드롭존 ${dz}번 · Ready+Conceal)`;
           dv.lastResult = isM03Replace56
             ? {
-                title: `🔄 카드 5~6 결과 대체: 터마건트 1명 증원 [드롭존 ${dz}번]`,
+                title: `카드 5~6 결과 대체: 터마건트 1명 증원 [드롭존 ${dz}번]`,
                 desc: `전장에 살아 있는 터마건트가 없어 카드 ${card} 결과를 5~6으로 대체했습니다. 주사위 결과 드롭존 ${dz}번에 Ready + Conceal 상태로 배치되었으며 이번 카드에서 즉시 운용하지 않습니다.`
               }
             : {
                 title: `${row.title} [드롭존 ${dz}번]`,
-                desc: `${row.desc} ✅ 주사위 결과 드롭존 ${dz}번에 Ready + Conceal 상태로 배치되었습니다.`
+                desc: `${row.desc} 주사위 결과 드롭존 ${dz}번에 Ready + Conceal 상태로 배치되었습니다.`
               };
-          animateDevlanDiceRoll('battle', `🎲 카드 [${card}] 터마건트 증원 드롭존 주사위 (1~${m.dropZones})`, [
+          animateDevlanDiceRoll('battle', `카드 [${card}] 터마건트 증원 드롭존 주사위 (1~${m.dropZones})`, [
             { label: '증원 터마건트', val: dz, sides: m.dropZones, zone: dz, zoneLabel: `드롭존 ${dz}번`, team: 'enemy' }
           ], () => {
             dv.highlightDz = dz;
@@ -2795,7 +2795,7 @@ function drawDevlanCard(isForced = false) {
       if (m.id === 2 && rt.rtRetired) {
         m02RetiredRedraw = true;
         dv.lastResult = {
-          title: '⏭️ 레드 테러 영구 퇴장 (미션 02)',
+          title: '레드 테러 영구 퇴장 (미션 02)',
           desc: '레드 테러가 이미 지하로 숨어 이번 전투에서 떠났습니다. 아래 버튼으로 1장 다시 뽑으세요!'
         };
       } else {
@@ -2826,8 +2826,8 @@ function drawDevlanCard(isForced = false) {
   } else if (rtActivated || resTitle.includes('레드 테러')) {
     targetType = 'red_terror';
     actsNeeded = 1;
-    if (resTitle.includes('광폭화')) cardBuff = '🔥 광폭화 (APL+1 · 근접 2회)';
-    else if (resTitle.includes('잠복 전환')) cardBuff = '🕳️ 잠복 전환';
+    if (resTitle.includes('광폭화')) cardBuff = '광폭화 (APL+1 · 근접 2회)';
+    else if (resTitle.includes('잠복 전환')) cardBuff = '잠복 전환';
   } else if (resTitle.includes('터마건트/리퍼 스웜')) {
     targetType = 'term_or_ripper';
     actsNeeded = 1;
@@ -2837,7 +2837,7 @@ function drawDevlanCard(isForced = false) {
   } else if (resTitle.includes('개별 배치') || resTitle.includes('습격') || resTitle.includes('운용')) {
     targetType = 'termagant';
     actsNeeded = 1;
-    if (m.id === 1) cardBuff = '⚡ Fleshborer Balanced';
+    if (m.id === 1) cardBuff = 'Fleshborer Balanced';
   }
 
   const readyMatchCnt = targetType
@@ -2876,7 +2876,7 @@ function openRtUndergroundActivationPopup(rtId) {
   if (!rt) return;
   const tokens = rt.rtRegenTokens || 0;
   if (tokens > 0) {
-    document.getElementById('tr-title').textContent = '♻️ 레드 테러 지하 재생';
+    document.getElementById('tr-title').textContent = '레드 테러 지하 재생';
     document.getElementById('tr-body').innerHTML = `
       <div style="font-size:13px;line-height:1.5;">
         레드 테러가 <b>지하 대기 중</b>에 운용되었습니다!<br>
@@ -2884,22 +2884,22 @@ function openRtUndergroundActivationPopup(rtId) {
       </div>
       <div class="grid-2">
         <button class="btn" onclick="closeTriggerModal()">닫기</button>
-        <button class="btn btn-orange" onclick="consumeRedTerrorRegen('${rt.id}', true);closeTriggerModal();">♻️ 토큰 1개 소모 &amp; 종료</button>
+        <button class="btn btn-orange" onclick="consumeRedTerrorRegen('${rt.id}', true);closeTriggerModal();">토큰 1개 소모 &amp; 종료</button>
       </div>`;
   } else {
-    document.getElementById('tr-title').textContent = '🌋 레드 테러 지상 출현!';
+    document.getElementById('tr-title').textContent = '레드 테러 지상 출현!';
     document.getElementById('tr-body').innerHTML = `
       <div style="font-size:13px;line-height:1.5;">
         레드 테러가 지하에서 운용되었으며 <b>남은 재생 토큰이 0개</b>입니다!<br>
         즉시 <b>사냥 모드</b>로 전환하고 <b>지상 출현</b> 행동을 수행합니다. (이번 운용 이동력 -2")
       </div>
       <div class="cond-check-box">
-        <div class="cond-check-title">📍 출현 위치 확인</div>
+        <div class="cond-check-title">출현 위치 확인</div>
         <div style="color:#fde68a;">땅굴(Burrow) 마커가 있으면 그 위치에, 없으면 랜덤 NPO 드롭존에 배치하세요. (3" 미만 지형 임시 제거)</div>
       </div>
       <div class="grid-2">
         <button class="btn" onclick="closeTriggerModal()">나중에 처리</button>
-        <button class="btn btn-red" onclick="emergeRedTerrorNow('${rt.id}')">🌋 사냥 전환 &amp; 지상 출현</button>
+        <button class="btn btn-red" onclick="emergeRedTerrorNow('${rt.id}')">사냥 전환 &amp; 지상 출현</button>
       </div>`;
   }
   document.getElementById('modal-trigger').classList.remove('hidden');
@@ -2917,13 +2917,13 @@ function emergeRedTerrorNow(rtId) {
   renderTracker();
   if (opControlCtx) renderOpControlModal();
   closeTriggerModal();
-  animateDevlanDiceRoll('battle', `🎲 레드 테러 지상 출현 드롭존 주사위 (1~${m.dropZones})`, [
+  animateDevlanDiceRoll('battle', `레드 테러 지상 출현 드롭존 주사위 (1~${m.dropZones})`, [
     { label: '레드 테러', val: dz, sides: m.dropZones, zone: dz, zoneLabel: `드롭존 ${dz}번`, team: 'enemy' }
   ], () => {
     if (state.devlan) state.devlan.highlightDz = dz;
   });
   if (m.id === 5) openM5CorneredPopup();
-  else toast(`🌋 레드 테러 사냥 전환 & 지상 출현 [드롭존 ${dz}번]! (이동력 -2")`);
+  else toast(`레드 테러 사냥 전환 & 지상 출현 [드롭존 ${dz}번]! (이동력 -2")`);
 }
 
 function reshuffleDevlanDeck(silent = false) {
@@ -2934,14 +2934,14 @@ function reshuffleDevlanDeck(silent = false) {
     pool = pool.concat(dv.sideDeck);
     dv.sideDeck = [];
     dv.tp2Added = true;
-    if (!silent) toast('🦂 TP 2: 레드 테러 카드(11~13)가 덱에 합류했습니다!');
+    if (!silent) toast('TP 2: 레드 테러 카드(11~13)가 덱에 합류했습니다!');
   }
   dv.deck = shuffleArr(pool);
   dv.discard = [];
   saveState();
   renderDevlanDeckModal();
   renderTracker();
-  if (!silent) toast(`🔄 NPO 덱 ${dv.deck.length}장 다시 셔플 완료`);
+  if (!silent) toast(`NPO 덱 ${dv.deck.length}장 다시 셔플 완료`);
 }
 
 function drawDevlanSideCard(activeAllyId = '') {
@@ -2974,21 +2974,21 @@ function drawDevlanSideCard(activeAllyId = '') {
     if (c === 8) {
       dv.m4IgnoreRedrawUses = (dv.m4IgnoreRedrawUses || 0) + 1;
       dv.lastSpawnNote = `카드 8 재뽑기 토큰 +1 (보유 ${dv.m4IgnoreRedrawUses})`;
-      dv.lastResult = { title: '🔍 수색 [8번]: NPO 카드 무시·재뽑기 획득', desc: '덱 모달의 [카드 8 효과: 무시 후 다시 뽑기] 버튼이 활성화되었습니다.' };
+      dv.lastResult = { title: '수색 [8번]: NPO 카드 무시·재뽑기 획득', desc: '덱 모달의 [카드 8 효과: 무시 후 다시 뽑기] 버튼이 활성화되었습니다.' };
     } else if (c === 9) {
       dv.m4Lairs.push({ card: 9, controlledBy: 'none' });
       const nextPeek = dv.sideDeck.length ? dv.sideDeck[dv.sideDeck.length - 1] : null;
       dv.m4PeekCard = nextPeek;
       dv.lastSpawnNote = `Lair #${dv.m4Lairs.length} 생성${nextPeek !== null ? ` · 다음 카드 [${nextPeek}번] 확인` : ''}`;
-      dv.lastResult = { title: '🔥 수색 [9번]: 소굴(Lair) 생성 & 다음 카드 확인', desc: `Lair #${dv.m4Lairs.length}이 등록되었습니다. ${nextPeek !== null ? `다음 수색 카드 [${nextPeek}번]을 맨 위 또는 맨 아래에 배치하세요.` : '남은 수색 카드가 없습니다.'}` };
+      dv.lastResult = { title: '수색 [9번]: 소굴(Lair) 생성 & 다음 카드 확인', desc: `Lair #${dv.m4Lairs.length}이 등록되었습니다. ${nextPeek !== null ? `다음 수색 카드 [${nextPeek}번]을 맨 위 또는 맨 아래에 배치하세요.` : '남은 수색 카드가 없습니다.'}` };
       saveState(); renderDevlanDeckModal(); renderTracker();
       if (nextPeek !== null) {
-        document.getElementById('tr-title').textContent = `🔍 M04 카드 9 · 다음 수색 카드 [${nextPeek}번]`;
+        document.getElementById('tr-title').textContent = `M04 카드 9 · 다음 수색 카드 [${nextPeek}번]`;
         document.getElementById('tr-body').innerHTML = `
           <div style="font-size:13px;line-height:1.5;">수색 덱의 다음 카드는 <b class="mono" style="color:var(--orange);font-size:16px;">[${nextPeek}번]</b>입니다.<br>어디에 놓을까요?</div>
           <div class="grid-2 mt-2">
-            <button class="btn btn-cyan" onclick="placeM4SearchPeek('top')">⬆️ 덱 맨 위 유지</button>
-            <button class="btn btn-orange" onclick="placeM4SearchPeek('bottom')">⬇️ 덱 맨 아래로</button>
+            <button class="btn btn-cyan" onclick="placeM4SearchPeek('top')">덱 맨 위 유지</button>
+            <button class="btn btn-orange" onclick="placeM4SearchPeek('bottom')">덱 맨 아래로</button>
           </div>`;
         document.getElementById('modal-trigger').classList.remove('hidden');
       }
@@ -2997,7 +2997,7 @@ function drawDevlanSideCard(activeAllyId = '') {
       const gain = rollD3();
       state.teams.my.cp += gain;
       dv.lastSpawnNote = `CP +${gain} 자동 지급 (현재 ${state.teams.my.cp} CP)`;
-      dv.lastResult = { title: `🔍 수색 [10번]: +${gain} CP (D3) 획득!`, desc: `내 킬팀 CP가 ${gain} 자동 증가했습니다 (현재 ${state.teams.my.cp} CP).` };
+      dv.lastResult = { title: `수색 [10번]: +${gain} CP (D3) 획득!`, desc: `내 킬팀 CP가 ${gain} 자동 증가했습니다 (현재 ${state.teams.my.cp} CP).` };
     } else if (c === 11) {
       dv.m4Lairs.push({ card: 11, controlledBy: 'none' });
       // 공식 규칙: Ripper Swarm은 Expended(ready:false) + 교전 명령(Engage)로 소환 후 즉시 무료 Fight! (최대 1기 제한 준수)
@@ -3009,7 +3009,7 @@ function drawDevlanSideCard(activeAllyId = '') {
         ? `Lair #${dv.m4Lairs.length} (기존 생존 리퍼 1/1로 무료 Fight!)`
         : `Lair #${dv.m4Lairs.length} + 리퍼(소진·교전) 즉시 무료 Fight!`;
       dv.lastResult = {
-        title: '🔥 수색 [11번]: 소굴 생성 + 리퍼 스웜 무료 근접전!',
+        title: '수색 [11번]: 소굴 생성 + 리퍼 스웜 무료 근접전!',
         desc: wasAlreadyAlive
           ? '전장에 이미 리퍼 스웜(1/1)이 생존 중이므로 추가 소환 없이 기존 리퍼 스웜으로 즉시 무료 Fight를 진행합니다.'
           : '리퍼 스웜 1마리가 Expended(소진)·Engage(교전) 상태로 소환되었으며 즉시 무료 Fight를 수행합니다.'
@@ -3019,13 +3019,13 @@ function drawDevlanSideCard(activeAllyId = '') {
         closeDevlanDeckModal();
         openCombat(rip.id, 'melee', '', 'enemy', { isFreeOverride: true });
         if (combat && combat.targetId !== actor.id) onCombatTargetChange(actor.id);
-        toast(`🦂 M04 카드 11: 리퍼 스웜(소진·교전) 소환 & [${actor.name}] 대상 즉시 무료 Fight 시작!`);
+        toast(`M04 카드 11: 리퍼 스웜(소진·교전) 소환 & [${actor.name}] 대상 즉시 무료 Fight 시작!`);
       }
       return;
     } else if (c === 12) {
       const dmg = rollD3() + 1;
       dv.lastSpawnNote = `${actor ? actor.name : '활성 요원'}에게 D3+1 = ${dmg} 피해 적용`;
-      dv.lastResult = { title: `💥 수색 [12번]: 생체산 파열 (${dmg} DMG)`, desc: `${actor ? actor.name : '수색 모델'}에게 ${dmg} 피해가 즉시 적용되었습니다.` };
+      dv.lastResult = { title: `수색 [12번]: 생체산 파열 (${dmg} DMG)`, desc: `${actor ? actor.name : '수색 모델'}에게 ${dmg} 피해가 즉시 적용되었습니다.` };
       saveState(); renderDevlanDeckModal(); renderTracker();
       if (actor) {
         closeDevlanDeckModal();
@@ -3039,12 +3039,12 @@ function drawDevlanSideCard(activeAllyId = '') {
         actor.remAp = Math.min(getMaxAp(actor), getRemAp(actor));
       }
       dv.lastSpawnNote = `Lair #${dv.m4Lairs.length} 생성 + ${actor ? actor.name : '활성 요원'} APL -1`;
-      dv.lastResult = { title: '🔥 수색 [13번]: 소굴 생성 + 활성 요원 APL -1', desc: `Lair #${dv.m4Lairs.length} 등록 및 ${actor ? actor.name : '수색 요원'}의 APL이 -1 감소했습니다.` };
+      dv.lastResult = { title: '수색 [13번]: 소굴 생성 + 활성 요원 APL -1', desc: `Lair #${dv.m4Lairs.length} 등록 및 ${actor ? actor.name : '수색 요원'}의 APL이 -1 감소했습니다.` };
     }
-    addBattleLog(`🔍 [M04 수색 ${c}번] ${dv.lastSpawnNote}`);
+    addBattleLog(`[M04 수색 ${c}번] ${dv.lastSpawnNote}`);
   } else if (m.specialDeck && m.specialDeck.type === 'sense') {
     dv.lastCard = c;
-    dv.lastResult = { title: `👁️ 감지 카드 [${c}번] 합류`, desc: '전투 소음으로 레드 테러 카드 1장이 버린 더미에 추가되었습니다. (다음 셔플 시 운용 덱에 포함)' };
+    dv.lastResult = { title: `감지 카드 [${c}번] 합류`, desc: '전투 소음으로 레드 테러 카드 1장이 버린 더미에 추가되었습니다. (다음 셔플 시 운용 덱에 포함)' };
   }
   saveState();
   renderDevlanDeckModal();
@@ -3054,11 +3054,11 @@ function drawDevlanSideCard(activeAllyId = '') {
 function rollRandomDropZone() {
   const m = getDevlanMission();
   const r = Math.floor(Math.random() * m.dropZones) + 1;
-  animateDevlanDiceRoll('battle', `🎲 랜덤 NPO 드롭존 주사위 (1~${m.dropZones})`, [
+  animateDevlanDiceRoll('battle', `랜덤 NPO 드롭존 주사위 (1~${m.dropZones})`, [
     { label: 'NPO 드롭존', val: r, sides: m.dropZones, zone: r, zoneLabel: `${r}번 구역`, team: 'enemy' }
   ], () => {
     if (state.devlan) state.devlan.highlightDz = r;
-    toast(`🎲 랜덤 NPO 드롭존: [ ${r}번 구역 ] (1~${m.dropZones})`);
+    toast(`랜덤 NPO 드롭존: [ ${r}번 구역 ] (1~${m.dropZones})`);
   });
 }
 
@@ -3076,14 +3076,14 @@ function spawnDevlanUnitWithDice(type, modeOrCount = 1, opts = {}) {
       if (markStratTp) {
         dv.stratReinforcedTp = state.tp;
         dv.lastSpawnNote = `TP ${state.tp} 전략 증원 생략 (생존 터마건트 10/10 최대)`;
-        addBattleLog(`⚡ [M${m.code} TP ${state.tp} 전략 증원] 생존 터마건트 10/10 최대 도달 → 증원 생략`);
+        addBattleLog(`[M${m.code} TP ${state.tp} 전략 증원] 생존 터마건트 10/10 최대 도달 → 증원 생략`);
         saveState();
         renderTracker();
         const dm = document.getElementById('modal-devlan-deck');
         if (dm && !dm.classList.contains('hidden')) renderDevlanDeckModal();
-        toast(`⚠️ 생존 터마건트 10/10 최대 — TP ${state.tp} 전략 증원 생략 처리됨`);
+        toast(`생존 터마건트 10/10 최대 — TP ${state.tp} 전략 증원 생략 처리됨`);
       } else {
-        toast('⚠️ 전장에 생존 터마건트가 이미 10마리(최대)입니다.');
+        toast('전장에 생존 터마건트가 이미 10마리(최대)입니다.');
       }
       return;
     }
@@ -3092,7 +3092,7 @@ function spawnDevlanUnitWithDice(type, modeOrCount = 1, opts = {}) {
     const plan = [];
     let diceList = [];
     let title = '';
-    const logPrefix = markStratTp ? `⚡ [M${m.code} TP ${state.tp} 전략 증원]` : '🎲 [수동 증원 주사위]';
+    const logPrefix = markStratTp ? `[M${m.code} TP ${state.tp} 전략 증원]` : '[수동 증원 주사위]';
 
     if (modeOrCount === 'm8_each_d3') {
       const zRolls = [rollD3(), rollD3(), rollD3()];
@@ -3124,7 +3124,7 @@ function spawnDevlanUnitWithDice(type, modeOrCount = 1, opts = {}) {
         team: 'count'
       }));
       diceList = [...summaryDice, ...plan];
-      title = `🎲 M08 전략 증원: 1~3구역 각 D3 (${zRolls.join(' / ')} → 총 ${plan.length}기)`;
+      title = `M08 전략 증원: 1~3구역 각 D3 (${zRolls.join(' / ')} → 총 ${plan.length}기)`;
       animateDevlanDiceRoll('battle', title, diceList, () => {
         plan.forEach(p => {
           spawnDevlanUnit('termagant', 1, true, { dzNum: p.zone, ready: true, order: 'conceal' });
@@ -3133,7 +3133,7 @@ function spawnDevlanUnitWithDice(type, modeOrCount = 1, opts = {}) {
         dv.highlightDz = plan.length ? plan[plan.length - 1].zone : null;
         dv.lastSpawnNote = `터마건트 +${plan.length} (${zoneCounts.join(' · ')})`;
         addBattleLog(`${logPrefix} ${zoneCounts.join(', ')} → 총 ${plan.length}기 배치`);
-        toast(`🦂 M08 각 구역 D3 증원 완료! 총 ${plan.length}기 (${zoneCounts.join(', ')})`);
+        toast(`M08 각 구역 D3 증원 완료! 총 ${plan.length}기 (${zoneCounts.join(', ')})`);
       });
       return;
     }
@@ -3165,8 +3165,8 @@ function spawnDevlanUnitWithDice(type, modeOrCount = 1, opts = {}) {
       ? [{ label: `D3+${addOffset} 수량`, val: `${d3Val}+${addOffset}`, sides: 3, tag: `${canAdd}기 증원`, team: 'count' }, ...plan]
       : plan;
     title = d3Val !== null
-      ? `🎲 ${markStratTp ? `M${m.code} TP${state.tp} 전략 증원 ` : '터마건트 '}D3+${addOffset}(${d3Val}+${addOffset}) & 드롭존 주사위 (1~${m.dropZones})`
-      : `🎲 터마건트 ${canAdd}기 증원 드롭존 주사위 (1~${m.dropZones})`;
+      ? `${markStratTp ? `M${m.code} TP${state.tp} 전략 증원 ` : '터마건트 '}D3+${addOffset}(${d3Val}+${addOffset}) & 드롭존 주사위 (1~${m.dropZones})`
+      : `터마건트 ${canAdd}기 증원 드롭존 주사위 (1~${m.dropZones})`;
     animateDevlanDiceRoll('battle', title, diceList, () => {
       plan.forEach(p => {
         spawnDevlanUnit('termagant', 1, true, { dzNum: p.zone, ready: true, order: 'conceal' });
@@ -3176,24 +3176,24 @@ function spawnDevlanUnitWithDice(type, modeOrCount = 1, opts = {}) {
       const pairs = plan.map(p => `${p.label}→${p.zone}구역`).join(', ');
       dv.lastSpawnNote = `터마건트 +${canAdd} (${pairs})`;
       addBattleLog(`${logPrefix} ${pairs}`);
-      toast(`🦂 터마건트 ${canAdd}마리 주사위 배치 완료! (${pairs})`);
+      toast(`터마건트 ${canAdd}마리 주사위 배치 완료! (${pairs})`);
     });
   } else if (type === 'ripper') {
     const aliveRipper = enemyOps.filter(o => o.isRipper && o.currentWounds > 0).length;
     if (aliveRipper >= 1) {
-      toastWarn('⚠️ 전장에 생존 리퍼 스웜이 이미 1마리(최대 1기)입니다.');
+      toastWarn('전장에 생존 리퍼 스웜이 이미 1마리(최대 1기)입니다.');
       return;
     }
     const dz = Math.floor(Math.random() * m.dropZones) + 1;
-    animateDevlanDiceRoll('battle', `🎲 리퍼 스웜 소환 드롭존 주사위 (1~${m.dropZones})`, [
+    animateDevlanDiceRoll('battle', `리퍼 스웜 소환 드롭존 주사위 (1~${m.dropZones})`, [
       { label: '리퍼 스웜', val: dz, sides: m.dropZones, zone: dz, zoneLabel: `드롭존 ${dz}번`, team: 'enemy' }
     ], () => {
       const added = spawnDevlanUnit('ripper', 1, true, { dzNum: dz });
       if (added > 0) {
         dv.highlightDz = dz;
         dv.lastSpawnNote = `리퍼 스웜 1기 소환 (드롭존 ${dz}번)`;
-        addBattleLog(`🎲 [리퍼 스웜 소환] 드롭존 ${dz}번 배치 완료 (생존 1/1)`);
-        toast(`🦂 리퍼 스웜 드롭존 ${dz}번 주사위 배치 완료!`);
+        addBattleLog(`[리퍼 스웜 소환] 드롭존 ${dz}번 배치 완료 (생존 1/1)`);
+        toast(`리퍼 스웜 드롭존 ${dz}번 주사위 배치 완료!`);
       }
     });
   }
@@ -3209,7 +3209,7 @@ function spawnDevlanUnit(type, count = 1, silent = false, opts = {}) {
     const aliveTerm = enemyOps.filter(o => o.isTermagant && o.currentWounds > 0).length;
     const canAdd = Math.max(0, Math.min(count, 10 - aliveTerm));
     if (canAdd === 0) {
-      if (!silent) toast('⚠️ 전장에 생존 터마건트가 이미 10마리(최대)입니다.');
+      if (!silent) toast('전장에 생존 터마건트가 이미 10마리(최대)입니다.');
       return opts.returnUnits ? [] : 0;
     }
     let nextIdx = enemyOps.filter(o => o.isTermagant).length + 1;
@@ -3223,11 +3223,11 @@ function spawnDevlanUnit(type, count = 1, silent = false, opts = {}) {
       spawnedUnits.push(tg);
     }
     added = canAdd;
-    if (!silent) toast(`🦂 터마건트 ${canAdd}마리 증원 & 지도 자동 배치 완료!`);
+    if (!silent) toast(`터마건트 ${canAdd}마리 증원 & 지도 자동 배치 완료!`);
   } else if (type === 'ripper') {
     const aliveRipper = enemyOps.filter(o => o.isRipper && o.currentWounds > 0).length;
     if (aliveRipper >= 1 && !opts.ignoreCap) {
-      if (!silent) toast('⚠️ 전장에 생존 리퍼 스웜이 이미 1마리(최대 1기)입니다.');
+      if (!silent) toast('전장에 생존 리퍼 스웜이 이미 1마리(최대 1기)입니다.');
       return opts.returnUnits ? [] : 0;
     }
     const rp = makeRipperSwarmOp();
@@ -3238,7 +3238,7 @@ function spawnDevlanUnit(type, count = 1, silent = false, opts = {}) {
     enemyOps.push(rp);
     spawnedUnits.push(rp);
     added = 1;
-    if (!silent) toast('🦂 리퍼 스웜 1마리 소환 & 지도 자동 배치 완료!');
+    if (!silent) toast('리퍼 스웜 1마리 소환 & 지도 자동 배치 완료!');
   }
   if (!silent) {
     saveState();
@@ -3249,7 +3249,7 @@ function spawnDevlanUnit(type, count = 1, silent = false, opts = {}) {
 }
 
 function removeDiscardedCard(cardNum) {
-  if (cardNum === 1 || cardNum === 13) { toast('⚠️ 1번과 13번 카드는 영구 제거할 수 없습니다.'); return; }
+  if (cardNum === 1 || cardNum === 13) { toast('1번과 13번 카드는 영구 제거할 수 없습니다.'); return; }
   const idx = state.devlan.discard.indexOf(cardNum);
   if (idx < 0) return;
   openConfirm('카드 영구 제거', `버린 더미의 [${cardNum}번] 카드를 이번 전투에서 영구 제거할까요?`, () => {
@@ -3259,7 +3259,7 @@ function removeDiscardedCard(cardNum) {
       state.devlan.removed.push(cardNum);
       saveState();
       renderDevlanDeckModal();
-      toast(`🗑️ [${cardNum}번] 카드 영구 제거됨`);
+      toast(`[${cardNum}번] 카드 영구 제거됨`);
     }
   });
 }
@@ -3270,7 +3270,7 @@ function adjustBeaconDmg(delta) {
   renderDevlanDeckModal();
   renderTracker();
   if (state.devlan.beaconDamage >= 35) {
-    toast('🎖️ 비콘 누적 피해 35 달성! 미션 08 승리!');
+    toast('비콘 누적 피해 35 달성! 미션 08 승리!');
     setTimeout(() => checkDevlanAutoOutcome('beacon'), 200);
   }
 }
@@ -3282,7 +3282,7 @@ function toggleRedTerrorMode(id) {
   saveState();
   renderTracker();
   if (opControlCtx) renderOpControlModal();
-  toast(rt.rtMode === 'hunt' ? '🦂 레드 테러: 사냥 모드' : '🕳️ 레드 테러: 잠복 모드');
+  toast(rt.rtMode === 'hunt' ? '레드 테러: 사냥 모드' : '레드 테러: 잠복 모드');
 }
 
 // ============================================================================
@@ -3308,7 +3308,7 @@ function setDevlanBranchOutcome(outcome) {
   state.devlan.nextMissionId = nextId;
   saveState();
   renderDevlanDeckModal();
-  toast(outcome === 'win' ? `🏆 M${m.code} 승리 기록됨!` : `💀 M${m.code} 패배 기록됨!`);
+  toast(outcome === 'win' ? `M${m.code} 승리 기록됨!` : `M${m.code} 패배 기록됨!`);
 }
 
 function advanceToNextDevlanMission(healAliveOps = true) {
@@ -3319,8 +3319,8 @@ function advanceToNextDevlanMission(healAliveOps = true) {
 
   if (!nextId) {
     const finalBanner = outcome === 'win'
-      ? (curM.id === 7 ? '🏆 영광스러운 캠페인 승리!' : (curM.id === 9 ? '🛡️ 명예로운 패배 (전환점 5 생존)' : '🎖️ 명예로운 캠페인 승리!'))
-      : '💀 분전 끝의 캠페인 패배';
+      ? (curM.id === 7 ? '영광스러운 캠페인 승리!' : (curM.id === 9 ? '명예로운 패배 (전환점 5 생존)' : '명예로운 캠페인 승리!'))
+      : '분전 끝의 캠페인 패배';
     closeDevlanDeckModal();
     openConfirm('캠페인 결과', `${finalBanner}\n\n미션 선택 허브로 돌아가 새 캠페인을 시작할까요?`, () => {
       state.devlan.branchOutcome = null;
@@ -3372,7 +3372,7 @@ function advanceToNextDevlanMission(healAliveOps = true) {
 
   closeDevlanDeckModal();
   openDevlanSetupModal(!healAliveOps);
-  toast(`➡️ M${nextM.code}. ${nextM.name} 세팅으로 이동! (생존 아군 ${carriedOps.length}명 인계)`);
+  toast(`M${nextM.code}. ${nextM.name} 세팅으로 이동! (생존 아군 ${carriedOps.length}명 인계)`);
 }
 
 
@@ -3394,10 +3394,10 @@ function evaluateDevlanMissionStatus(context = 'live') {
   if (m.id === 1) {
     const needEsc = Math.ceil(totalAllies / 3);
     if (escCnt >= needEsc) {
-      return { outcome: 'win', key: 'm1_win', title: `🏆 M01 승리 조건 달성!`, reason: `최소 탈출 목표(${needEsc}명) 달성! (${escCnt}/${totalAllies}명 도주 완료)` };
+      return { outcome: 'win', key: 'm1_win', title: `M01 승리 조건 달성!`, reason: `최소 탈출 목표(${needEsc}명) 달성! (${escCnt}/${totalAllies}명 도주 완료)` };
     }
     if (aliveOnBoard === 0) {
-      return { outcome: 'lose', key: 'm1_lose', title: `💀 M01 패배 (탈출 인원 부족)`, reason: `전장 잔여 아군이 0명이 되었습니다 (${escCnt}/${totalAllies}명 도주 · 목표 ${needEsc}명 미만)` };
+      return { outcome: 'lose', key: 'm1_lose', title: `M01 패배 (탈출 인원 부족)`, reason: `전장 잔여 아군이 0명이 되었습니다 (${escCnt}/${totalAllies}명 도주 · 목표 ${needEsc}명 미만)` };
     }
     return null;
   }
@@ -3406,10 +3406,10 @@ function evaluateDevlanMissionStatus(context = 'live') {
   if (m.id === 2) {
     const destCnt = (dv.m2Tunnels || []).filter(t => t.destroyed).length;
     if (destCnt >= 3) {
-      return { outcome: 'win', key: 'm2_win', title: `🏆 M02 승리 조건 달성!`, reason: `모든 터널(3/3)을 완전히 파괴했습니다.` };
+      return { outcome: 'win', key: 'm2_win', title: `M02 승리 조건 달성!`, reason: `모든 터널(3/3)을 완전히 파괴했습니다.` };
     }
     if (aliveOnBoard === 0) {
-      return { outcome: 'lose', key: 'm2_lose', title: `💀 M02 패배 (아군 전멸)`, reason: `터널 ${destCnt}/3 파괴 상태에서 아군 전원이 무력화되었습니다.` };
+      return { outcome: 'lose', key: 'm2_lose', title: `M02 패배 (아군 전멸)`, reason: `터널 ${destCnt}/3 파괴 상태에서 아군 전원이 무력화되었습니다.` };
     }
     return null;
   }
@@ -3423,10 +3423,10 @@ function evaluateDevlanMissionStatus(context = 'live') {
       return scannedIds.includes(id) || !!(op && op.hasScanMarker);
     }).length;
     if (escCnt >= needEsc && escWithScan >= 1) {
-      return { outcome: 'win', key: 'm3_win', title: `🏆 M03 승리 조건 달성!`, reason: `아군 ${escCnt}/${totalAllies}명 도주(목표 ${needEsc}명+) 및 스캔 마커 보유 요원 ${escWithScan}명 무사 귀환!` };
+      return { outcome: 'win', key: 'm3_win', title: `M03 승리 조건 달성!`, reason: `아군 ${escCnt}/${totalAllies}명 도주(목표 ${needEsc}명+) 및 스캔 마커 보유 요원 ${escWithScan}명 무사 귀환!` };
     }
     if (aliveOnBoard === 0) {
-      return { outcome: 'lose', key: 'm3_lose', title: `💀 M03 패배`, reason: `전원 제거 완료 (도주 ${escCnt}/${totalAllies}명 · 스캔 마커 도주 ${escWithScan}명 — 조건 미달)` };
+      return { outcome: 'lose', key: 'm3_lose', title: `M03 패배`, reason: `전원 제거 완료 (도주 ${escCnt}/${totalAllies}명 · 스캔 마커 도주 ${escWithScan}명 — 조건 미달)` };
     }
     return null;
   }
@@ -3436,13 +3436,13 @@ function evaluateDevlanMissionStatus(context = 'live') {
     const lairCnt = (dv.m4Lairs || []).length;
     const myCtrl = (dv.m4Lairs || []).filter(l => l.controlledBy === 'my').length;
     if (state.tp >= 3 && lairCnt >= 3 && myCtrl >= 2) {
-      return { outcome: 'win', key: 'm4_win', title: `🏆 M04 승리 조건 달성! (TP ${state.tp})`, reason: `소굴(Lair) 3개를 모두 발견하고 그중 아군이 ${myCtrl}개를 통제 중입니다.` };
+      return { outcome: 'win', key: 'm4_win', title: `M04 승리 조건 달성! (TP ${state.tp})`, reason: `소굴(Lair) 3개를 모두 발견하고 그중 아군이 ${myCtrl}개를 통제 중입니다.` };
     }
     if (aliveOnBoard === 0) {
-      return { outcome: 'lose', key: 'm4_lose_wipe', title: `💀 M04 패배 (아군 전멸)`, reason: `아군 전원이 무력화되었습니다.` };
+      return { outcome: 'lose', key: 'm4_lose_wipe', title: `M04 패배 (아군 전멸)`, reason: `아군 전원이 무력화되었습니다.` };
     }
     if (context === 'round_end' && state.tp >= 3) {
-      return { outcome: 'optional_m4', key: `m4_opt_tp${state.tp}`, title: `🧭 M04 전환점 ${state.tp} 종료`, reason: `현재 소굴 ${lairCnt}/3 발견 · 아군 통제 ${myCtrl}개 (승리 조건: 3개 발견 + 2개 이상 통제). 계속 탐색하거나 작전을 종료할 수 있습니다.` };
+      return { outcome: 'optional_m4', key: `m4_opt_tp${state.tp}`, title: `M04 전환점 ${state.tp} 종료`, reason: `현재 소굴 ${lairCnt}/3 발견 · 아군 통제 ${myCtrl}개 (승리 조건: 3개 발견 + 2개 이상 통제). 계속 탐색하거나 작전을 종료할 수 있습니다.` };
     }
     return null;
   }
@@ -3450,10 +3450,10 @@ function evaluateDevlanMissionStatus(context = 'live') {
   // M05: 몰아내기 — 레드 테러 누적 재생 토큰 3+ & 지하 잠복 즉시 승리 / 전멸 시 패배
   if (m.id === 5) {
     if (rt && rt.rtUnderground && (dv.rtTotalRegen || 0) >= 3) {
-      return { outcome: 'win', key: 'm5_win', title: `🏆 M05 승리 조건 달성!`, reason: `레드 테러가 누적 재생 토큰 ${dv.rtTotalRegen}개를 획득하고 지하로 잠복했습니다!` };
+      return { outcome: 'win', key: 'm5_win', title: `M05 승리 조건 달성!`, reason: `레드 테러가 누적 재생 토큰 ${dv.rtTotalRegen}개를 획득하고 지하로 잠복했습니다!` };
     }
     if (aliveOnBoard === 0) {
-      return { outcome: 'lose', key: 'm5_lose', title: `💀 M05 패배 (아군 전멸)`, reason: `아군 전원이 무력화되었습니다.` };
+      return { outcome: 'lose', key: 'm5_lose', title: `M05 패배 (아군 전멸)`, reason: `아군 전원이 무력화되었습니다.` };
     }
     return null;
   }
@@ -3461,13 +3461,13 @@ function evaluateDevlanMissionStatus(context = 'live') {
   // M06: 사냥당하는 사냥꾼 — TP 3 이상 + 생존 아군 전원 동일 구역(1~4) 집결 + 적 대비 APL +4 이상 우위 + 레드 테러 부재 즉시 승리 / 전멸 시 패배
   if (m.id === 6) {
     if (aliveOnBoard === 0) {
-      return { outcome: 'lose', key: 'm6_lose', title: `💀 M06 패배 (아군 전멸)`, reason: `아군 전원이 무력화되었습니다.` };
+      return { outcome: 'lose', key: 'm6_lose', title: `M06 패배 (아군 전멸)`, reason: `아군 전원이 무력화되었습니다.` };
     }
     if (state.tp >= 3) {
       for (const z of [1, 2, 3, 4]) {
         const res = evaluateM6ZoneVictory(z);
         if (res && res.victory) {
-          return { outcome: 'win', key: 'm6_win', title: `🏆 M06 승리 조건 달성! (TP ${state.tp})`, reason: `생존 아군 전원이 구역 ${z}에 집결했고 적 대비 APL +${res.diff} 우위(레드 테러 부재)를 확보했습니다!` };
+          return { outcome: 'win', key: 'm6_win', title: `M06 승리 조건 달성! (TP ${state.tp})`, reason: `생존 아군 전원이 구역 ${z}에 집결했고 적 대비 APL +${res.diff} 우위(레드 테러 부재)를 확보했습니다!` };
         }
       }
     }
@@ -3477,10 +3477,10 @@ function evaluateDevlanMissionStatus(context = 'live') {
   // M07: 처형 — 레드 테러 최대 체력 0 이하 즉시 승리 / 전멸 시 패배
   if (m.id === 7) {
     if (rt && rt.maxWounds <= 0) {
-      return { outcome: 'win', key: 'm7_win', title: `🏆 M07 처형 완료! 영광스러운 캠페인 승리!`, reason: `레드 테러의 최대 체력이 0에 도달하여 완전히 토벌했습니다!` };
+      return { outcome: 'win', key: 'm7_win', title: `M07 처형 완료! 영광스러운 캠페인 승리!`, reason: `레드 테러의 최대 체력이 0에 도달하여 완전히 토벌했습니다!` };
     }
     if (aliveOnBoard === 0) {
-      return { outcome: 'lose', key: 'm7_lose', title: `💀 M07 패배 (아군 전멸)`, reason: `아군 전원이 무력화되었습니다.` };
+      return { outcome: 'lose', key: 'm7_lose', title: `M07 패배 (아군 전멸)`, reason: `아군 전원이 무력화되었습니다.` };
     }
     return null;
   }
@@ -3488,10 +3488,10 @@ function evaluateDevlanMissionStatus(context = 'live') {
   // M08: 하늘의 포화 — 비콘 누적 피해 35 이상 즉시 승리 / 전멸 시 패배
   if (m.id === 8) {
     if ((dv.beaconDamage || 0) >= 35) {
-      return { outcome: 'win', key: 'm8_win', title: `🏆 M08 승리 조건 달성! 명예로운 캠페인 승리!`, reason: `비콘 폭격으로 레드 테러에게 누적 피해 ${dv.beaconDamage}/35를 입혔습니다!` };
+      return { outcome: 'win', key: 'm8_win', title: `M08 승리 조건 달성! 명예로운 캠페인 승리!`, reason: `비콘 폭격으로 레드 테러에게 누적 피해 ${dv.beaconDamage}/35를 입혔습니다!` };
     }
     if (aliveOnBoard === 0) {
-      return { outcome: 'lose', key: 'm8_lose', title: `💀 M08 패배 (아군 전멸)`, reason: `비콘 누적 피해 ${dv.beaconDamage || 0}/35 상태에서 아군 전원이 무력화되었습니다.` };
+      return { outcome: 'lose', key: 'm8_lose', title: `M08 패배 (아군 전멸)`, reason: `비콘 누적 피해 ${dv.beaconDamage || 0}/35 상태에서 아군 전원이 무력화되었습니다.` };
     }
     return null;
   }
@@ -3500,12 +3500,12 @@ function evaluateDevlanMissionStatus(context = 'live') {
   if (m.id === 9) {
     if (aliveOnBoard === 0) {
       if (dv.m9Endless || state.tp >= 5) {
-        return { outcome: 'win', key: 'm9_endless_end', title: `🛡️ M09 명예로운 최후 (TP ${state.tp})`, reason: `전환점 5 생존 목표를 달성한 뒤 TP ${state.tp}까지 끝까지 항전했습니다!` };
+        return { outcome: 'win', key: 'm9_endless_end', title: `M09 명예로운 최후 (TP ${state.tp})`, reason: `전환점 5 생존 목표를 달성한 뒤 TP ${state.tp}까지 끝까지 항전했습니다!` };
       }
-      return { outcome: 'lose', key: 'm9_lose', title: `💀 M09 패배 (TP 5 도달 전 전멸)`, reason: `전환점 ${state.tp}에서 아군 전원이 무력화되었습니다.` };
+      return { outcome: 'lose', key: 'm9_lose', title: `M09 패배 (TP 5 도달 전 전멸)`, reason: `전환점 ${state.tp}에서 아군 전원이 무력화되었습니다.` };
     }
     if (state.tp >= 5 && !dv.m9Endless) {
-      return { outcome: 'win', key: 'm9_tp5_win', isM9Choice: true, title: `🛡️ M09 승리 조건 달성! (TP 5 생존)`, reason: `전환점 5 시점에 아군 ${aliveOnBoard}명이 생존했습니다! 캠페인을 마무리하거나 전멸할 때까지 무한 서바이벌을 이어갈 수 있습니다.` };
+      return { outcome: 'win', key: 'm9_tp5_win', isM9Choice: true, title: `M09 승리 조건 달성! (TP 5 생존)`, reason: `전환점 5 시점에 아군 ${aliveOnBoard}명이 생존했습니다! 캠페인을 마무리하거나 전멸할 때까지 무한 서바이벌을 이어갈 수 있습니다.` };
     }
     return null;
   }
@@ -3534,7 +3534,7 @@ function openDevlanOutcomePopup(statusOverride = null) {
   const dv = state.devlan;
   const status = statusOverride || evaluateDevlanMissionStatus('live') || (dv.branchOutcome ? {
     outcome: dv.branchOutcome,
-    title: dv.branchOutcome === 'win' ? `🏆 M${m.code} 승리!` : `💀 M${m.code} 패배`,
+    title: dv.branchOutcome === 'win' ? `M${m.code} 승리!` : `M${m.code} 패배`,
     reason: dv.branchOutcome === 'win' ? m.victory : '미션 패배 조건이 기록되었습니다.'
   } : null);
   if (!status) return;
@@ -3547,9 +3547,9 @@ function openDevlanOutcomePopup(statusOverride = null) {
 
 다음 턴(TP ${state.tp + 1})으로 계속 탐색하시겠습니까?`,
       [
-        { label: `⚔️ TP ${state.tp + 1} 계속 진행`, cls: 'btn-emerald', onClick: () => executeNextRound(true) },
+        { label: `TP ${state.tp + 1} 계속 진행`, cls: 'btn-emerald', onClick: () => executeNextRound(true) },
         {
-          label: `➡️ 작전 종료 · 다음 미션 시작 (M${loseNext.code}: ${loseNext.name})`,
+          label: `작전 종료 · 다음 미션 시작 (M${loseNext.code}: ${loseNext.name})`,
           cls: 'btn-orange',
           onClick: () => {
             dv.branchOutcome = 'lose';
@@ -3558,7 +3558,7 @@ function openDevlanOutcomePopup(statusOverride = null) {
             advanceToNextDevlanMission(true);
           }
         },
-        { label: '⏸️ 현재 화면 유지', cls: '', onClick: () => {} }
+        { label: '현재 화면 유지', cls: '', onClick: () => {} }
       ]
     );
     return;
@@ -3571,23 +3571,21 @@ function openDevlanOutcomePopup(statusOverride = null) {
   const epiTxt = storyObj ? (outcome === 'win' ? storyObj.winEpi : storyObj.loseEpi) : '';
 
   const lines = [status.reason];
-  if (epiTxt) lines.push(`
-📖 ${epiTxt}`);
+  if (epiTxt) lines.push(`${epiTxt}`);
   if (nextM) {
     lines.push(`
-${outcome === 'win' ? '🟢 승리 분기' : '🔴 패배 분기'} → 미션 ${nextM.code}: ${nextM.name}`);
+${outcome === 'win' ? '승리 분기' : '패배 분기'} → 미션 ${nextM.code}: ${nextM.name}`);
   } else {
     const endBanner = outcome === 'win'
-      ? (m.id === 7 ? '🏆 영광스러운 캠페인 승리!' : (m.id === 9 ? '🛡️ 명예로운 패배 (전환점 5 생존)' : '🎖️ 명예로운 캠페인 승리!'))
-      : '💀 분전 끝의 캠페인 패배';
-    lines.push(`
-🏁 ${endBanner}`);
+      ? (m.id === 7 ? '영광스러운 캠페인 승리!' : (m.id === 9 ? '명예로운 패배 (전환점 5 생존)' : '명예로운 캠페인 승리!'))
+      : '분전 끝의 캠페인 패배';
+    lines.push(`${endBanner}`);
   }
 
   const btns = [];
   if (status.isM9Choice) {
     btns.push({
-      label: '🛡️ 캠페인 완료 · 허브로 돌아가기',
+      label: '캠페인 완료 · 허브로 돌아가기',
       cls: 'btn-emerald',
       onClick: () => {
         dv.branchOutcome = 'win';
@@ -3597,17 +3595,17 @@ ${outcome === 'win' ? '🟢 승리 분기' : '🔴 패배 분기'} → 미션 ${
       }
     });
     btns.push({
-      label: '🔥 전멸할 때까지 무한 서바이벌 계속',
+      label: '전멸할 때까지 무한 서바이벌 계속',
       cls: 'btn-orange',
       onClick: () => {
         dv.m9Endless = true;
         saveState();
-        toast('🔥 무한 서바이벌 모드 계속 진행! 전멸할 때까지 버티세요!');
+        toast('무한 서바이벌 모드 계속 진행! 전멸할 때까지 버티세요!');
       }
     });
   } else if (nextM) {
     btns.push({
-      label: `➡️ 다음 미션 시작 (M${nextM.code}: ${nextM.name})`,
+      label: `다음 미션 시작 (M${nextM.code}: ${nextM.name})`,
       cls: outcome === 'win' ? 'btn-emerald' : 'btn-orange',
       onClick: () => {
         dv.branchOutcome = outcome;
@@ -3617,13 +3615,13 @@ ${outcome === 'win' ? '🟢 승리 분기' : '🔴 패배 분기'} → 미션 ${
       }
     });
     btns.push({
-      label: '⏸️ 현재 화면 유지',
+      label: '현재 화면 유지',
       cls: '',
       onClick: () => toast('현재 화면을 유지합니다. 상단 배너나 덱 창에서 언제든 다음 미션으로 넘어갈 수 있습니다.')
     });
   } else {
     btns.push({
-      label: '🏁 캠페인 완료 · 미션 허브로',
+      label: '캠페인 완료 · 미션 허브로',
       cls: 'btn-emerald',
       onClick: () => {
         dv.branchOutcome = outcome;
@@ -3633,7 +3631,7 @@ ${outcome === 'win' ? '🟢 승리 분기' : '🔴 패배 분기'} → 미션 ${
       }
     });
     btns.push({
-      label: '⏸️ 현재 화면 유지',
+      label: '현재 화면 유지',
       cls: '',
       onClick: () => {}
     });
@@ -3650,28 +3648,28 @@ function buildDevlanBranchSectionHtml() {
 
   const storyObj = (typeof DEVLAN_STORIES !== 'undefined' && DEVLAN_STORIES[m.id]) || null;
   const epiTxt = storyObj ? (outcome === 'win' ? storyObj.winEpi : storyObj.loseEpi) : '';
-  const epiHtml = epiTxt ? `<div class="devlan-epilogue-box ${outcome==='lose'?'lose':''}"><b>📖 작전 에필로그:</b> ${esc(epiTxt)}</div>` : '';
+  const epiHtml = epiTxt ? `<div class="devlan-epilogue-box ${outcome==='lose'?'lose':''}"><b>작전 에필로그:</b> ${esc(epiTxt)}</div>` : '';
   let nextGuideHtml = '';
   if (outcome) {
     if (nextM) {
       nextGuideHtml = `
         <div class="rule-alert-cyan mt-2 space-y-2">
           <div style="font-size:12px;font-weight:800;color:#fff;">
-            ${outcome === 'win' ? '🟢 승리 분기 →' : '🔴 패배 분기 →'} <b>미션 ${nextM.code}: ${esc(nextM.name)}</b>
+            ${outcome === 'win' ? '승리 분기 →' : '패배 분기 →'} <b>미션 ${nextM.code}: ${esc(nextM.name)}</b>
           </div>
           ${epiHtml}
           <div style="font-size:11px;color:#cbd5e1;">공식 규칙에 따라 다음 미션의 초기 배치(주사위/맵)와 덱을 새로 세팅합니다.</div>
-          <button class="btn btn-sm btn-emerald w-full" onclick="advanceToNextDevlanMission(true)">➡️ 다음 미션 시작</button>
+          <button class="btn btn-sm btn-emerald w-full" onclick="advanceToNextDevlanMission(true)">다음 미션 시작</button>
         </div>`;
     } else {
       const endLabel = outcome === 'win'
-        ? (m.id === 7 ? '🏆 영광스러운 캠페인 승리!' : '🎖️ 명예로운 캠페인 승리!')
-        : (m.id === 9 ? '🛡️ TP 5 생존 · 명예로운 캠페인 패배' : '💀 분전 끝의 캠페인 패배');
+        ? (m.id === 7 ? '영광스러운 캠페인 승리!' : '명예로운 캠페인 승리!')
+        : (m.id === 9 ? 'TP 5 생존 · 명예로운 캠페인 패배' : '분전 끝의 캠페인 패배');
       nextGuideHtml = `
         <div class="rule-alert mt-2 space-y-2" style="border-color:var(--emerald);background:var(--emerald-bg);">
           <div style="font-size:13px;font-weight:900;color:#fff;">${endLabel}</div>
           ${epiHtml}
-          <button class="btn btn-sm btn-emerald w-full" onclick="advanceToNextDevlanMission(false)">🏁 캠페인 결과 확인 &amp; 허브로</button>
+          <button class="btn btn-sm btn-emerald w-full" onclick="advanceToNextDevlanMission(false)">캠페인 결과 확인 &amp; 허브로</button>
         </div>`;
     }
   }
@@ -3679,7 +3677,7 @@ function buildDevlanBranchSectionHtml() {
   return `
     <div class="card space-y-2" style="padding:10px;border-color:rgba(16,185,129,0.4);">
       <div class="flex items-center justify-between">
-        <span class="mono" style="font-size:10px;color:var(--emerald);font-weight:800;">🏁 미션 분기 &amp; 다음 미션 진행</span>
+        <span class="mono" style="font-size:10px;color:var(--emerald);font-weight:800;">미션 분기 &amp; 다음 미션 진행</span>
         <span class="badge mono">M${m.code}</span>
       </div>
       <div style="font-size:11px;color:var(--muted);line-height:1.4;">
@@ -3687,8 +3685,8 @@ function buildDevlanBranchSectionHtml() {
         <div class="mt-1">• <b>다음 분기:</b> 승→ ${esc(m.nextWin)} / 패→ ${esc(m.nextLose)}</div>
       </div>
       <div class="grid-2 mt-1">
-        <button class="btn btn-xs ${outcome==='win'?'btn-emerald':'btn-ghost-emerald'}" onclick="setDevlanBranchOutcome('win')">🏆 미션 승리 기록</button>
-        <button class="btn btn-xs ${outcome==='lose'?'btn-red':'btn-ghost-red'}" onclick="setDevlanBranchOutcome('lose')">💀 미션 패배 기록</button>
+        <button class="btn btn-xs ${outcome==='win'?'btn-emerald':'btn-ghost-emerald'}" onclick="setDevlanBranchOutcome('win')">미션 승리 기록</button>
+        <button class="btn btn-xs ${outcome==='lose'?'btn-red':'btn-ghost-red'}" onclick="setDevlanBranchOutcome('lose')">미션 패배 기록</button>
       </div>
       ${nextGuideHtml}
     </div>`;
@@ -3707,7 +3705,7 @@ function toggleRedTerrorUnderground(id) {
       rt.currentWounds = rt.maxWounds;
       saveState();
       renderTracker();
-      document.getElementById('tr-title').textContent = '🕳️ 때를 기다리다 (M02) · 영구 퇴장!';
+      document.getElementById('tr-title').textContent = '때를 기다리다 (M02) · 영구 퇴장!';
       document.getElementById('tr-body').innerHTML = `
         <div style="font-size:13px;line-height:1.5;">
           레드 테러가 지하로 잠복(Disappear Underground)했습니다.<br>
@@ -3726,10 +3724,10 @@ function toggleRedTerrorUnderground(id) {
     }
     rt.currentWounds = rt.maxWounds;
     if (m.id === 5 && state.devlan.rtTotalRegen >= 3) {
-      toast('🏆 레드 테러 누적 재생 토큰 3개 & 지하 잠복! 미션 05 승리!');
+      toast('레드 테러 누적 재생 토큰 3개 & 지하 잠복! 미션 05 승리!');
       setTimeout(() => checkDevlanAutoOutcome('burrow'), 200);
     } else {
-      toast(`🕳️ 지하 잠복! 재생 토큰 +1 (현재 ${rt.rtRegenTokens}개 · 풀피 회복)`);
+      toast(`지하 잠복! 재생 토큰 +1 (현재 ${rt.rtRegenTokens}개 · 풀피 회복)`);
     }
   } else {
     rt.rtRetired = false;
@@ -3741,7 +3739,7 @@ function toggleRedTerrorUnderground(id) {
       openM5CorneredPopup();
       return;
     }
-    toast(`🦂 지상 출현 [드롭존 ${dz}번]! 이번 운용 이동력 -2"`);
+    toast(`지상 출현 [드롭존 ${dz}번]! 이번 운용 이동력 -2"`);
   }
   saveState();
   renderTracker();
@@ -3751,7 +3749,7 @@ function toggleRedTerrorUnderground(id) {
 function openM7WoundedBeastPopup(rtId, reasonHtml) {
   const rt = getOp(rtId, 'enemy');
   if (!rt) return;
-  document.getElementById('tr-title').textContent = '🦂 부상당한 야수 (M07) · 최대 체력 감소!';
+  document.getElementById('tr-title').textContent = '부상당한 야수 (M07) · 최대 체력 감소!';
   document.getElementById('tr-body').innerHTML = `
     <div style="font-size:13px;line-height:1.5;">${reasonHtml}</div>
     <div class="rule-alert text-center">
@@ -3760,7 +3758,7 @@ function openM7WoundedBeastPopup(rtId, reasonHtml) {
     </div>
     <div id="m7-dice-area"></div>
     <div id="m7-btn-area">
-      <button class="btn btn-red w-full" onclick="rollM7WoundedBeast('${rt.id}')">🎲 1D6 + 4 굴려서 최대 체력 깎기</button>
+      <button class="btn btn-red w-full" onclick="rollM7WoundedBeast('${rt.id}')">1D6 + 4 굴려서 최대 체력 깎기</button>
     </div>`;
   document.getElementById('modal-trigger').classList.remove('hidden');
 }
@@ -3779,10 +3777,10 @@ function rollM7WoundedBeast(rtId) {
   const removable = (state.devlan.discard || []).filter(c => c !== 1 && c !== 13);
   if (rt.maxWounds <= 0) setTimeout(() => checkDevlanAutoOutcome('m7_kill'), 350);
   const victoryHtml = rt.maxWounds <= 0
-    ? `<div class="rule-alert-cyan text-center mt-2" style="border-color:var(--emerald);background:var(--emerald-bg);"><b style="color:var(--emerald);font-size:14px;">🏆 레드 테러 처치 완료! 영광스러운 캠페인 승리!</b></div>`
+    ? `<div class="rule-alert-cyan text-center mt-2" style="border-color:var(--emerald);background:var(--emerald-bg);"><b style="color:var(--emerald);font-size:14px;">레드 테러 처치 완료! 영광스러운 캠페인 승리!</b></div>`
     : `
       <div class="card space-y-2 mt-2" style="padding:10px;">
-        <div class="mono" style="font-size:10px;color:var(--cyan);font-weight:800;">🗑️ 추가 보상: 버린 카드 1장 영구 제거 (1·13번 제외)</div>
+        <div class="mono" style="font-size:10px;color:var(--cyan);font-weight:800;">추가 보상: 버린 카드 1장 영구 제거 (1·13번 제외)</div>
         <div id="m7-card-pick" class="flex gap-1" style="flex-wrap:wrap;">
           ${removable.length
             ? removable.map(c => `<button class="discard-chip ${c>=7?'rt':''}" onclick="removeM7CardAndClose(${c})">${c}번 제거</button>`).join('')
@@ -3809,12 +3807,12 @@ function removeM7CardAndClose(cardNum) {
 }
 
 function openM5CorneredPopup() {
-  document.getElementById('tr-title').textContent = '🦂 궁지 (M05) · 지상 출현 2D6 체크';
+  document.getElementById('tr-title').textContent = '궁지 (M05) · 지상 출현 2D6 체크';
   document.getElementById('tr-body').innerHTML = `
     <div style="font-size:13px;line-height:1.5;">레드 테러가 지상 출현했습니다! (이번 운용 이동력 -2")<br>2D6을 굴려 그 인치 이내에 플레이어 모델이 있으면 이번 운용 <b>APL -1</b>!</div>
     <div id="m5-dice-area"></div>
     <div id="m5-btn-area">
-      <button class="btn btn-orange w-full" onclick="rollM5Cornered()">🎲 2D6 거리 체크 굴리기</button>
+      <button class="btn btn-orange w-full" onclick="rollM5Cornered()">2D6 거리 체크 굴리기</button>
     </div>`;
   document.getElementById('modal-trigger').classList.remove('hidden');
 }
@@ -3843,13 +3841,13 @@ function consumeRedTerrorRegen(id, endActivation = false) {
       state.enemyActsLeft = Math.max(0, (state.enemyActsLeft || 1) - 1);
       if (state.enemyActsLeft === 0) { state.turnOwner = 'my'; clearDevlanActiveTarget(); }
       onDevlanActivationEnded();
-      toast(`♻️ 재생 토큰 소모 & 레드 테러 턴 종료! (남은 토큰 ${rt.rtRegenTokens}개 · 이제 내 차례)`);
+      toast(`재생 토큰 소모 & 레드 테러 턴 종료! (남은 토큰 ${rt.rtRegenTokens}개 · 이제 내 차례)`);
     } else {
-      toast(`♻️ 재생 토큰 1개 소모 (남은 토큰 ${rt.rtRegenTokens}개)`);
+      toast(`재생 토큰 1개 소모 (남은 토큰 ${rt.rtRegenTokens}개)`);
     }
   } else if (rt.rtUnderground && rt.rtMode === 'lurk') {
     rt.rtMode = 'hunt';
-    toast('🦂 재생 완료! 레드 테러가 사냥 모드로 전환합니다!');
+    toast('재생 완료! 레드 테러가 사냥 모드로 전환합니다!');
   }
   saveState();
   renderTracker();
@@ -3864,17 +3862,17 @@ function renderDevlanDeckModal() {
   const aliveTerm = state.teams.enemy.operatives.filter(o => o.isTermagant && o.currentWounds > 0).length;
   const aliveRipper = state.teams.enemy.operatives.filter(o => o.isRipper && o.currentWounds > 0).length;
   const midBtnMode = m.id === 8 ? 'm8_each_d3' : (m.id === 9 ? 'd3p2' : 'd3p1');
-  const midBtnLabel = m.id === 8 ? '🎲 각 구역 D3' : (m.id === 9 ? '🎲 D3+2 증원' : '🎲 D3+1 증원');
+  const midBtnLabel = m.id === 8 ? '각 구역 D3' : (m.id === 9 ? 'D3+2 증원' : 'D3+1 증원');
 
   let specialHtml = buildDevlanMissionLiveControlsHtml(m, dv);
   if (m.specialDeck && m.specialDeck.type === 'sense') {
-    specialHtml += `<button class="btn btn-sm btn-ghost-red w-full mt-2" onclick="drawDevlanSideCard()">👁️ 전투 발생: 감지 카드 1장 덱에 추가 (남은 ${dv.sideDeck.length}장)</button>`;
+    specialHtml += `<button class="btn btn-sm btn-ghost-red w-full mt-2" onclick="drawDevlanSideCard()">전투 발생: 감지 카드 1장 덱에 추가 (남은 ${dv.sideDeck.length}장)</button>`;
   }
 
   const lockBanner = devlanDrawLock ? `
     <div class="draw-lock-banner">
       <div class="flex-1">
-        <b>${devlanForcedBy ? `⚡ [${esc(devlanForcedBy)}] 턴 종료 → 강제 1장 드로우 완료` : '🔒 1장 드로우 완료 (연속 뽑기 잠금)'}</b>
+        <b>${devlanForcedBy ? `[${esc(devlanForcedBy)}] 턴 종료 → 강제 1장 드로우 완료` : '1장 드로우 완료 (연속 뽑기 잠금)'}</b>
         <div style="font-size:10px;color:#cbd5e1;margin-top:2px;">카드 내용을 확인한 뒤 아래 [닫기] 버튼으로 수동 닫기 해주세요.</div>
       </div>
       <div class="flex gap-1 shrink-0">
@@ -3883,7 +3881,7 @@ function renderDevlanDeckModal() {
     </div>` : '';
 
   const m4RedrawBtn = (m.id === 4 && devlanDrawLock && (dv.m4IgnoreRedrawUses || 0) > 0)
-    ? `<button class="btn btn-orange w-full mt-2" onclick="useM4IgnoreRedrawCard()">🔄 M04 카드 8 효과: 이 NPO 카드 무시 후 다시 뽑기 (남음 ${dv.m4IgnoreRedrawUses})</button>`
+    ? `<button class="btn btn-orange w-full mt-2" onclick="useM4IgnoreRedrawCard()">M04 카드 8 효과: 이 NPO 카드 무시 후 다시 뽑기 (남음 ${dv.m4IgnoreRedrawUses})</button>`
     : '';
 
   const targetType = dv.activeTargetType;
@@ -3901,7 +3899,7 @@ function renderDevlanDeckModal() {
   const devlanNpoExplainHtml = `
     <div class="npo-reason-box space-y-2">
       <div class="flex items-center justify-between gap-2">
-        <span style="font-weight:900;font-size:12px;color:#fff;">🧠 데블란 NPO 행동 이유 · 자동/수동 구분</span>
+        <span style="font-weight:900;font-size:12px;color:#fff;">데블란 NPO 행동 이유 · 자동/수동 구분</span>
         <button class="btn btn-xs btn-orange shrink-0" style="min-height:26px;" onclick="closeDevlanDeckModal();openNpoGuideModal();">상황별 가이드 →</button>
       </div>
       <div style="font-size:11px;color:#fde68a;"><b>행동 이유:</b> ${esc(devlanWhyTxt)}</div>
@@ -3920,16 +3918,16 @@ function renderDevlanDeckModal() {
           <div class="flex-1">
             <div style="font-weight:900;font-size:14px;color:#fff;">${esc(dv.lastResult ? dv.lastResult.title : '')}</div>
             <div style="font-size:12px;color:#cbd5e1;margin-top:3px;line-height:1.4;">${esc(dv.lastResult ? dv.lastResult.desc : '')}</div>
-            ${dv.lastSpawnNote ? `<div class="badge badge-emerald mt-2">✅ ${esc(dv.lastSpawnNote)}</div>` : ''}
+            ${dv.lastSpawnNote ? `<div class="badge badge-emerald mt-2">${esc(dv.lastSpawnNote)}</div>` : ''}
           </div>
         </div>
       ` : `<div class="text-center" style="padding:14px 0;color:var(--muted);font-size:12px;">[🃏 NPO 카드 뽑기]를 눌러 NPO 운용을 결정하세요.</div>`}
       <div class="grid-2 mt-2">
         ${dv.m02RetiredRedraw && devlanDrawLock
-          ? `<button class="btn btn-orange" onclick="unlockM02RetiredRedraw()">🔄 M02 퇴장 규칙: 1장 다시 뽑기</button>`
-          : `<button class="btn btn-red" ${devlanDrawLock ? 'disabled' : ''} onclick="drawDevlanCard(false)">${devlanDrawLock ? '🔒 1장 뽑기 완료' : '🃏 NPO 카드 뽑기 (1장)'}</button>`
+          ? `<button class="btn btn-orange" onclick="unlockM02RetiredRedraw()">M02 퇴장 규칙: 1장 다시 뽑기</button>`
+          : `<button class="btn btn-red" ${devlanDrawLock ? 'disabled' : ''} onclick="drawDevlanCard(false)">${devlanDrawLock ? '1장 뽑기 완료' : '🃏 NPO 카드 뽑기 (1장)'}</button>`
         }
-        <button class="btn" onclick="reshuffleDevlanDeck(false)">🔄 덱 다시 셔플</button>
+        <button class="btn" onclick="reshuffleDevlanDeck(false)">덱 다시 셔플</button>
       </div>
       ${m4RedrawBtn}
     </div>
@@ -3941,12 +3939,12 @@ function renderDevlanDeckModal() {
     <div class="card space-y-2" style="padding:10px;">
       <div class="flex items-center justify-between">
         <span class="mono" style="font-size:10px;color:var(--cyan);font-weight:800;">수동 증원 &amp; 드롭존 (터마건트 ${aliveTerm}/10 · 리퍼 ${aliveRipper}/1)</span>
-        <button class="btn btn-xs btn-ghost-cyan" onclick="rollRandomDropZone()">🎲 드롭존 (1~${m.dropZones})</button>
+        <button class="btn btn-xs btn-ghost-cyan" onclick="rollRandomDropZone()">드롭존 (1~${m.dropZones})</button>
       </div>
       <div class="grid-3">
-        <button class="btn btn-xs btn-ghost-orange" ${aliveTerm>=10?'disabled':''} onclick="spawnDevlanUnitWithDice('termagant',1)">🎲 터마건트 +1</button>
+        <button class="btn btn-xs btn-ghost-orange" ${aliveTerm>=10?'disabled':''} onclick="spawnDevlanUnitWithDice('termagant',1)">터마건트 +1</button>
         <button class="btn btn-xs btn-ghost-orange" ${aliveTerm>=10?'disabled':''} onclick="spawnDevlanUnitWithDice('termagant','${midBtnMode}')">${midBtnLabel}</button>
-        <button class="btn btn-xs btn-ghost-red" ${aliveRipper>=1?'disabled':''} onclick="spawnDevlanUnitWithDice('ripper',1)">${aliveRipper>=1?'✓ 리퍼 (1/1)':'🎲 리퍼 스웜'}</button>
+        <button class="btn btn-xs btn-ghost-red" ${aliveRipper>=1?'disabled':''} onclick="spawnDevlanUnitWithDice('ripper',1)">${aliveRipper>=1?'✓ 리퍼 (1/1)':'리퍼 스웜'}</button>
       </div>
     </div>
 
@@ -3961,14 +3959,14 @@ function renderDevlanDeckModal() {
 
     <div class="card space-y-2" style="padding:10px;font-size:11px;color:#cbd5e1;">
       <div class="flex items-center justify-between">
-        <span style="font-weight:800;color:var(--orange);">📋 M${m.code} 핵심 요약</span>
-        <button class="btn btn-xs btn-ghost-cyan" onclick="showDeckMap=!showDeckMap;renderDevlanDeckModal();">${showDeckMap?'🗺️ 맵 접기':'🗺️ 실시간 맵 보기'}</button>
+        <span style="font-weight:800;color:var(--orange);">M${m.code} 핵심 요약</span>
+        <button class="btn btn-xs btn-ghost-cyan" onclick="showDeckMap=!showDeckMap;renderDevlanDeckModal();">${showDeckMap?'맵 접기':'실시간 맵 보기'}</button>
       </div>
       ${showDeckMap ? renderDevlanMapSvg(m.id, true) : ''}
       <div>• <b>전략:</b> ${esc(m.stratGambit)}</div>
       <div>• <b>행동:</b> ${esc(m.missionAction)}</div>
       <div style="color:var(--emerald);">• <b>승리:</b> ${esc(m.victory)}</div>
-      <button class="btn btn-xs w-full mt-2" onclick="closeDevlanDeckModal();goToView('devlan');">🗺️ 다른 미션 선택 / 캠페인 분기 보기</button>
+      <button class="btn btn-xs w-full mt-2" onclick="closeDevlanDeckModal();goToView('devlan');">다른 미션 선택 / 캠페인 분기 보기</button>
     </div>
 
     ${buildDevlanBranchSectionHtml()}
@@ -3982,14 +3980,14 @@ function openSwallowWholePopup(rtId, targetId, estRemWounds) {
   const rt = getOp(rtId, 'enemy');
   const target = getOp(targetId, 'my');
   if (!rt || !target) return;
-  document.getElementById('tr-title').textContent = '🩸 통째로 삼키기!';
+  document.getElementById('tr-title').textContent = '통째로 삼키기!';
   document.getElementById('tr-body').innerHTML = `
     <div style="font-size:13px;line-height:1.5;">
       레드 테러가 결정적 성공으로 타격했습니다!<br>
       1D6을 굴려 <b>${esc(target.name)}</b>의 남은 체력(예상 <b class="mono" style="color:var(--orange);">${estRemWounds}W</b>)보다 <b>높으면</b> 즉시 무력화 + 레드 테러 체력 회복!
     </div>
     <div id="sw-dice-area"></div>
-    <div id="sw-btn-area"><button class="btn btn-red w-full" onclick="rollSwallowWhole('${rt.id}','${target.id}',${estRemWounds})">🎲 통째로 삼키기 1D6 굴리기</button></div>`;
+    <div id="sw-btn-area"><button class="btn btn-red w-full" onclick="rollSwallowWhole('${rt.id}','${target.id}',${estRemWounds})">통째로 삼키기 1D6 굴리기</button></div>`;
   document.getElementById('modal-trigger').classList.remove('hidden');
 }
 function rollSwallowWhole(rtId, targetId, estRemWounds) {
@@ -4001,10 +3999,10 @@ function rollSwallowWhole(rtId, targetId, estRemWounds) {
   document.getElementById('sw-dice-area').innerHTML = `
     <div class="dice-row"><div class="die ${swallowed?'die-crit':'die-miss'} die-anim"><span>${d}</span><span class="die-tag">1D6</span></div></div>
     <div class="rule-alert text-center" style="font-size:13px;font-weight:800;${swallowed?'border-color:var(--red);background:var(--red-bg);color:#fca5a5;':''}">
-      ${swallowed ? `💀 삼켜졌습니다! (${d} > ${estRemWounds}W) ${esc(target.name)} 즉사 &amp; 레드 테러 +${d}W 회복!` : `🛡️ 버텨냈습니다! (${d} ≤ ${estRemWounds}W)`}
+      ${swallowed ? `삼켜졌습니다! (${d} > ${estRemWounds}W) ${esc(target.name)} 즉사 &amp; 레드 테러 +${d}W 회복!` : `버텨냈습니다! (${d} ≤ ${estRemWounds}W)`}
     </div>`;
   document.getElementById('sw-btn-area').innerHTML = swallowed
-    ? `<button class="btn btn-red w-full" onclick="confirmSwallowWhole('${rt.id}','${target.id}',${d})">💀 즉사 &amp; 레드 테러 +${d}W 회복 적용</button>`
+    ? `<button class="btn btn-red w-full" onclick="confirmSwallowWhole('${rt.id}','${target.id}',${d})">즉사 &amp; 레드 테러 +${d}W 회복 적용</button>`
     : `<button class="btn btn-emerald w-full" onclick="closeTriggerModal()">확인 (전투 계속)</button>`;
 }
 function confirmSwallowWhole(rtId, targetId, healAmt) {
@@ -4013,7 +4011,7 @@ function confirmSwallowWhole(rtId, targetId, healAmt) {
   if (rt) rt.currentWounds = Math.min(rt.maxWounds, rt.currentWounds + healAmt);
   if (target) { target.currentWounds = 0; target.ready = false; target.remAp = 0; }
   saveState(); closeTriggerModal(); if (combat) closeCombatModal(); renderTracker();
-  toast(`🩸 ${target ? target.name : '아군'} 통째로 삼켜짐! 레드 테러 +${healAmt}W 회복`);
+  toast(`${target ? target.name : '아군'} 통째로 삼켜짐! 레드 테러 +${healAmt}W 회복`);
   checkDevlanPredatorLurk(target ? target.name : '아군');
 }
 
@@ -4025,18 +4023,18 @@ function checkDevlanPredatorLurk(fallenName) {
   if (!rt) return;
   const ruleTitle = m.id === 2 ? '때를 기다리다 (M02)' : '변덕스러운 포식자 (M03)';
   const extraHint = m.id === 2 ? '<br><span style="color:var(--orange);">※ M02 특수: 이후 레드 테러가 지하로 잠복하면 이번 전투에서 영구 퇴장합니다!</span>' : '';
-  document.getElementById('tr-title').textContent = `🦂 ${ruleTitle}`;
+  document.getElementById('tr-title').textContent = `${ruleTitle}`;
   document.getElementById('tr-body').innerHTML = `
     <div style="font-size:13px;line-height:1.5;"><b>${esc(fallenName)}</b>이(가) 무력화가 되었습니다.<br>만약 <b>레드 테러</b>의 공격으로 쓰러졌다면, 레드 테러는 즉시 <b>잠복(잠복/후퇴) 모드</b>로 전환합니다!${extraHint}</div>
     <div class="grid-2">
       <button class="btn" onclick="closeTriggerModal()">터마건트/기타 처치</button>
-      <button class="btn btn-orange" onclick="setRtLurkFromPredator('${rt.id}')">🕳️ 레드 테러 잠복 전환</button>
+      <button class="btn btn-orange" onclick="setRtLurkFromPredator('${rt.id}')">레드 테러 잠복 전환</button>
     </div>`;
   document.getElementById('modal-trigger').classList.remove('hidden');
 }
 
 function setRtLurkFromPredator(rtId) {
   const rt = getOp(rtId, 'enemy');
-  if (rt) { rt.rtMode = 'lurk'; saveState(); renderTracker(); toast('🕳️ 레드 테러 잠복 모드로 전환됨!'); }
+  if (rt) { rt.rtMode = 'lurk'; saveState(); renderTracker(); toast('레드 테러 잠복 모드로 전환됨!'); }
   closeTriggerModal();
 }
