@@ -1,5 +1,5 @@
 /* ============================================================================
-   KILL TEAM 3RD (KT24) v6.42 - 코어 애플리케이션 모듈 (app.js)
+   KILL TEAM 3RD (KT24) v6.43 - 코어 애플리케이션 모듈 (app.js)
    유틸리티 / 상태 관리 / 사진(IndexedDB) / 홈·가이드·로스터 / 설정·슬롯·로그·뒤로가기 차단
    * 분리 모듈: tracker.js · combat.js · ops.js · devlan.js · tutorial.js *
    ============================================================================ */
@@ -1525,6 +1525,24 @@ function renderFactionGuideModal() {
         ${tags.map(t => `<span class="guide-tag">${esc(t)}</span>`).join('')}
       </div>
       ${f.ruleSummary ? `<div class="rule-alert-cyan" style="font-size:11.5px;line-height:1.45;"><b>팩션 핵심 규칙:</b> ${esc(f.ruleSummary)}${f.ruleText ? `<div style="margin-top:3px;color:var(--muted);font-size:11px;">편성: ${esc(f.ruleText)}</div>` : ''}</div>` : ''}
+      ${(() => {
+        const fToks = (typeof FACTION_TOKEN_GUIDES !== 'undefined' && FACTION_TOKEN_GUIDES[f.id]) || [];
+        if (!fToks.length) return '';
+        return `
+          <div class="guide-sec">
+            <div class="guide-sec-label" style="color:#fde68a;">공식 팩션 토큰 시각 가이드</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;">
+              ${fToks.map(tk => `
+                <div style="display:inline-flex;align-items:center;gap:6px;background:rgba(15,23,42,0.85);border:1px solid var(--border);border-radius:8px;padding:4px 8px;">
+                  ${ktFactionTokenSvg(tk.key, 20)}
+                  <div>
+                    <div style="font-size:11px;font-weight:800;color:#fff;line-height:1.2;">${esc(tk.name)}</div>
+                    <div style="font-size:9.5px;color:var(--muted);line-height:1.2;">${esc(tk.desc)}</div>
+                  </div>
+                </div>`).join('')}
+            </div>
+          </div>`;
+      })()}
       ${g ? `
         <div class="guide-sec">
           <div class="guide-sec-label" style="color:var(--orange);">한 줄 컨셉 &amp; 분위기</div>
@@ -3210,184 +3228,3 @@ window.onload = function () {
     }
   });
 };
-
-
-// ============================================================================
-// 킬팀 2024 실물 펀치보드 스타일 공용 토큰 SVG (교전/은폐/엄폐/고지/엄호/혼미/부상/운반/대응)
-// ============================================================================
-const KT_TOKEN_SVGS = {
-  // 교전 (Engage): 주황·적색 원형 펀치보드 토큰 + 흰색 해골 & 교차 검
-  engage: `<svg viewBox="0 0 32 32" width="__SZ__" height="__SZ__" aria-hidden="true">
-    <circle cx="16" cy="16" r="15" fill="#7c2d12"/>
-    <circle cx="16" cy="16" r="13.7" fill="#dc441c" stroke="#fdba74" stroke-width="1.1"/>
-    <circle cx="16" cy="16" r="11.6" fill="none" stroke="rgba(67,20,7,0.55)" stroke-width="1"/>
-    <path d="M9 22.5 L22.5 9 M23 22.5 L9.5 9" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round"/>
-    <path d="M7.8 20.3 L11.4 23.8 M24.2 20.3 L20.6 23.8" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round"/>
-    <path d="M16 8.2 C12.4 8.2 10.2 10.6 10.2 13.7 C10.2 15.8 11.4 17.3 12.6 18.1 L12.6 20.6 L19.4 20.6 L19.4 18.1 C20.6 17.3 21.8 15.8 21.8 13.7 C21.8 10.6 19.6 8.2 16 8.2 Z" fill="#ffffff" stroke="#7c2d12" stroke-width="0.7"/>
-    <circle cx="13.7" cy="14" r="1.5" fill="#7c2d12"/>
-    <circle cx="18.3" cy="14" r="1.5" fill="#7c2d12"/>
-    <path d="M15.2 17 L16 15.6 L16.8 17 Z" fill="#7c2d12"/>
-    <path d="M14.2 20.6 L14.2 18.8 M16 20.6 L16 18.8 M17.8 20.6 L17.8 18.8" stroke="#7c2d12" stroke-width="1"/>
-  </svg>`,
-  // 은폐 (Conceal): 스틸블루 원형 펀치보드 토큰 + 흰색 스텔스 조준경/은폐 마크
-  conceal: `<svg viewBox="0 0 32 32" width="__SZ__" height="__SZ__" aria-hidden="true">
-    <circle cx="16" cy="16" r="15" fill="#0c2a42"/>
-    <circle cx="16" cy="16" r="13.7" fill="#25638f" stroke="#93c5fd" stroke-width="1.1"/>
-    <circle cx="16" cy="16" r="11.6" fill="none" stroke="rgba(12,42,66,0.55)" stroke-width="1"/>
-    <circle cx="16" cy="16" r="7.4" fill="none" stroke="#ffffff" stroke-width="2"/>
-    <path d="M16 5.6 L16 11.2 M16 20.8 L16 26.4 M5.6 16 L11.2 16 M20.8 16 L26.4 16" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round"/>
-    <circle cx="16" cy="16" r="2.1" fill="#ffffff"/>
-  </svg>`,
-  // 엄폐 (Cover): 딥블루 원형 펀치보드 토큰 + 흰색 방패 & 조준선
-  cover: `<svg viewBox="0 0 32 32" width="__SZ__" height="__SZ__" aria-hidden="true">
-    <circle cx="16" cy="16" r="15" fill="#172554"/>
-    <circle cx="16" cy="16" r="13.7" fill="#2b5c8f" stroke="#7dd3fc" stroke-width="1.1"/>
-    <circle cx="16" cy="16" r="11.4" fill="none" stroke="rgba(23,37,84,0.55)" stroke-width="1"/>
-    <circle cx="16" cy="16" r="8.2" fill="none" stroke="rgba(255,255,255,0.65)" stroke-width="1.4" stroke-dasharray="6 3"/>
-    <path d="M16 8.2 L21.8 10.4 L21.8 16.2 C21.8 20.1 19.2 22.8 16 24.2 C12.8 22.8 10.2 20.1 10.2 16.2 L10.2 10.4 Z" fill="#ffffff" stroke="#172554" stroke-width="0.8"/>
-    <path d="M16 10.5 L16 22" stroke="#2b5c8f" stroke-width="1.2"/>
-  </svg>`,
-  // 고지 (Vantage): 골든 앰버 팔각형 펀치보드 토큰 + 흰색 이중 상승 쉐브론
-  vantage: `<svg viewBox="0 0 32 32" width="__SZ__" height="__SZ__" aria-hidden="true">
-    <polygon points="10.2,1.2 21.8,1.2 30.8,10.2 30.8,21.8 21.8,30.8 10.2,30.8 1.2,21.8 1.2,10.2" fill="#78350f"/>
-    <polygon points="10.7,2.5 21.3,2.5 29.5,10.7 29.5,21.3 21.3,29.5 10.7,29.5 2.5,21.3 2.5,10.7" fill="#d99b1e" stroke="#fef08a" stroke-width="1.1"/>
-    <path d="M9.2 16.2 L16 9.5 L22.8 16.2" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M9.2 22.4 L16 15.7 L22.8 22.4" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-  </svg>`,
-  // 엄호 (Guard): 에메랄드 그린 원형 펀치보드 토큰 + 흰색 방패 & 경계 눈
-  guard: `<svg viewBox="0 0 32 32" width="__SZ__" height="__SZ__" aria-hidden="true">
-    <circle cx="16" cy="16" r="15" fill="#064e3b"/>
-    <circle cx="16" cy="16" r="13.7" fill="#158052" stroke="#6ee7b7" stroke-width="1.1"/>
-    <circle cx="16" cy="16" r="11.6" fill="none" stroke="rgba(6,78,59,0.55)" stroke-width="1"/>
-    <path d="M16 7.4 L23 10.1 L23 16.4 C23 20.8 19.9 23.8 16 25.3 C12.1 23.8 9 20.8 9 16.4 L9 10.1 Z" fill="none" stroke="#ffffff" stroke-width="1.9" stroke-linejoin="round"/>
-    <path d="M11 16 C12.4 13.4 14.1 12.4 16 12.4 C17.9 12.4 19.6 13.4 21 16 C19.6 18.6 17.9 19.6 16 19.6 C14.1 19.6 12.4 18.6 11 16 Z" fill="#ffffff"/>
-    <circle cx="16" cy="16" r="2" fill="#064e3b"/>
-  </svg>`,
-  // 혼미 (Stun / -1AP): 오렌지-레드 팔각형 펀치보드 토큰 + 번개 & -1AP
-  stun: `<svg viewBox="0 0 32 32" width="__SZ__" height="__SZ__" aria-hidden="true">
-    <polygon points="10.2,1.2 21.8,1.2 30.8,10.2 30.8,21.8 21.8,30.8 10.2,30.8 1.2,21.8 1.2,10.2" fill="#7c2d12"/>
-    <polygon points="10.7,2.5 21.3,2.5 29.5,10.7 29.5,21.3 21.3,29.5 10.7,29.5 2.5,21.3 2.5,10.7" fill="#d4551d" stroke="#fdba74" stroke-width="1.1"/>
-    <polygon points="17.5,4.6 11.4,16.4 15.8,16.4 14.1,27.4 20.9,14.8 16.4,14.8" fill="rgba(254,240,138,0.42)"/>
-    <text x="16" y="19.6" text-anchor="middle" fill="#ffffff" font-size="9.6" font-weight="900" font-family="system-ui,sans-serif" letter-spacing="-0.4">-1AP</text>
-  </svg>`,
-  // 부상 (Injured): 크림슨 레드 원형 펀치보드 토큰 + 흰색 해골 & X 마크
-  injured: `<svg viewBox="0 0 32 32" width="__SZ__" height="__SZ__" aria-hidden="true">
-    <circle cx="16" cy="16" r="15" fill="#450a0a"/>
-    <circle cx="16" cy="16" r="13.7" fill="#b91c1c" stroke="#fca5a5" stroke-width="1.1"/>
-    <circle cx="16" cy="16" r="11.6" fill="none" stroke="rgba(69,10,10,0.6)" stroke-width="1"/>
-    <path d="M16 9.4 C11.9 9.4 9.6 12.1 9.6 15.4 C9.6 17.6 10.9 19.3 12.2 20.1 L12.2 23.2 L19.8 23.2 L19.8 20.1 C21.1 19.3 22.4 17.6 22.4 15.4 C22.4 12.1 20.1 9.4 16 9.4 Z" fill="#ffffff"/>
-    <path d="M13.5 7.6 L18.5 12.6 M18.5 7.6 L13.5 12.6" stroke="#b91c1c" stroke-width="2.1" stroke-linecap="round"/>
-    <circle cx="13.4" cy="16.4" r="1.7" fill="#7f1d1d"/>
-    <circle cx="18.6" cy="16.4" r="1.7" fill="#7f1d1d"/>
-    <path d="M14.2 23.2 L14.2 20.8 M16 23.2 L16 20.8 M17.8 23.2 L17.8 20.8" stroke="#7f1d1d" stroke-width="1.2"/>
-  </svg>`,
-  // 운반 (Carrying): 브라운 팔각형 펀치보드 토큰 + 흰색 보급 상자
-  carry: `<svg viewBox="0 0 32 32" width="__SZ__" height="__SZ__" aria-hidden="true">
-    <polygon points="10.2,1.2 21.8,1.2 30.8,10.2 30.8,21.8 21.8,30.8 10.2,30.8 1.2,21.8 1.2,10.2" fill="#451a03"/>
-    <polygon points="10.7,2.5 21.3,2.5 29.5,10.7 29.5,21.3 21.3,29.5 10.7,29.5 2.5,21.3 2.5,10.7" fill="#a85d24" stroke="#fde68a" stroke-width="1.1"/>
-    <polygon points="16,7.6 24,11.8 16,16 8,11.8" fill="#ffffff"/>
-    <polygon points="8,13 15.3,16.8 15.3,24.4 8,20.6" fill="#fef3c7"/>
-    <polygon points="24,13 16.7,16.8 16.7,24.4 24,20.6" fill="#fde68a"/>
-    <path d="M12.2 9.6 L20.2 13.8" stroke="#a85d24" stroke-width="1.3"/>
-  </svg>`,
-  // 대응 완료 (Counteracted): 슬레이트 팔각형 펀치보드 토큰 + 흰색 번개
-  counteract: `<svg viewBox="0 0 32 32" width="__SZ__" height="__SZ__" aria-hidden="true">
-    <polygon points="10.2,1.2 21.8,1.2 30.8,10.2 30.8,21.8 21.8,30.8 10.2,30.8 1.2,21.8 1.2,10.2" fill="#0f172a"/>
-    <polygon points="10.7,2.5 21.3,2.5 29.5,10.7 29.5,21.3 21.3,29.5 10.7,29.5 2.5,21.3 2.5,10.7" fill="#475569" stroke="#cbd5e1" stroke-width="1.1"/>
-    <polygon points="18,6.5 10.6,17.2 15.7,17.2 13.9,25.6 21.6,14.7 16.5,14.7" fill="#ffffff"/>
-  </svg>`,
-  // 목표물 (Objective): 실물 킬팀 펀치보드 원형 4분할(청/백) 목표물 마커
-  objective: `<svg viewBox="0 0 32 32" width="__SZ__" height="__SZ__" aria-hidden="true">
-    <circle cx="16" cy="16" r="15" fill="#172554"/>
-    <circle cx="16" cy="16" r="13.7" fill="#25638f" stroke="#93c5fd" stroke-width="1.1"/>
-    <path d="M16 4.4 A11.6 11.6 0 0 1 27.6 16 L16 16 Z" fill="#ffffff"/>
-    <path d="M16 27.6 A11.6 11.6 0 0 1 4.4 16 L16 16 Z" fill="#ffffff"/>
-    <circle cx="16" cy="16" r="11.6" fill="none" stroke="#1e3a8a" stroke-width="1.1"/>
-    <circle cx="16" cy="16" r="2.6" fill="#172554" stroke="#ffffff" stroke-width="1"/>
-  </svg>`,
-  // 연막 (Smoke): 원형 슬레이트·청회색 연막 구름 토큰
-  smoke: `<svg viewBox="0 0 32 32" width="__SZ__" height="__SZ__" aria-hidden="true">
-    <circle cx="16" cy="16" r="15" fill="#1e293b"/>
-    <circle cx="16" cy="16" r="13.7" fill="#475569" stroke="#cbd5e1" stroke-width="1.1"/>
-    <circle cx="16" cy="16" r="11.4" fill="none" stroke="rgba(15,23,42,0.55)" stroke-width="1"/>
-    <path d="M10.5 20.6 C8.4 20.6 7 19.2 7 17.3 C7 15.6 8.2 14.3 9.9 14.1 C10.4 11.4 12.7 9.6 15.6 9.6 C18.1 9.6 20.2 11 21 13.1 C23.3 13.3 25 15 25 17.2 C25 19.2 23.4 20.6 21.2 20.6 Z" fill="#f1f5f9" stroke="#1e293b" stroke-width="0.9"/>
-    <path d="M11 22.8 L21 22.8" stroke="#cbd5e1" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="3 2.5"/>
-  </svg>`,
-  // 지뢰 (Mine): 팔각형 오렌지-레드 지뢰 폭발 토큰
-  mine: `<svg viewBox="0 0 32 32" width="__SZ__" height="__SZ__" aria-hidden="true">
-    <polygon points="10.2,1.2 21.8,1.2 30.8,10.2 30.8,21.8 21.8,30.8 10.2,30.8 1.2,21.8 1.2,10.2" fill="#7c2d12"/>
-    <polygon points="10.7,2.5 21.3,2.5 29.5,10.7 29.5,21.3 21.3,29.5 10.7,29.5 2.5,21.3 2.5,10.7" fill="#c2410c" stroke="#fdba74" stroke-width="1.1"/>
-    <polygon points="16,6.4 18.4,11.6 24.2,9.8 20.8,14.8 25.8,17.8 20,18.8 21.2,24.6 16,20.8 10.8,24.6 12,18.8 6.2,17.8 11.2,14.8 7.8,9.8 13.6,11.6" fill="#ffffff"/>
-    <circle cx="16" cy="16" r="2.7" fill="#c2410c"/>
-  </svg>`,
-  // 특수 마커 / 통신 (Marker): 원형 슬레이트 신호 마커 토큰
-  marker: `<svg viewBox="0 0 32 32" width="__SZ__" height="__SZ__" aria-hidden="true">
-    <circle cx="16" cy="16" r="15" fill="#0f172a"/>
-    <circle cx="16" cy="16" r="13.7" fill="#334155" stroke="#94a3b8" stroke-width="1.1"/>
-    <circle cx="16" cy="16" r="11.4" fill="none" stroke="rgba(15,23,42,0.55)" stroke-width="1"/>
-    <rect x="14.5" y="7.5" width="3" height="11.5" rx="1.2" fill="#ffffff"/>
-    <circle cx="16" cy="22.8" r="1.9" fill="#ffffff"/>
-  </svg>`,
-  // 탄약 보급 (Ammo): 팔각형 에메랄드 탄약 보관함 토큰
-  ammo: `<svg viewBox="0 0 32 32" width="__SZ__" height="__SZ__" aria-hidden="true">
-    <polygon points="10.2,1.2 21.8,1.2 30.8,10.2 30.8,21.8 21.8,30.8 10.2,30.8 1.2,21.8 1.2,10.2" fill="#064e3b"/>
-    <polygon points="10.7,2.5 21.3,2.5 29.5,10.7 29.5,21.3 21.3,29.5 10.7,29.5 2.5,21.3 2.5,10.7" fill="#15803d" stroke="#86efac" stroke-width="1.1"/>
-    <path d="M10.5 23 L10.5 13 C10.5 10.6 11.7 9 11.7 9 C11.7 9 12.9 10.6 12.9 13 L12.9 23 Z M14.8 23 L14.8 13 C14.8 10.6 16 9 16 9 C16 9 17.2 10.6 17.2 13 L17.2 23 Z M19.1 23 L19.1 13 C19.1 10.6 20.3 9 20.3 9 C20.3 9 21.5 10.6 21.5 13 L21.5 23 Z" fill="#ffffff"/>
-    <path d="M9.5 19.6 L22.5 19.6" stroke="#15803d" stroke-width="1.2"/>
-  </svg>`,
-  // 탐지 / 스캔 (Detected): 원형 시안 레이더/스캔 토큰
-  detected: `<svg viewBox="0 0 32 32" width="__SZ__" height="__SZ__" aria-hidden="true">
-    <circle cx="16" cy="16" r="15" fill="#083344"/>
-    <circle cx="16" cy="16" r="13.7" fill="#0e7490" stroke="#67e8f9" stroke-width="1.1"/>
-    <circle cx="16" cy="16" r="9.4" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="1.4"/>
-    <circle cx="16" cy="16" r="5.2" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="1.4"/>
-    <path d="M16 16 L23.2 10.2" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
-    <circle cx="16" cy="16" r="2" fill="#ffffff"/>
-  </svg>`,
-  // 강하 마커 (Drop): 원형 스카이블루 강하 마커 토큰
-  drop: `<svg viewBox="0 0 32 32" width="__SZ__" height="__SZ__" aria-hidden="true">
-    <circle cx="16" cy="16" r="15" fill="#0c4a6e"/>
-    <circle cx="16" cy="16" r="13.7" fill="#0284c7" stroke="#7dd3fc" stroke-width="1.1"/>
-    <path d="M9.2 12.2 L16 19.2 L22.8 12.2" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M16 7.5 L16 18.6" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>
-    <path d="M9.5 23.2 L22.5 23.2" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
-  </svg>`,
-  // 독가스 (Gas): 팔각형 퍼플 독가스 토큰
-  gas: `<svg viewBox="0 0 32 32" width="__SZ__" height="__SZ__" aria-hidden="true">
-    <polygon points="10.2,1.2 21.8,1.2 30.8,10.2 30.8,21.8 21.8,30.8 10.2,30.8 1.2,21.8 1.2,10.2" fill="#3b0764"/>
-    <polygon points="10.7,2.5 21.3,2.5 29.5,10.7 29.5,21.3 21.3,29.5 10.7,29.5 2.5,21.3 2.5,10.7" fill="#6b21a8" stroke="#d8b4fe" stroke-width="1.1"/>
-    <circle cx="16" cy="11.4" r="3.4" fill="none" stroke="#ffffff" stroke-width="2"/>
-    <circle cx="11.5" cy="19.2" r="3.4" fill="none" stroke="#ffffff" stroke-width="2"/>
-    <circle cx="20.5" cy="19.2" r="3.4" fill="none" stroke="#ffffff" stroke-width="2"/>
-    <circle cx="16" cy="16.2" r="1.8" fill="#ffffff"/>
-  </svg>`
-};
-
-function ktResolveBoardMarkerKind(m) {
-  if (!m) return 'marker';
-  const k = (m.kind || m.icon || '').toString().toLowerCase();
-  const lbl = (m.label || '').toString();
-  if (m.isGasMarker || k === 'gas' || lbl.includes('독가스') || lbl.includes('가스')) return 'gas';
-  if (k === 'mine' || lbl.includes('지뢰') || lbl.includes('폭약')) return 'mine';
-  if (k === 'drop' || lbl.includes('강하')) return 'drop';
-  if (k === 'ammo' || lbl.includes('탄약')) return 'ammo';
-  if (k === 'smoke' || lbl.includes('연막')) return 'smoke';
-  if (k === 'detected' || lbl.includes('스캔') || lbl.includes('탐지')) return 'detected';
-  return 'marker';
-}
-
-function ktTokenSvg(kind, size = 18) {
-  const raw = KT_TOKEN_SVGS[kind] || KT_TOKEN_SVGS.cover;
-  return `<span class="kt-tok-ico">${raw.replace(/__SZ__/g, String(size))}</span>`;
-}
-
-function ktOrderTokenHtml(order, mode = 'full', size = 18) {
-  const isEng = order === 'engage';
-  const kind = isEng ? 'engage' : 'conceal';
-  const lbl = isEng ? '교전' : '은폐';
-  if (mode === 'icon') {
-    return `<span class="kt-order-ico-wrap" title="${lbl} 명령">${ktTokenSvg(kind, size)}</span>`;
-  }
-  return `<span class="kt-order-pill ${isEng ? 'kt-order-engage' : 'kt-order-conceal'}">${ktTokenSvg(kind, size)}<span>${lbl}</span></span>`;
-}
-

@@ -2088,7 +2088,7 @@ function renderCombat() {
       <div>
         <div class="flex items-center justify-between gap-2" style="margin-bottom:4px;">
           <span style="font-size:10px;color:var(--muted);">대상 선택 (${isNpoDef?'NPO':'상대 모델'} ${aliveTargets.length}명)</span>
-          ${target ? `<button type="button" class="kt-order-pill ${target.order==='engage'?'kt-order-engage':'kt-order-conceal'}" style="cursor:pointer;" onclick="toggleCombatTargetOrder()" title="터치해 선택 대상 명령 즉시 변경">${ktTokenSvg(target.order, 16)}<span>${target.order==='engage'?'선택 대상 교전 ⇄':'선택 대상 은폐 ⇄'}</span></button>` : ''}
+          ${target ? `<button type="button" class="kt-order-pill ${target.order==='engage'?'kt-order-engage':'kt-order-conceal'} ${target.ready===false?'is-expended':''}" style="cursor:pointer;" onclick="toggleCombatTargetOrder()" title="터치해 선택 대상 명령 즉시 변경">${ktTokenSvg(target.ready===false ? `${target.order}_expended` : target.order, 16)}<span>${target.order==='engage'?'선택 대상 교전 ⇄':'선택 대상 은폐 ⇄'}</span></button>` : ''}
         </div>
         ${aliveTargets.length ? `
           <div class="cb-target-chips">
@@ -2102,7 +2102,7 @@ function renderCombat() {
               return `<button type="button" class="cb-target-chip ${isSel?'selected':''} ${isHit?'aoe-hit':''}" onclick="onCombatTargetChange('${o.id}')">
                 <div class="cb-target-chip-top">
                   ${mDot}${mTag}
-                  ${ktOrderTokenHtml(o.order, 'icon', 16)}
+                  ${ktOrderTokenHtml(o.order, 'icon', 16, o.ready)}
                   <span class="cb-target-chip-name">${isHit?'✓ ':''}${esc(o.name)}</span>
                 </div>
                 <div class="cb-target-chip-meta mono" style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">

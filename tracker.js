@@ -187,7 +187,7 @@ function buildFactionBannerHtml(team, teamKey) {
     return `
       <div class="flex items-center justify-between gap-2" style="background:rgba(99,102,241,0.16);border:1px solid rgba(99,102,241,0.5);border-radius:10px;padding:5px 8px;">
         <div class="flex items-center gap-1" style="flex-wrap:wrap;">
-          <button type="button" class="rule-pill rule-pill-purple" onclick="openRulePopup('trait','예지',event)">예지 ${presc}pt ?</button>
+          <button type="button" class="rule-pill rule-pill-purple" style="display:inline-flex;align-items:center;gap:4px;" onclick="openRulePopup('trait','예지',event)">${ktFactionTokenSvg('nc_prescience', 16)}<span>예지 ${presc}pt ?</span></button>
           <button type="button" class="rule-pill rule-pill-cyan" onclick="openRulePopup('trait','어둠의 장막',event)">어둠의 장막 ?</button>
           <span class="mono" style="font-size:10px;color:#cbd5e1;">통찰 ${atkRem}/1 · 흉조 ${defRem}/1</span>
         </div>
@@ -202,7 +202,7 @@ function buildFactionBannerHtml(team, teamKey) {
     return `
       <div>
         <div class="flex items-center gap-1" style="overflow-x:auto;padding-bottom:2px;">
-          <button type="button" class="badge badge-emerald" style="cursor:pointer;" onclick="openRulePopup('trait','근위병 명령',event)">명령 ?</button>
+          <button type="button" class="badge badge-emerald" style="cursor:pointer;display:inline-flex;align-items:center;gap:4px;" onclick="openRulePopup('trait','근위병 명령',event)">${ktFactionTokenSvg('dk_order', 15)}<span>명령 ?</span></button>
           ${orders.map(o => `<button class="status-chip ${team.ruleOption===o?'on-orange':''}" onclick="setFactionRuleOption('${jsStr(o)}','${teamKey}')">${esc(o)}</button>`).join('')}
         </div>
         ${renderOptionSummaryBar(team.ruleOption, 'trait', '근위병 명령을 선택하면 1줄 효과 요약이 바로 표시됩니다.')}
@@ -220,7 +220,7 @@ function buildFactionBannerHtml(team, teamKey) {
         <div class="space-y-1">
           <div class="flex items-center justify-between gap-2" style="background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.55);border-radius:10px;padding:5px 8px;">
             <div class="flex items-center gap-1" style="flex-wrap:wrap;min-width:0;">
-              <button type="button" class="rule-pill rule-pill-orange" onclick="openRulePopup('trait','${jsStr(pri)}',event)">주: ${esc(pri)} ?</button>
+              <button type="button" class="rule-pill rule-pill-orange" style="display:inline-flex;align-items:center;gap:4px;" onclick="openRulePopup('trait','${jsStr(pri)}',event)">${ktFactionTokenSvg('aod_tactic', 15)}<span>주: ${esc(pri)} ?</span></button>
               ${sec ? `<button type="button" class="rule-pill rule-pill-cyan" onclick="openRulePopup('trait','${jsStr(sec)}',event)">보조: ${esc(sec)} ?</button>` : ''}
             </div>
             <button type="button" class="btn btn-xs btn-ghost-cyan shrink-0" style="min-height:26px;" onclick="useAdaptiveTacticsShortcut('${teamKey}')">적응 전술(-1CP)</button>
@@ -240,7 +240,7 @@ function buildFactionBannerHtml(team, teamKey) {
     return `
       <div>
         <div class="flex items-center gap-1" style="overflow-x:auto;padding-bottom:2px;">
-          <button type="button" class="badge badge-cyan" style="cursor:pointer;" onclick="openRulePopup('trait','베테랑 아스타르테스',event)">SIA (${rem}/${siaMax}) ?</button>
+          <button type="button" class="badge badge-cyan" style="cursor:pointer;display:inline-flex;align-items:center;gap:4px;" onclick="openRulePopup('trait','베테랑 아스타르테스',event)">${ktFactionTokenSvg('dw_sia', 15)}<span>SIA (${rem}/${siaMax}) ?</span></button>
           ${sia.map(s => `<button class="status-chip ${team.ruleOption===s?'on-orange':''}" onclick="setFactionRuleOption('${jsStr(s)}','${teamKey}')">${esc(s)}</button>`).join('')}
         </div>
         ${renderOptionSummaryBar(team.ruleOption, 'weapon', '특수 탄약(SIA)을 고르면 1줄 효과 요약이 표시됩니다 (턴당 1회).')}
@@ -259,7 +259,7 @@ function buildFactionBannerHtml(team, teamKey) {
     return `
       <div>
         <div class="flex items-center gap-1" style="overflow-x:auto;padding-bottom:2px;">
-          <button type="button" class="badge badge-emerald shrink-0" style="cursor:pointer;" onclick="openRulePopup('trait','베테랑 지휘(숙련+1)',event)">무술 숙련 ${activeSkills.length}/${maxSkills}${sgtAlive?' (서전트+1)':''} ?</button>
+          <button type="button" class="badge badge-emerald shrink-0" style="cursor:pointer;display:inline-flex;align-items:center;gap:4px;" onclick="openRulePopup('trait','베테랑 지휘(숙련+1)',event)">${ktFactionTokenSvg('ks_skill', 15)}<span>무술 숙련 ${activeSkills.length}/${maxSkills}${sgtAlive?' (서전트+1)':''} ?</span></button>
           ${skills.map(s => `<button class="status-chip ${activeSkills.includes(s)?'on-orange':''}" onclick="toggleKasrkinSkill('${jsStr(s)}','${teamKey}')">${esc(s)}</button>`).join('')}
         </div>
         ${sumHtml}
@@ -269,7 +269,7 @@ function buildFactionBannerHtml(team, teamKey) {
     return `
       <div class="flex items-center justify-between gap-2" style="background:rgba(147,51,234,0.16);border:1px solid rgba(147,51,234,0.55);border-radius:10px;padding:5px 8px;">
         <div class="flex items-center gap-1" style="flex-wrap:wrap;">
-          <button type="button" class="rule-pill rule-pill-purple" onclick="openRulePopup('trait','저주의 길',event)">저주 ${dp}pt (1D6&gt;${dp}) ?</button>
+          <button type="button" class="rule-pill rule-pill-purple" style="display:inline-flex;align-items:center;gap:4px;" onclick="openRulePopup('trait','저주의 길',event)">${ktFactionTokenSvg('mw_damnation', 16)}<span>저주 ${dp}pt (1D6&gt;${dp}) ?</span></button>
           <button type="button" class="rule-pill rule-pill-cyan" onclick="openRulePopup('trait','점프 팩',event)">점프 팩 ?</button>
         </div>
         <div class="flex items-center gap-1 shrink-0">
@@ -285,7 +285,7 @@ function buildFactionBannerHtml(team, teamKey) {
     return `
       <div class="flex items-center justify-between gap-2" style="background:rgba(225,29,72,0.14);border:1px solid rgba(225,29,72,0.5);border-radius:10px;padding:5px 8px;">
         <div class="flex items-center gap-1" style="flex-wrap:wrap;min-width:0;">
-          <button type="button" class="rule-pill rule-pill-red" onclick="openRulePopup('trait','고무됨',event)">고무·순교 ?</button>
+          <button type="button" class="rule-pill rule-pill-red" style="display:inline-flex;align-items:center;gap:4px;" onclick="openRulePopup('trait','고무됨',event)">${ktFactionTokenSvg('ci_inspiring', 16)}<span>고무·순교 ?</span></button>
           <button type="button" class="rule-pill rule-pill-purple" onclick="openRulePopup('trait','마녀 사냥꾼의 무기',event)">사이킥 면역 ?</button>
         </div>
         ${hasRelic ? `<span class="badge ${relCan?'badge-emerald':'badge-soft-red'} mono shrink-0">성유물 ${relItem?relItem.count:0}/2${relUsedTp?'·TP완료':''}</span>` : '<span class="badge mono shrink-0">성유물 미장착</span>'}
@@ -294,7 +294,7 @@ function buildFactionBannerHtml(team, teamKey) {
     const fc = team.fieldcraft || 0;
     return `
       <div class="flex items-center justify-between gap-2" style="background:rgba(5,150,105,0.16);border:1px solid rgba(5,150,105,0.55);border-radius:10px;padding:5px 8px;">
-        <button type="button" class="rule-pill rule-pill-emerald" onclick="openRulePopup('trait','정예 야전술',event)">야전술 ${fc}pt · 위장 망토 ?</button>
+        <button type="button" class="rule-pill rule-pill-emerald" style="display:inline-flex;align-items:center;gap:4px;" onclick="openRulePopup('trait','정예 야전술',event)">${ktFactionTokenSvg('sp_fieldcraft', 16)}<span>야전술 ${fc}pt · 위장 망토 ?</span></button>
         <div class="flex items-center gap-1 shrink-0">
           <button class="btn btn-xs" style="min-height:26px;padding:2px 6px;" onclick="adjustFieldcraft('${teamKey}',-1)">-</button>
           <button class="btn btn-xs btn-ghost-emerald" style="min-height:26px;padding:2px 6px;" onclick="resetFieldcraftForTp('${teamKey}')">↺TP</button>
@@ -303,7 +303,7 @@ function buildFactionBannerHtml(team, teamKey) {
       </div>`;
   } else if (team.factionId === 'tempestus_aquilons') {
     const airCnt = (team.operatives || []).filter(o => o.currentWounds > 0 && !o.dropped).length;
-    return `<button type="button" class="badge badge-cyan w-full" style="justify-content:space-between;padding:6px 10px;cursor:pointer;" onclick="openRulePopup('trait','강하 투입',event)"><span>강하 투입 · 공중 대기 ${airCnt}명</span><span style="opacity:0.85;">설명 ?</span></button>`;
+    return `<button type="button" class="badge badge-cyan w-full" style="justify-content:space-between;padding:6px 10px;cursor:pointer;" onclick="openRulePopup('trait','강하 투입',event)"><span style="display:inline-flex;align-items:center;gap:5px;">${ktFactionTokenSvg('aq_drop', 16)}<span>강하 투입 · 공중 대기 ${airCnt}명</span></span><span style="opacity:0.85;">설명 ?</span></button>`;
   } else if (team.factionId === 'legionaries') {
     const cnts = {};
     (team.operatives || []).forEach(o => { if (o.chaosMark) cnts[o.chaosMark] = (cnts[o.chaosMark] || 0) + 1; });
@@ -311,9 +311,9 @@ function buildFactionBannerHtml(team, teamKey) {
       const m = typeof getChaosMarkInfo === 'function' ? getChaosMarkInfo(id) : null;
       return m ? `${m.name}${n}` : `${id}${n}`;
     }).join(' · ');
-    return `<button type="button" class="badge badge-soft-red w-full" style="justify-content:space-between;padding:6px 10px;cursor:pointer;" onclick="openRulePopup('trait','카오스의 낙인',event)"><span>${team.ruleOptionLocked ? '[잠금] ' : ''}낙인: ${summary || '미지정'}</span><span style="opacity:0.85;">설명 ?</span></button>`;
+    return `<button type="button" class="badge badge-soft-red w-full" style="justify-content:space-between;padding:6px 10px;cursor:pointer;" onclick="openRulePopup('trait','카오스의 낙인',event)"><span style="display:inline-flex;align-items:center;gap:5px;">${ktFactionTokenSvg('leg_mark', 16)}<span>${team.ruleOptionLocked ? '[잠금] ' : ''}낙인: ${summary || '미지정'}</span></span><span style="opacity:0.85;">설명 ?</span></button>`;
   } else if (team.factionId === 'plague_marines') {
-    return `<button type="button" class="badge badge-emerald w-full" style="justify-content:space-between;padding:6px 10px;cursor:pointer;" onclick="openRulePopup('trait','역겨운 강인함',event)"><span>역겨운 강인함(피해3+ 4+경감) · 독성</span><span style="opacity:0.85;">설명 ?</span></button>`;
+    return `<button type="button" class="badge badge-emerald w-full" style="justify-content:space-between;padding:6px 10px;cursor:pointer;" onclick="openRulePopup('trait','역겨운 강인함',event)"><span style="display:inline-flex;align-items:center;gap:5px;">${ktFactionTokenSvg('pm_poison', 16)}<span>역겨운 강인함(피해3+ 4+경감) · 독성</span></span><span style="opacity:0.85;">설명 ?</span></button>`;
   } else if (team.factionId === 'exaction_squad') {
     const hasMastiff = (team.operatives || []).some(o => o && o.currentWounds > 0 && typeof isMastiffOp === 'function' && isMastiffOp(o));
     const pats = typeof getExMastiffPatterns === 'function' ? getExMastiffPatterns(team) : [];
@@ -323,7 +323,7 @@ function buildFactionBannerHtml(team, teamKey) {
         <span class="badge badge-orange shrink-0">군견 패턴 ${pats.length}/2</span>
         ${patList.map(p => `<button type="button" class="status-chip ${pats.includes(p.id)?'on-orange':''}" onclick="toggleExMastiffPattern('${p.id}','${teamKey}')">${esc(p.label)}</button>`).join('')}
       </div>` : '';
-    return `<div><button type="button" class="badge badge-cyan w-full" style="justify-content:space-between;padding:6px 10px;cursor:pointer;" onclick="openRulePopup('trait','무자비한 효율',event)"><span>무자비한 효율(근접 사격) · 정의의 표식(맹공) · 방패 SV 3+</span><span style="opacity:0.85;">설명 ?</span></button>${mastiffRow}</div>`;
+    return `<div><button type="button" class="badge badge-cyan w-full" style="justify-content:space-between;padding:6px 10px;cursor:pointer;" onclick="openRulePopup('trait','무자비한 효율',event)"><span style="display:inline-flex;align-items:center;gap:5px;">${ktFactionTokenSvg('ex_nuncio', 16)}<span>무자비한 효율(근접 사격) · 정의의 표식(맹공) · 방패 SV 3+</span></span><span style="opacity:0.85;">설명 ?</span></button>${mastiffRow}</div>`;
   } else if (teamKey === 'enemy' && state.npoMode) {
     return `
       <div class="flex items-center justify-between gap-2" style="background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.5);border-radius:10px;padding:5px 9px;">
@@ -408,29 +408,29 @@ function buildOperativeCardHtml(op, team, teamKey) {
     livePills.push(`<button type="button" class="kt-common-tok ${visorImmune?'kt-tok-cover':'kt-tok-stun'}" style="cursor:pointer;" onclick="openRulePopup('trait','혼미',event)">${ktTokenSvg('stun', 18)}<span>${visorImmune?'혼미·면역':'혼미 -1AP'}</span></button>`);
   }
   if (op.hasGrislyTrophy && typeof hasSelectedTeamEquip === 'function' && hasSelectedTeamEquip(team, 'nc_e1')) {
-    livePills.push(`<span class="status-tok status-tok-red">트로피 -1ATK</span>`);
+    livePills.push(`<span class="status-tok status-tok-red">${ktFactionTokenSvg('nc_trophy', 15)}<span>트로피 -1ATK</span></span>`);
   }
   if (team.factionId === 'legionaries' && typeof hasSelectedTeamEquip === 'function' && hasSelectedTeamEquip(team, 'leg_e2') && team.wardedArmourTp === state.tp && team.wardedArmourOpId === op.id) {
-    livePills.push(`<span class="status-tok status-tok-cyan">수호갑옷 SV2+</span>`);
+    livePills.push(`<span class="status-tok status-tok-cyan">${ktFactionTokenSvg('leg_ward', 15)}<span>수호갑옷 SV2+</span></span>`);
   }
-  if (op.statusTags && op.statusTags.poisoned) livePills.push(`<button type="button" class="status-tok status-tok-purple" style="cursor:pointer;" onclick="openRulePopup('trait','독성',event)">독성</button>`);
+  if (op.statusTags && op.statusTags.poisoned) livePills.push(`<button type="button" class="status-tok status-tok-purple" style="cursor:pointer;" onclick="openRulePopup('trait','독성',event)">${ktFactionTokenSvg('pm_poison', 15)}<span>독성</span></button>`);
   if (op.statusTags && op.statusTags.carrying) livePills.push(`<button type="button" class="kt-common-tok kt-tok-carry" style="cursor:pointer;" onclick="openRulePopup('trait','마커 운반',event)">${ktTokenSvg('carry', 18)}<span>운반</span></button>`);
-  if (op.statusTags && op.statusTags.aura) livePills.push(`<button type="button" class="status-tok status-tok-purple" style="cursor:pointer;" onclick="openRulePopup('trait','오라 활성',event)">오라</button>`);
+  if (op.statusTags && op.statusTags.aura) livePills.push(`<button type="button" class="status-tok status-tok-purple" style="cursor:pointer;" onclick="openRulePopup('trait','오라 활성',event)">${ktFactionTokenSvg('aura', 15)}<span>오라</span></button>`);
   if (op.counteracted) livePills.push(`<button type="button" class="kt-common-tok kt-tok-counteract" style="cursor:pointer;" onclick="openRulePopup('trait','대응 완료',event)">${ktTokenSvg('counteract', 18)}<span>대응 완료</span></button>`);
 
   if (team.factionId === 'tempestus_aquilons') {
     const lbl = op.dropped ? '강하 완료' : '공중 대기';
-    livePills.push(`<button type="button" class="rule-pill pill-live-status ${op.dropped ? 'rule-pill-cyan' : ''}" onclick="openRulePopup('trait','${op.dropped ? '강하 완료' : '공중 대기'}',event)">${lbl}</button>`);
+    livePills.push(`<button type="button" class="rule-pill pill-live-status ${op.dropped ? 'rule-pill-cyan' : ''}" onclick="openRulePopup('trait','${op.dropped ? '강하 완료' : '공중 대기'}',event)">${ktFactionTokenSvg('aq_drop', 15)}<span>${lbl}</span></button>`);
   }
   if (op.chaosMark && typeof getChaosMarkInfo === 'function') {
     const mk = getChaosMarkInfo(op.chaosMark);
-    if (mk) livePills.push(`<span class="badge pill-live-status" style="border-color:${mk.color}88;color:${mk.color};">${mk.name}</span>`);
+    if (mk) livePills.push(`<span class="badge pill-live-status" style="border-color:${mk.color}88;color:${mk.color};">${ktFactionTokenSvg('leg_mark', 14)}<span>${mk.name}</span></span>`);
   }
   if (op.statusTags && op.statusTags.marked) {
-    livePills.push(`<span class="badge pill-live-status badge-cyan">정의의 표식</span>`);
+    livePills.push(`<span class="badge pill-live-status badge-cyan">${ktFactionTokenSvg('ex_mark', 15)}<span>정의의 표식</span></span>`);
   }
   if (op.statusTags && op.statusTags.suspicion) {
-    livePills.push(`<span class="badge pill-live-status badge-orange">의심 토큰</span>`);
+    livePills.push(`<span class="badge pill-live-status badge-orange">${ktFactionTokenSvg('suspicion', 15)}<span>의심 토큰</span></span>`);
   }
   if (op.statusTags && op.statusTags.detected) {
     livePills.push(`<span class="kt-common-tok kt-tok-cover">${ktTokenSvg('detected', 17)}<span>탐지됨</span></span>`);
@@ -439,12 +439,12 @@ function buildOperativeCardHtml(op, team, teamKey) {
     livePills.push(`<span class="kt-common-tok kt-tok-guard">${ktTokenSvg('ammo', 17)}<span>탄약 보급 (재굴림)</span></span>`);
   }
   if (team.factionId === 'celestian_insidiants' && op.inspiring) {
-    livePills.push(`<button type="button" class="rule-pill pill-live-status rule-pill-orange" onclick="openRulePopup('trait','고무됨',event)">고무됨</button>`);
+    livePills.push(`<button type="button" class="rule-pill pill-live-status rule-pill-orange" onclick="openRulePopup('trait','고무됨',event)">${ktFactionTokenSvg('ci_inspiring', 15)}<span>고무됨</span></button>`);
   }
   if (op.isRedTerror) {
-    livePills.push(`<span class="badge pill-live-status ${op.rtMode==='hunt'?'badge-orange':'badge-purple'}">${op.rtMode==='hunt'?'HUNT':'LURK'}</span>`);
+    livePills.push(`<span class="badge pill-live-status ${op.rtMode==='hunt'?'badge-orange':'badge-purple'}">${ktFactionTokenSvg(op.rtMode==='hunt'?'rt_hunt':'rt_lurk', 14)}<span>${op.rtMode==='hunt'?'HUNT':'LURK'}</span></span>`);
     livePills.push(`<span class="badge pill-live-status ${op.rtUnderground?'badge-cyan':'badge-soft-red'}">${op.rtUnderground?'지하':'지상'}</span>`);
-    if ((op.rtRegenTokens || 0) > 0) livePills.push(`<span class="badge pill-live-status badge-orange">재생 ${op.rtRegenTokens}</span>`);
+    if ((op.rtRegenTokens || 0) > 0) livePills.push(`<span class="badge pill-live-status badge-orange">${ktFactionTokenSvg('rt_regen', 14)}<span>재생 ${op.rtRegenTokens}</span></span>`);
   }
   if (tr.isMedic) {
     livePills.push(`<button type="button" class="rule-pill pill-live-status ${tr.medicUsed?'':'rule-pill-emerald'}" onclick="openRulePopup('trait','메딕!',event)">메딕! ${tr.medicUsed?'(소진)':'(대기)'}</button>`);
@@ -500,7 +500,7 @@ function buildOperativeCardHtml(op, team, teamKey) {
         <div class="flex items-center gap-1 flex-1" style="min-width:0;">
           ${pKey ? `<img class="op-portrait-xs" style="width:28px;height:28px;border-radius:7px;" src="${portraitCache[pKey]}" alt="${esc(op.name)}" onclick="openPortraitPreview('${jsStr(pKey)}','${jsStr(op.name)}',event)">` : ''}
           ${markerBadgeHtml}
-          ${ktOrderTokenHtml(op.order, 'icon', 20)}
+          ${ktOrderTokenHtml(op.order, 'icon', 20, op.ready)}
           <span style="font-weight:900;font-size:13.5px;color:#fff;" class="truncate">${esc(op.name)}</span>
           ${quickIcons ? `<span class="flex items-center gap-1" style="flex-shrink:0;">${quickIcons}</span>` : ''}
         </div>
@@ -533,7 +533,7 @@ function buildOperativeCardHtml(op, team, teamKey) {
 
     <div class="flex items-center justify-between gap-2 mb-2" style="flex-wrap:wrap;">
       <div class="flex items-center gap-1">
-        ${ktOrderTokenHtml(op.order, 'full', 19)}
+        ${ktOrderTokenHtml(op.order, 'full', 19, op.ready)}
         ${statusShortBadge}
       </div>
       <div class="flex items-center gap-2 mono">
@@ -1318,7 +1318,7 @@ function renderOpControlModal() {
   document.getElementById('oc-ap-strip').innerHTML = `
     <div class="flex items-center justify-between gap-2" style="flex-wrap:wrap;">
       <div class="flex items-center gap-2">
-        <button type="button" class="btn btn-xs ${op.order==='engage'?'btn-orange':'btn-cyan'}" style="min-height:30px;padding:2px 9px 2px 4px;display:inline-flex;align-items:center;gap:5px;" ${dead||readOnlyTurn?'disabled':''} onclick="toggleOrder('${op.id}','${teamKey}');renderOpControlModal();" title="터치하여 교전/은폐 즉시 전환">${ktTokenSvg(op.order, 19)}<span>${op.order==='engage'?'교전 ⇄':'은폐 ⇄'}</span></button>
+        <button type="button" class="btn btn-xs ${op.order==='engage'?'btn-orange':'btn-cyan'}" style="min-height:30px;padding:2px 9px 2px 4px;display:inline-flex;align-items:center;gap:5px;" ${dead||readOnlyTurn?'disabled':''} onclick="toggleOrder('${op.id}','${teamKey}');renderOpControlModal();" title="터치하여 교전/은폐 즉시 전환">${ktTokenSvg(op.ready ? op.order : `${op.order}_expended`, 19)}<span>${op.order==='engage'?'교전 ⇄':'은폐 ⇄'}</span></button>
         <span class="mono" style="font-size:13px;font-weight:900;color:var(--cyan);">잔여 AP ${remAp}/${maxAp}</span>
         <span class="ap-pip-row">${pips}</span>
       </div>
