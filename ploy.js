@@ -2232,15 +2232,37 @@ function buildStrategyPhasePloysHtml() {
 }
 
 // ============================================================================
-// 일반 대전 전투 준비 3단계 순차 위저드 (장비 선택 → 1번 팀 인가작전 → 2번 팀 인가작전 → 플레이)
+// 전투 준비 순차 위저드 (공통 핵심 임무 + 1번 팀 장비 → 1번 팀 인가작전 → 2번 팀 장비 → 2번 팀 인가작전)
 // ============================================================================
 let preGameCtx = { step: 1, teamKey: 'my' };
+
+function getPreGameTeamDisplayName(team, fallbackLabel) {
+  if (!team) return fallbackLabel;
+  const f = team.factionId && typeof FACTIONS !== 'undefined' ? FACTIONS[team.factionId] : null;
+  if (f && f.name && team.label && team.label !== f.name) {
+    return `${fallbackLabel} · ${f.name} (${team.label})`;
+  }
+  if (f && f.name) return `${fallbackLabel} · ${f.name}`;
+  return `${fallbackLabel} · ${team.label || fallbackLabel}`;
+}
+
+function getSelectedEquipNamesSummary(team) {
+  if (!team || !Array.isArray(team.selectedEquipIds) || !team.selectedEquipIds.length) return '미선택';
+  const all = [
+    ...(typeof UNIVERSAL_EQUIPMENT !== 'undefined' ? UNIVERSAL_EQUIPMENT : []),
+    ...Object.values((typeof FACTION_PLOYS !== 'undefined' && FACTION_PLOYS) || {}).flatMap(p => p.equipment || [])
+  ];
+  return team.selectedEquipIds.map(id => {
+    const found = all.find(e => e.id === id);
+    return found ? found.name : id;
+  }).join(', ');
+}
 
 function openPreGameModal(startStep = 1) {
   ensureTeamPloyFields(state.teams.my);
   ensureTeamPloyFields(state.teams.enemy);
   if (state.mission) state.mission.pack = '2026';
-  const maxStep = state.npoMode ? 2 : 3;
+  const maxStep = state.npoMode ? 2 : 4;
   preGameCtx = { step: Math.min(maxStep, Math.max(1, startStep || 1)), teamKey: 'my' };
   document.getElementById('modal-pregame').classList.remove('hidden');
   renderPreGameModal();
@@ -2264,7 +2286,22 @@ function finishPreGameAndStartTp1() {
   openStrategyPhaseModal(false, { isTp1Start: true });
 }
 
-function buildPreGameTeamOpsHtml(tk, teamNumLabel) {
+function buildPreGameCritPickerHtml(curPack, curCrit) {
+  return `
+    <div class="card space-y-2" style="padding:11px;border-color:rgba(16,185,129,0.55);">
+      <div class="flex items-center justify-between gap-2">
+        <span class="mono" style="font-size:10.5px;color:var(--emerald);font-weight:800;">공통 핵심 임무 (Crit Op · ${esc(curPack.name)})</span>
+        <span class="badge badge-emerald">2026 공식 · 양 팀 공통</span>
+      </div>
+      <select onchange="selectCritOp(this.value);renderPreGameModal();" style="min-height:38px;font-size:12.5px;font-weight:800;">
+        <option value="">-- 핵심 임무 선택 --</option>
+        ${curPack.critOps.map(c => `<option value="${c.id}" ${curCrit&&curCrit.id===c.id?'selected':''}>${c.code}. ${esc(c.name)}</option>`).join('')}
+      </select>
+      ${curCrit ? `<div style="font-size:11px;color:#cbd5e1;line-height:1.45;">• ${esc(curCrit.controlRule)}</div>` : ''}
+    </div>`;
+}
+
+function buildPreGameTeamOpsHtml(tk, teamDisplayTitle) {
   const team = state.teams[tk];
   if (!team) return '';
   if (!team.scores) team.scores = defaultTeamScores();
@@ -2295,7 +2332,7 @@ function buildPreGameTeamOpsHtml(tk, teamNumLabel) {
   return `
     <div class="card space-y-2" style="padding:11px;border-color:${accentBorder};">
       <div class="flex items-center justify-between gap-2">
-        <span class="mono" style="font-size:10.5px;color:${accentColor};font-weight:900;">🃏 ${teamNumLabel} (${esc(team.label)}) — 전술 임무 (Tac Op)</span>
+        <span class="mono" style="font-size:10.5px;color:${accentColor};font-weight:900;">🃏 ${esc(teamDisplayTitle)} — 비공개 전술 임무 (Tac Op)</span>
         <span class="badge ${curTac ? 'badge-emerald' : 'badge-orange'}">${curTac ? '선택 완료' : '미선택'}</span>
       </div>
       <div class="flex gap-1" style="flex-wrap:wrap;">
@@ -2305,7 +2342,7 @@ function buildPreGameTeamOpsHtml(tk, teamNumLabel) {
         }).join('')}
       </div>
       <select onchange="selectTacOp('${tk}',this.value);renderPreGameModal();" style="min-height:38px;font-size:12px;font-weight:800;">
-        <option value="">-- ${teamNumLabel} 전술 임무 카드 선택 --</option>
+        <option value="">-- ${esc(teamDisplayTitle)} 전술 임무 카드 선택 --</option>
         ${typeof buildTacOpSelectOptionsHtml === 'function' ? buildTacOpSelectOptionsHtml(archTacOps, curTac ? curTac.id : '') : archTacOps.map(x => `<option value="${x.id}" ${curTac&&curTac.id===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}
       </select>
       ${curTac ? `
@@ -2319,7 +2356,7 @@ function buildPreGameTeamOpsHtml(tk, teamNumLabel) {
 
     <div class="primary-lock-card space-y-2">
       <div class="flex items-center justify-between gap-2">
-        <span class="mono" style="font-size:10.5px;color:#e9d5ff;font-weight:900;">${teamNumLabel} — 주요 작전 (Primary Op) 비공개 잠금</span>
+        <span class="mono" style="font-size:10.5px;color:#e9d5ff;font-weight:900;">${esc(teamDisplayTitle)} — 비공개 주요 작전 (Primary Op) 잠금</span>
         <span class="badge ${sc.primaryLocked?'badge-emerald':'badge-orange'}">${sc.primaryLocked ? '잠금 완료' : '미잠금'}</span>
       </div>
       ${!sc.primaryLocked ? `
@@ -2330,12 +2367,20 @@ function buildPreGameTeamOpsHtml(tk, teamNumLabel) {
         </div>
         <button class="btn btn-sm btn-emerald w-full" ${!sc.primary?'disabled':''} onclick="lockTeamPrimaryOp('${tk}');renderPreGameModal();">선택한 주요 작전 비공개 잠금</button>
       ` : `
-        <div style="font-size:11.5px;color:#a7f3d0;font-weight:800;">${teamNumLabel} 주요 작전이 비공개로 안전하게 잠겼습니다.</div>
+        <div style="font-size:11.5px;color:#a7f3d0;font-weight:800;">${esc(teamDisplayTitle)} 주요 작전이 비공개로 안전하게 잠겼습니다.</div>
       `}
     </div>`;
 }
 
-function advancePreGameFromTeam1() {
+function goToPreGameStep(nextStep) {
+  const maxStep = state.npoMode ? 2 : 4;
+  preGameCtx.step = Math.min(maxStep, Math.max(1, nextStep));
+  renderPreGameModal();
+  const body = document.getElementById('pg-body');
+  if (body) body.scrollTop = 0;
+}
+
+function advancePreGameFromTeam1Ops() {
   const mySc = state.teams.my && state.teams.my.scores;
   if (mySc && mySc.primary && !mySc.primaryLocked) {
     mySc.primaryLocked = true;
@@ -2346,88 +2391,102 @@ function advancePreGameFromTeam1() {
     finishPreGameAndStartTp1();
     return;
   }
-  preGameCtx.step = 3;
-  renderPreGameModal();
-  const body = document.getElementById('pg-body');
-  if (body) body.scrollTop = 0;
-  toast('1번 팀 인가작전 확정! 이제 2번 팀 인가작전을 선택하세요.');
+  const t2Name = getPreGameTeamDisplayName(state.teams.enemy, '2번 팀');
+  goToPreGameStep(3);
+  toast(`1번 팀 인가작전 확정! 이제 ${t2Name} 장비를 선택하세요.`);
 }
 
 function renderPreGameModal() {
   const isNpo = !!state.npoMode;
-  const maxStep = isNpo ? 2 : 3;
+  const maxStep = isNpo ? 2 : 4;
   const step = Math.min(maxStep, Math.max(1, preGameCtx.step || 1));
-  const tk = preGameCtx.teamKey || 'my';
   const myT = state.teams.my, enT = state.teams.enemy;
   ensureTeamPloyFields(myT); ensureTeamPloyFields(enT);
   if (state.mission) state.mission.pack = '2026';
   const curPack = getActiveOpsPack(), curCrit = getActiveCritOp();
   const mySc = myT.scores || defaultTeamScores();
   const enSc = enT.scores || defaultTeamScores();
-  const t1Done = !!(curCrit && mySc.tacOpId && (mySc.primaryLocked || mySc.primary));
-  const t2Done = !!(enSc.tacOpId && (enSc.primaryLocked || enSc.primary));
+  const t1Name = getPreGameTeamDisplayName(myT, '1번 팀');
+  const t2Name = getPreGameTeamDisplayName(enT, isNpo ? 'NPO' : '2번 팀');
+  const t1OpsDone = !!(mySc.tacOpId && (mySc.primaryLocked || mySc.primary));
+  const t2OpsDone = !!(enSc.tacOpId && (enSc.primaryLocked || enSc.primary));
 
   const subEl = document.getElementById('pg-sub');
   const titleEl = document.getElementById('pg-title');
   if (subEl) subEl.textContent = `전투 준비 // ${step} / ${maxStep}단계`;
   if (titleEl) {
-    titleEl.textContent = step === 1
-      ? '1단계 · 양 팀 장비 선택 (4종)'
-      : (step === 2 ? '2단계 · 1번 팀 2026 인가작전 선택' : '3단계 · 2번 팀 2026 인가작전 선택');
+    if (step === 1) titleEl.textContent = `1단계 · 핵심 임무 & ${t1Name} 장비`;
+    else if (step === 2) titleEl.textContent = `2단계 · ${t1Name} 비공개 인가작전`;
+    else if (step === 3) titleEl.textContent = `3단계 · ${t2Name} 장비`;
+    else titleEl.textContent = `4단계 · ${t2Name} 비공개 인가작전`;
   }
 
   const stepTabsHtml = isNpo
     ? `<div class="seg-control">
-        <button class="seg-btn ${step===1?'active-cyan':''}" onclick="preGameCtx.step=1;renderPreGameModal();">1. 장비 선택 (${myT.selectedEquipIds.length}/4)</button>
-        <button class="seg-btn ${step===2?'active-orange':''}" onclick="preGameCtx.step=2;renderPreGameModal();">2. 인가작전 ${t1Done?'✓':''}</button>
+        <button class="seg-btn ${step===1?'active-cyan':''}" style="min-height:38px;font-size:11.5px;" onclick="goToPreGameStep(1)">1. 핵심임무·장비 (${myT.selectedEquipIds.length}/4)</button>
+        <button class="seg-btn ${step===2?'active-orange':''}" style="min-height:38px;font-size:11.5px;" onclick="goToPreGameStep(2)">2. 인가작전 ${t1OpsDone?'✓':''}</button>
       </div>`
-    : `<div class="ctrl-tabs">
-        <button class="seg-btn ${step===1?'active-cyan':''}" style="min-height:38px;padding:6px 4px;font-size:11px;" onclick="preGameCtx.step=1;renderPreGameModal();">1. 장비 (${myT.selectedEquipIds.length}/${enT.selectedEquipIds.length})</button>
-        <button class="seg-btn ${step===2?'active-cyan':''}" style="min-height:38px;padding:6px 4px;font-size:11px;" onclick="preGameCtx.step=2;renderPreGameModal();">2. 1번 팀 ${t1Done?'✓':''}</button>
-        <button class="seg-btn ${step===3?'active-orange':''}" style="min-height:38px;padding:6px 4px;font-size:11px;" onclick="preGameCtx.step=3;renderPreGameModal();">3. 2번 팀 ${t2Done?'✓':''}</button>
+    : `<div class="grid-2" style="gap:5px;">
+        <button class="btn btn-xs ${step===1?'btn-cyan':''}" style="min-height:34px;font-size:10.5px;" onclick="goToPreGameStep(1)">1. 핵심·1번장비 (${myT.selectedEquipIds.length}/4)</button>
+        <button class="btn btn-xs ${step===2?'btn-cyan':''}" style="min-height:34px;font-size:10.5px;" onclick="goToPreGameStep(2)">2. 1번작전 ${t1OpsDone?'✓':''}</button>
+        <button class="btn btn-xs ${step===3?'btn-orange':''}" style="min-height:34px;font-size:10.5px;" onclick="goToPreGameStep(3)">3. 2번장비 (${enT.selectedEquipIds.length}/4)</button>
+        <button class="btn btn-xs ${step===4?'btn-orange':''}" style="min-height:34px;font-size:10.5px;" onclick="goToPreGameStep(4)">4. 2번작전 ${t2OpsDone?'✓':''}</button>
       </div>`;
+
+  const critBannerHtml = curCrit
+    ? `<div class="rule-alert-cyan" style="font-size:11px;line-height:1.4;padding:7px 10px;"><b>공통 핵심 임무:</b> ${curCrit.code}. ${esc(curCrit.name)}</div>`
+    : '';
 
   let bodyHtml = '';
   if (step === 1) {
     bodyHtml = `
-      <div class="seg-control">
-        <button class="seg-btn ${tk==='my'?'active-cyan':''}" onclick="preGameCtx.teamKey='my';renderPreGameModal();">1번 팀 (${myT.selectedEquipIds.length}/4)</button>
-        <button class="seg-btn ${tk==='enemy'?'active-orange':''}" onclick="preGameCtx.teamKey='enemy';renderPreGameModal();">${isNpo?'NPO':'2번 팀'} (${enT.selectedEquipIds.length}/4)</button>
-      </div>
-      ${buildEquipPickerHtml(tk)}`;
+      ${buildPreGameCritPickerHtml(curPack, curCrit)}
+      <div class="card space-y-2" style="padding:11px;border-color:rgba(6,182,212,0.55);">
+        <div class="flex items-center justify-between gap-2">
+          <span class="mono" style="font-size:10.5px;color:var(--cyan);font-weight:900;">⚔ ${esc(t1Name)} — 전투 장비 선택 (최대 4종)</span>
+          <span class="badge badge-cyan mono">${myT.selectedEquipIds.length} / ${myT.equipLimit || 4}</span>
+        </div>
+        ${buildEquipPickerHtml('my')}
+      </div>`;
   } else if (step === 2) {
     bodyHtml = `
-      <div class="card space-y-2" style="padding:11px;border-color:rgba(16,185,129,0.55);">
-        <div class="flex items-center justify-between gap-2">
-          <span class="mono" style="font-size:10.5px;color:var(--emerald);font-weight:800;">공통 핵심 임무 (Crit Op · ${esc(curPack.name)})</span>
-          <span class="badge badge-emerald">2026 공식</span>
-        </div>
-        <select onchange="selectCritOp(this.value);renderPreGameModal();" style="min-height:38px;font-size:12.5px;font-weight:800;">
-          <option value="">-- 핵심 임무 선택 --</option>
-          ${curPack.critOps.map(c => `<option value="${c.id}" ${curCrit&&curCrit.id===c.id?'selected':''}>${c.code}. ${esc(c.name)}</option>`).join('')}
-        </select>
-        ${curCrit ? `<div style="font-size:11px;color:#cbd5e1;line-height:1.45;">• ${esc(curCrit.controlRule)}</div>` : ''}
+      ${critBannerHtml}
+      <div style="font-size:10.5px;color:var(--muted);">공개 장비(${myT.selectedEquipIds.length}종): ${esc(getSelectedEquipNamesSummary(myT))}</div>
+      ${buildPreGameTeamOpsHtml('my', t1Name)}`;
+  } else if (step === 3) {
+    bodyHtml = `
+      ${critBannerHtml}
+      <div class="rule-alert" style="font-size:11px;line-height:1.4;padding:7px 10px;">
+        <b>${esc(t1Name)} 공개 장비 (${myT.selectedEquipIds.length}종):</b> ${esc(getSelectedEquipNamesSummary(myT))}
       </div>
-      ${buildPreGameTeamOpsHtml('my', '1번 팀')}`;
+      <div class="card space-y-2" style="padding:11px;border-color:rgba(245,158,11,0.55);">
+        <div class="flex items-center justify-between gap-2">
+          <span class="mono" style="font-size:10.5px;color:var(--orange);font-weight:900;">⚔ ${esc(t2Name)} — 전투 장비 선택 (최대 4종)</span>
+          <span class="badge badge-orange mono">${enT.selectedEquipIds.length} / ${enT.equipLimit || 4}</span>
+        </div>
+        ${buildEquipPickerHtml('enemy')}
+      </div>`;
   } else {
     bodyHtml = `
-      <div class="rule-alert-cyan" style="font-size:11.5px;line-height:1.45;">
-        <b>공통 핵심 임무:</b> ${curCrit ? `${curCrit.code}. ${esc(curCrit.name)}` : '미선택 (이전 단계에서 선택 가능)'}<br>
-        <b>1번 팀 인가작전:</b> 전술 임무 ${mySc.tacOpId ? '선택됨(비공개)' : '미선택'} · 주요 작전 ${mySc.primaryLocked ? '잠금 완료' : '미잠금'}
+      ${critBannerHtml}
+      <div class="rule-alert" style="font-size:11px;line-height:1.4;padding:7px 10px;">
+        <b>${esc(t1Name)} 인가작전:</b> 전술 ${mySc.tacOpId ? '선택됨(비공개)' : '미선택'} · 주요 ${mySc.primaryLocked ? '잠금 완료' : '미잠금'}
       </div>
-      ${buildPreGameTeamOpsHtml('enemy', '2번 팀')}`;
+      ${buildPreGameTeamOpsHtml('enemy', t2Name)}`;
   }
 
   document.getElementById('pg-body').innerHTML = `${stepTabsHtml}<div class="space-y-2 mt-2">${bodyHtml}</div>`;
   const foot = document.getElementById('pg-foot');
   if (step === 1) {
-    foot.innerHTML = `<div class="grid-2"><button class="btn btn-sm" onclick="skipPreGameToStrategy()">건너뛰기 → TP 1</button><button class="btn btn-emerald" onclick="preGameCtx.step=2;renderPreGameModal();">인가작전 선택 →</button></div>`;
+    foot.innerHTML = `<div class="grid-2"><button class="btn btn-sm" onclick="skipPreGameToStrategy()">건너뛰기 → TP 1</button><button class="btn btn-cyan" onclick="goToPreGameStep(2)">1번 팀 인가작전 →</button></div>`;
   } else if (step === 2) {
     foot.innerHTML = isNpo
-      ? `<div class="grid-2"><button class="btn btn-sm" onclick="preGameCtx.step=1;renderPreGameModal();">← 장비 선택</button><button class="btn btn-emerald" onclick="advancePreGameFromTeam1()">1번 팀 인가작전 선택 완료 · 플레이 →</button></div>`
-      : `<div class="grid-2"><button class="btn btn-sm" onclick="preGameCtx.step=1;renderPreGameModal();">← 장비 선택</button><button class="btn btn-cyan" onclick="advancePreGameFromTeam1()">1번 팀 인가작전 선택 완료 →</button></div>`;
+      ? `<div class="grid-2"><button class="btn btn-sm" onclick="goToPreGameStep(1)">← 1번 팀 장비</button><button class="btn btn-emerald" onclick="advancePreGameFromTeam1Ops()">인가작전 확정 · 플레이 →</button></div>`
+      : `<div class="grid-2"><button class="btn btn-sm" onclick="goToPreGameStep(1)">← 1번 팀 장비</button><button class="btn btn-orange" onclick="advancePreGameFromTeam1Ops()">2번 팀 장비 선택 →</button></div>`;
+  } else if (step === 3) {
+    foot.innerHTML = `<div class="grid-2"><button class="btn btn-sm" onclick="goToPreGameStep(2)">← 1번 팀 인가작전</button><button class="btn btn-orange" onclick="goToPreGameStep(4)">2번 팀 인가작전 →</button></div>`;
   } else {
-    foot.innerHTML = `<div class="grid-2"><button class="btn btn-sm" onclick="preGameCtx.step=2;renderPreGameModal();">← 1번 팀으로</button><button class="btn btn-emerald" onclick="finishPreGameAndStartTp1()">2번 팀 인가작전 선택 완료 · 플레이 시작 →</button></div>`;
+    foot.innerHTML = `<div class="grid-2"><button class="btn btn-sm" onclick="goToPreGameStep(3)">← 2번 팀 장비</button><button class="btn btn-emerald" onclick="finishPreGameAndStartTp1()">2번 팀 인가작전 확정 · 플레이 시작 →</button></div>`;
   }
 }
 

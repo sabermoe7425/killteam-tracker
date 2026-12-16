@@ -1,5 +1,5 @@
 /* ============================================================================
-   KILL TEAM 3RD (KT24) v6.48 - 코어 애플리케이션 모듈 (app.js)
+   KILL TEAM 3RD (KT24) v6.50 - 코어 애플리케이션 모듈 (app.js)
    유틸리티 / 상태 관리 / 사진(IndexedDB) / 홈·가이드·로스터 / 설정·슬롯·로그·뒤로가기 차단
    * 분리 모듈: tracker.js · combat.js · ops.js · devlan.js · tutorial.js *
    ============================================================================ */
@@ -25,6 +25,18 @@ function lookupRuleInfo(kind, rawText) {
       }
     }
     return { cat: '무기 특수 규칙', title: clean, desc: `'${clean}' 무기 특수 규칙입니다. 무기 프로필의 조건에 맞춰 전투 해결기에서 적용하세요.` };
+  }
+
+  if (kind === 'tag') {
+    const withHash = clean.startsWith('#') ? clean : '#' + clean;
+    const dict = (typeof FACTION_TAG_GLOSSARY !== 'undefined' && FACTION_TAG_GLOSSARY) ? FACTION_TAG_GLOSSARY : {};
+    if (dict[withHash]) {
+      return { cat: '팩션 키워드 설명', title: withHash, desc: dict[withHash] };
+    }
+    if (dict[clean]) {
+      return { cat: '팩션 키워드 설명', title: clean, desc: dict[clean] };
+    }
+    return { cat: '팩션 키워드 설명', title: withHash, desc: `'${withHash}' 팩션의 핵심 특징 키워드입니다.` };
   }
 
   // Trait lookup (exact -> normalized prefix)
@@ -63,6 +75,13 @@ function renderWeaponRuleChipsHtml(wrStr) {
   const parts = String(wrStr).split(',').map(s => s.trim()).filter(Boolean);
   return `<div class="flex gap-1 mt-1" style="flex-wrap:wrap;">${parts.map(p =>
     `<button type="button" class="rule-pill rule-pill-orange" onclick="openRulePopup('weapon','${esc(p).replace(/'/g,"\\'")}',event)">${esc(p)}</button>`
+  ).join('')}</div>`;
+}
+
+function renderFactionGuideTagsHtml(tags, wrapCls = '') {
+  if (!Array.isArray(tags) || !tags.length) return '';
+  return `<div class="flex gap-1 ${wrapCls}" style="flex-wrap:wrap;">${tags.map(t =>
+    `<button type="button" class="guide-tag" onclick="openRulePopup('tag','${jsStr(t)}',event)">${esc(t)}</button>`
   ).join('')}</div>`;
 }
 
@@ -736,7 +755,7 @@ function registerOfflineServiceWorker() {
     updateOfflinePillUi();
     return;
   }
-  navigator.serviceWorker.register('./sw.js?v=6.48')
+  navigator.serviceWorker.register('./sw.js?v=6.50')
     .then((reg) => {
       swRegistration = reg;
       updateOfflinePillUi();
@@ -1558,9 +1577,7 @@ function renderFactionGuideModal() {
     contentHtml = buildFactionEquipGuideHtml(f.id);
   } else {
     contentHtml = `
-      <div class="flex gap-1" style="flex-wrap:wrap;">
-        ${tags.map(t => `<span class="guide-tag">${esc(t)}</span>`).join('')}
-      </div>
+      ${renderFactionGuideTagsHtml(tags)}
       ${f.ruleSummary ? `<div class="rule-alert-cyan" style="font-size:11.5px;line-height:1.45;"><b>팩션 핵심 규칙:</b> ${esc(f.ruleSummary)}${f.ruleText ? `<div style="margin-top:3px;color:var(--muted);font-size:11px;">편성: ${esc(f.ruleText)}</div>` : ''}</div>` : ''}
       ${(() => {
         const fToks = (typeof FACTION_TOKEN_GUIDES !== 'undefined' && FACTION_TOKEN_GUIDES[f.id]) || [];
@@ -1877,9 +1894,7 @@ function renderFactions() {
       ? `<img class="faction-portrait-img" src="${fImg}" alt="${esc(f.name)}">`
       : getFactionIconHtml(f.id, false);
     const g = (typeof FACTION_GUIDES !== 'undefined' && FACTION_GUIDES[f.id]) || null;
-    const tagsHtml = (g && g.tags)
-      ? `<div class="flex gap-1 mt-2" style="flex-wrap:wrap;">${g.tags.map(t => `<span class="guide-tag">${esc(t)}</span>`).join('')}</div>`
-      : '';
+    const tagsHtml = (g && g.tags) ? renderFactionGuideTagsHtml(g.tags, 'mt-2') : '';
     return `
     <div class="faction-card" style="cursor:pointer;" onclick="openRosterPicker('${f.id}')">
       <div class="faction-stripe" style="background:${f.color};"></div>
@@ -2125,7 +2140,7 @@ function renderRoster() {
                 : (rosterBriefingTab === 'equipment' && typeof FACTION_PLOYS !== 'undefined' && FACTION_PLOYS[f.id]
                   ? buildFactionEquipGuideHtml(f.id)
                   : `
-                    <div class="flex gap-1" style="flex-wrap:wrap;">${(g.tags||[]).map(t => `<span class="guide-tag">${esc(t)}</span>`).join('')}</div>
+                    ${renderFactionGuideTagsHtml(g.tags || [])}
                     <div class="guide-sec">
                       <div class="guide-sec-label" style="color:var(--cyan);">핵심 전술 &amp; 실전 운영법</div>
                       <div>${esc(g.tactics)}</div>
@@ -3192,7 +3207,7 @@ async function copyBattleSummary() {
 
 
 // ============================================================================
-// 13-E. 안드로이드 제스처/TWA 뒤로가기 이탈 완전 방지 · 자동 저장 (v6.48)
+// 13-E. 안드로이드 제스처/TWA 뒤로가기 이탈 완전 방지 · 자동 저장 (v6.50)
 //   - 초기 로드 시 무작위 pushState 금지 (크롬 History Manipulation Intervention 회피)
 //   - pointerdown/touchstart 제거 -> 실제 사용자 활성화(click/keydown/change) 시점에만 고유 해시 기록
 //   - 팝업 닫기 -> 상위 화면 복귀 -> 앱 메인 홈 고정 (뒤로가기로 폰 홈 화면 이탈 차단)

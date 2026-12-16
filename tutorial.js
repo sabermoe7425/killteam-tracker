@@ -526,14 +526,14 @@ function getTutorialStepMeta(idx) {
   if (idx === -1) {
     return {
       num: 0, chap: 0, short: '⓪ 준비 4단계',
-      title: '전투 준비 · 전환점 1 시작 전 4단계 셋업 체험',
-      rule: '2026 인가 작전 기준으로 전환점 1을 시작하기 전에 ① 킬팀·장비 4종 선택 → ② 핵심 임무·전술 임무 선택 → ③ 주요 작전 비공개 잠금 → ④ 드롭존 배치·초기 은폐 명령 4단계를 순서대로 준비합니다.',
-      appTip: '실제 앱에서는 1~2단계에서 킬팀을 편성한 뒤 [전투 준비] 팝업에서 장비 4종과 2026 인가 작전·주요 작전 잠금을 완료하고 전환점 1 전략 단계로 들어갑니다.',
+      title: '전투 준비 · 핵심 임무 · 장비 · 비공개 인가작전 이해하기',
+      rule: '전환점 1을 시작하기 전에 양 팀이 ① 공통 핵심 임무(Crit Op · 공개) & 장비 4종(공개) → ② 비공개 인가작전(전술 임무 Tac Op + 주요 작전 Primary Op) 순서로 준비합니다. 핵심 임무를 보고 장비를 고른 뒤, 상대에게 숨기는 비밀 작전을 잠그는 흐름입니다.',
+      appTip: '실제 앱 [전투 준비] 팝업에서도 1번 팀(장비→인가작전)을 먼저 마친 뒤 2번 팀(장비→인가작전) 순서로 이어집니다.',
       tasks: [
-        { key: 'prepEquip',   text: '① 전투 장비(수류탄/연막탄/바리케이드) 1종 선택' },
-        { key: 'prepOps',     text: '② 2026 핵심 임무 & 전술 임무 선택' },
-        { key: 'prepPrimary', text: '③ 주요 작전 선택 후 [비공개 잠금] 확정' },
-        { key: 'prepDeploy',  text: '④ 킬존 드롭존에 아군 배치 & 초기 은폐 명령 확인' }
+        { key: 'prepEquip',   text: '① 공통 핵심 임무 확인 & 전투 장비(최대 4종·공개) 1종 선택' },
+        { key: 'prepOps',     text: '② 공통 핵심 임무 & 비공개 전술 임무(Tac Op) 선택' },
+        { key: 'prepPrimary', text: '③ 비공개 주요 작전(Primary Op) 선택 후 [비공개 잠금] 확정' },
+        { key: 'prepDeploy',  text: '④ 전장 드롭존 배치 & 초기 은폐(Conceal) 명령 확인' }
       ]
     };
   }
@@ -2277,8 +2277,14 @@ function renderTutorialPrepPanelHtml(hintKey) {
       </div>
 
       <div class="prep-step-card ${stepCls(!!p.equip, 'prepEquip')} space-y-1">
-        <div style="font-size:12px;font-weight:900;color:#fff;">① 킬팀 편성 &amp; 전투 장비 선택 ${p.equip ? `<span class="badge badge-emerald">${esc(p.equip)}</span>` : ''}</div>
-        <div style="font-size:11px;color:var(--muted);">실전에서는 공용·팩션 전용 장비 중 최대 4종을 선택하며, 선택하지 않은 장비는 발동하지 않습니다. 연습용 장비 1종을 고르세요.</div>
+        <div class="flex items-center justify-between gap-1" style="flex-wrap:wrap;">
+          <span style="font-size:12px;font-weight:900;color:#fff;">① 전투 장비 선택 (최대 4종) ${p.equip ? `<span class="badge badge-emerald">${esc(p.equip)}</span>` : ''}</span>
+          <span class="badge badge-cyan">양 팀 공개 정보</span>
+        </div>
+        <div style="font-size:11px;color:#cbd5e1;line-height:1.45;">
+          • <b>무엇인가:</b> 기본 무기 외에 전투에 챙기는 전술 소품입니다. 공용 장비(수류탄·연막탄·바리케이드·사다리 등)와 내 팩션 전용 장비를 합쳐 <b>최대 4종</b>을 고릅니다.<br>
+          • <b>실전 핵심:</b> 공통 핵심 임무에 맞춰 고르며, 상대에게 공개되고 <b>선택하지 않은 장비는 전투 중 사용할 수 없습니다.</b> 먼저 연습용 장비 1종을 고르세요.
+        </div>
         <div class="grid-3 mt-1">
           ${['프래그 수류탄 (폭발 2"·포화)', '섬광탄 (유효 2+/비유효 3+)', '휴대용 바리케이드 (SV +1)'].map(eq =>
             `<button class="btn btn-xs ${p.equip===eq?'btn-emerald':''} ${hintKey==='prepEquip'?'tut-pulse':''}" onclick="tutPrepPickEquip('${jsStr(eq)}')">${esc(eq)}</button>`
@@ -2287,8 +2293,14 @@ function renderTutorialPrepPanelHtml(hintKey) {
       </div>
 
       <div class="prep-step-card ${stepCls(!!p.critOp, 'prepOps')} space-y-1">
-        <div style="font-size:12px;font-weight:900;color:#fff;">② 미션(핵심 임무) &amp; 보조 임무(전술 임무) 선택 ${p.critOp ? `<span class="badge badge-cyan">${esc(p.critOp)}</span>` : ''}</div>
-        <div style="font-size:11px;color:var(--muted);">공용 미션(핵심 임무)과 내 킬팀 비밀 임무(전술 임무)를 먼저 확정해야 점수 획득이 가능합니다.</div>
+        <div class="flex items-center justify-between gap-1" style="flex-wrap:wrap;">
+          <span style="font-size:12px;font-weight:900;color:#fff;">② 공통 핵심 임무(Crit Op) &amp; 비공개 전술 임무(Tac Op) ${p.critOp ? `<span class="badge badge-cyan">${esc(p.critOp)}</span>` : ''}</span>
+          <span class="badge badge-orange">핵심 공개 · 전술 비공개</span>
+        </div>
+        <div style="font-size:11px;color:#cbd5e1;line-height:1.45;">
+          • <b>공통 핵심 임무(Crit Op · 양 팀 공개):</b> 이번 판에서 양쪽이 함께 겨루는 메인 목표물 미션입니다(최대 6 VP). 예: <i>확보</i>는 거점 확보·유지, <i>약탈</i>은 거점 점령 중 약탈 행동으로 득점합니다.<br>
+          • <b>비공개 전술 임무(Tac Op · 나만 아는 비밀 임무):</b> 내 킬팀만 몰래 수행하는 서브 미션(최대 6 VP)입니다. 상대가 눈치채고 방해하지 못하도록 카드의 공개 조건을 충족할 때까지 숨겨둡니다.
+        </div>
         <div class="grid-2 mt-1">
           <button class="btn btn-xs ${p.critOp==='확보 (Secure)'?'btn-cyan':''} ${hintKey==='prepOps'?'tut-pulse':''}" onclick="tutPrepPickOps('확보 (Secure)','외곽 방어선 확보 (2026)')">확보 + 외곽 방어선 확보</button>
           <button class="btn btn-xs ${p.critOp==='약탈 (Loot)'?'btn-cyan':''} ${hintKey==='prepOps'?'tut-pulse':''}" onclick="tutPrepPickOps('약탈 (Loot)','조명탄 신호 (2026)')">약탈 + 조명탄 신호</button>
@@ -2296,8 +2308,14 @@ function renderTutorialPrepPanelHtml(hintKey) {
       </div>
 
       <div class="prep-step-card ${stepCls(!!p.primaryLocked, 'prepPrimary')} space-y-1">
-        <div style="font-size:12px;font-weight:900;color:#fff;">③ 주요 작전 비공개 잠금 ${p.primaryLocked ? '<span class="badge badge-purple">잠금 완료</span>' : ''}</div>
-        <div style="font-size:11px;color:var(--muted);">TP 1 시작 전에 Crit / Tac / Kill 중 1개를 비공개로 잠그고, TP 4 종료 후 공개해 보너스(+50% 올림)를 얻습니다.</div>
+        <div class="flex items-center justify-between gap-1" style="flex-wrap:wrap;">
+          <span style="font-size:12px;font-weight:900;color:#fff;">③ 비공개 주요 작전(Primary Op) 잠금 ${p.primaryLocked ? '<span class="badge badge-purple">잠금 완료</span>' : ''}</span>
+          <span class="badge badge-purple">비공개 보너스</span>
+        </div>
+        <div style="font-size:11px;color:#cbd5e1;line-height:1.45;">
+          • <b>무엇인가:</b> 내가 가장 자신 있는 점수 분야(<b>핵심 임무 / 전술 임무 / 처치 임무</b> 중 1개)에 거는 비밀 승부수입니다. 전투 시작 전 몰래 잠갔다가 <b>전환점 4 종료 후 공개</b>합니다.<br>
+          • <b>점수 계산:</b> 선택한 분야에서 얻은 점수의 <b>절반(올림, 최대 +3 VP)</b>이 추가됩니다. 예: 해당 분야 4점 → <b>+2 VP</b>, 5점 → <b>+3 VP</b>.
+        </div>
         <div class="grid-3 mt-1">
           ${[['crit','핵심 임무 잠금'],['tac','전술 임무 잠금'],['kill','처치 임무 잠금']].map(([c, lbl]) =>
             `<button class="btn btn-xs ${p.primaryOp===c?'btn-orange':''} ${hintKey==='prepPrimary'?'tut-pulse':''}" onclick="tutPrepLockPrimary('${c}')">${lbl}</button>`
