@@ -400,23 +400,23 @@ function buildOperativeCardHtml(op, team, teamKey) {
   if (state.appMode === 'devlan' && teamKey === 'my' && state.devlan && Array.isArray(state.devlan.m3ScannedOpIds) && state.devlan.m3ScannedOpIds.includes(op.id)) {
     livePills.push(`<span class="badge pill-live-status badge-cyan">📡 스캔 마커</span>`);
   }
-  if (op.statusTags && op.statusTags.cover) livePills.push(`<button type="button" class="rule-pill pill-live-status rule-pill-cyan" onclick="openRulePopup('trait','엄폐',event)">🛡️ 엄폐</button>`);
-  if (op.statusTags && op.statusTags.vantage) livePills.push(`<button type="button" class="rule-pill pill-live-status rule-pill-orange" onclick="openRulePopup('trait','고지',event)">⬆️ 고지</button>`);
-  if (op.statusTags && op.statusTags.guard) livePills.push(`<button type="button" class="rule-pill pill-live-status rule-pill-emerald" onclick="openRulePopup('trait','경계 중',event)">👁️ 엄호 중</button>`);
+  if (op.statusTags && op.statusTags.cover) livePills.push(`<button type="button" class="kt-common-tok kt-tok-cover" style="cursor:pointer;" onclick="openRulePopup('trait','엄폐',event)">엄폐</button>`);
+  if (op.statusTags && op.statusTags.vantage) livePills.push(`<button type="button" class="kt-common-tok kt-tok-vantage" style="cursor:pointer;" onclick="openRulePopup('trait','고지',event)">고지</button>`);
+  if (op.statusTags && op.statusTags.guard) livePills.push(`<button type="button" class="kt-common-tok kt-tok-guard" style="cursor:pointer;" onclick="openRulePopup('trait','경계 중',event)">엄호</button>`);
   if (op.statusTags && op.statusTags.stunned) {
     const visorImmune = team.factionId === 'exaction_squad' && typeof hasSelectedTeamEquip === 'function' && hasSelectedTeamEquip(team, 'ex_e4');
-    livePills.push(`<button type="button" class="rule-pill pill-live-status ${visorImmune?'rule-pill-cyan':'rule-pill-red'}" onclick="openRulePopup('trait','혼미',event)">${visorImmune?'💫 혼미 (바이저 면역)':'💫 혼미 (APL-1)'}</button>`);
+    livePills.push(`<button type="button" class="kt-common-tok ${visorImmune?'kt-tok-cover':'kt-tok-stun'}" style="cursor:pointer;" onclick="openRulePopup('trait','혼미',event)">${visorImmune?'혼미·면역':'혼미 -1AP'}</button>`);
   }
   if (op.hasGrislyTrophy && typeof hasSelectedTeamEquip === 'function' && hasSelectedTeamEquip(team, 'nc_e1')) {
-    livePills.push(`<span class="badge pill-live-status badge-soft-red">💀 트로피(2" ATK-1)</span>`);
+    livePills.push(`<span class="status-tok status-tok-red">트로피 -1ATK</span>`);
   }
   if (team.factionId === 'legionaries' && typeof hasSelectedTeamEquip === 'function' && hasSelectedTeamEquip(team, 'leg_e2') && team.wardedArmourTp === state.tp && team.wardedArmourOpId === op.id) {
-    livePills.push(`<span class="badge pill-live-status badge-cyan">🛡️ 수호갑옷 SV 2+</span>`);
+    livePills.push(`<span class="status-tok status-tok-cyan">수호갑옷 SV2+</span>`);
   }
-  if (op.statusTags && op.statusTags.poisoned) livePills.push(`<button type="button" class="rule-pill pill-live-status rule-pill-purple" onclick="openRulePopup('trait','독성',event)">🧪 독성</button>`);
-  if (op.statusTags && op.statusTags.carrying) livePills.push(`<button type="button" class="rule-pill pill-live-status rule-pill-orange" onclick="openRulePopup('trait','마커 운반',event)">📦 마커 운반</button>`);
-  if (op.statusTags && op.statusTags.aura) livePills.push(`<button type="button" class="rule-pill pill-live-status rule-pill-purple" onclick="openRulePopup('trait','오라 활성',event)">💀 오라</button>`);
-  if (op.counteracted) livePills.push(`<button type="button" class="rule-pill pill-live-status" onclick="openRulePopup('trait','대응 완료',event)">⚡ 대응 완료</button>`);
+  if (op.statusTags && op.statusTags.poisoned) livePills.push(`<button type="button" class="status-tok status-tok-purple" style="cursor:pointer;" onclick="openRulePopup('trait','독성',event)">독성</button>`);
+  if (op.statusTags && op.statusTags.carrying) livePills.push(`<button type="button" class="kt-common-tok kt-tok-carry" style="cursor:pointer;" onclick="openRulePopup('trait','마커 운반',event)">운반</button>`);
+  if (op.statusTags && op.statusTags.aura) livePills.push(`<button type="button" class="status-tok status-tok-purple" style="cursor:pointer;" onclick="openRulePopup('trait','오라 활성',event)">오라</button>`);
+  if (op.counteracted) livePills.push(`<button type="button" class="kt-common-tok kt-tok-counteract" style="cursor:pointer;" onclick="openRulePopup('trait','대응 완료',event)">대응 완료</button>`);
 
   if (team.factionId === 'tempestus_aquilons') {
     const lbl = op.dropped ? '🪂 강하 완료' : '✈️ 공중 대기';
@@ -483,13 +483,14 @@ function buildOperativeCardHtml(op, team, teamKey) {
   // 간편 카드 모드 (다수 팩션 2줄 압축 뷰)
   if (state.compactCards) {
     const quickIcons = [
-      injured && !tr.ignoreInj ? '⚠️' : '',
-      op.statusTags && op.statusTags.cover ? '🛡️' : '',
-      op.statusTags && op.statusTags.vantage ? '⬆️' : '',
-      op.statusTags && op.statusTags.guard ? '👁️' : '',
-      op.statusTags && op.statusTags.stunned ? '💫' : '',
-      op.statusTags && op.statusTags.carrying ? '📦' : '',
-      tr.isMedic && !tr.medicUsed ? '💉' : ''
+      injured && !tr.ignoreInj ? `<span class="kt-common-tok kt-common-tok-sm kt-tok-inj">부상</span>` : '',
+      op.statusTags && op.statusTags.cover ? `<span class="kt-common-tok kt-common-tok-sm kt-tok-cover">엄폐</span>` : '',
+      op.statusTags && op.statusTags.vantage ? `<span class="kt-common-tok kt-common-tok-sm kt-tok-vantage">고지</span>` : '',
+      op.statusTags && op.statusTags.guard ? `<span class="kt-common-tok kt-common-tok-sm kt-tok-guard">엄호</span>` : '',
+      op.statusTags && op.statusTags.stunned ? `<span class="kt-common-tok kt-common-tok-sm kt-tok-stun">혼미</span>` : '',
+      op.statusTags && op.statusTags.carrying ? `<span class="kt-common-tok kt-common-tok-sm kt-tok-carry">운반</span>` : '',
+      op.statusTags && op.statusTags.poisoned ? `<span class="status-tok status-tok-sm status-tok-purple">독성</span>` : '',
+      tr.isMedic && !tr.medicUsed ? `<span class="status-tok status-tok-sm status-tok-emerald">메딕</span>` : ''
     ].filter(Boolean).join('');
 
     return `
@@ -501,7 +502,7 @@ function buildOperativeCardHtml(op, team, teamKey) {
           ${markerBadgeHtml}
           <span class="badge ${op.order==='engage'?'badge-orange':'badge-cyan'}" style="padding:1px 5px;">${op.order==='engage'?'⚔️':'🛡️'}</span>
           <span style="font-weight:900;font-size:13.5px;color:#fff;" class="truncate">${esc(op.name)}</span>
-          ${quickIcons ? `<span style="font-size:11px;flex-shrink:0;">${quickIcons}</span>` : ''}
+          ${quickIcons ? `<span class="flex items-center gap-1" style="flex-shrink:0;">${quickIcons}</span>` : ''}
         </div>
         <div class="flex items-center gap-1 shrink-0 mono">
           ${statusShortBadge}
@@ -1626,15 +1627,15 @@ function renderOpControlModal() {
           <button class="btn btn-sm ${op.order==='conceal'?'btn-cyan':'btn-ghost-cyan'}" ${dead?'disabled':''} onclick="toggleOrder('${op.id}','${teamKey}');renderOpControlModal();">🛡️ 은폐</button>
         </div>
         <div class="flex gap-2 mt-1" style="flex-wrap:wrap;">
-          <button class="t-chip ${(op.statusTags&&op.statusTags.cover)?'active-cyan':''}" onclick="toggleStatusTag('${op.id}','cover','${teamKey}');renderOpControlModal();">🛡️ 엄폐</button>
-          <button class="t-chip ${(op.statusTags&&op.statusTags.vantage)?'active-orange':''}" onclick="toggleStatusTag('${op.id}','vantage','${teamKey}');renderOpControlModal();">⬆️ 고지</button>
-          <button class="t-chip ${(op.statusTags&&op.statusTags.aura)?'active-purple':''}" onclick="toggleStatusTag('${op.id}','aura','${teamKey}');renderOpControlModal();">💀 오라 활성</button>
-          <button class="t-chip ${(op.statusTags&&op.statusTags.guard)?'active-cyan':''}" onclick="toggleStatusTag('${op.id}','guard','${teamKey}');renderOpControlModal();">👁️ 엄호 중</button>
-          <button class="t-chip ${(op.statusTags&&op.statusTags.stunned)?'active-orange':''}" onclick="toggleStatusTag('${op.id}','stunned','${teamKey}');renderOpControlModal();">💫 혼미 (APL-1)</button>
-          <button class="t-chip ${(op.statusTags&&op.statusTags.poisoned)?'active-purple':''}" onclick="toggleStatusTag('${op.id}','poisoned','${teamKey}');renderOpControlModal();">🧪 독성</button>
-          <button class="t-chip ${(op.statusTags&&op.statusTags.carrying)?'active-orange':''}" onclick="toggleStatusTag('${op.id}','carrying','${teamKey}');renderOpControlModal();">📦 마커 운반</button>
-          <button class="t-chip ${op.counteracted?'active-orange':''}" onclick="toggleCounteracted('${op.id}','${teamKey}');renderOpControlModal();">⚡ 대응 완료</button>
-          <button class="t-chip ${(op.statusTags&&op.statusTags.marked)?'active-cyan':''}" onclick="toggleStatusTag('${op.id}','marked','${teamKey}');renderOpControlModal();">⚖️ 정의의 표식</button>
+          <button class="t-chip ${(op.statusTags&&op.statusTags.cover)?'active-cyan':''}" onclick="toggleStatusTag('${op.id}','cover','${teamKey}');renderOpControlModal();"><span class="kt-common-tok kt-common-tok-sm kt-tok-cover">엄폐</span></button>
+          <button class="t-chip ${(op.statusTags&&op.statusTags.vantage)?'active-orange':''}" onclick="toggleStatusTag('${op.id}','vantage','${teamKey}');renderOpControlModal();"><span class="kt-common-tok kt-common-tok-sm kt-tok-vantage">고지</span></button>
+          <button class="t-chip ${(op.statusTags&&op.statusTags.aura)?'active-purple':''}" onclick="toggleStatusTag('${op.id}','aura','${teamKey}');renderOpControlModal();"><span class="status-tok status-tok-sm status-tok-purple">오라</span></button>
+          <button class="t-chip ${(op.statusTags&&op.statusTags.guard)?'active-cyan':''}" onclick="toggleStatusTag('${op.id}','guard','${teamKey}');renderOpControlModal();"><span class="kt-common-tok kt-common-tok-sm kt-tok-guard">엄호</span></button>
+          <button class="t-chip ${(op.statusTags&&op.statusTags.stunned)?'active-orange':''}" onclick="toggleStatusTag('${op.id}','stunned','${teamKey}');renderOpControlModal();"><span class="kt-common-tok kt-common-tok-sm kt-tok-stun">혼미 -1AP</span></button>
+          <button class="t-chip ${(op.statusTags&&op.statusTags.poisoned)?'active-purple':''}" onclick="toggleStatusTag('${op.id}','poisoned','${teamKey}');renderOpControlModal();"><span class="status-tok status-tok-sm status-tok-purple">독성</span></button>
+          <button class="t-chip ${(op.statusTags&&op.statusTags.carrying)?'active-orange':''}" onclick="toggleStatusTag('${op.id}','carrying','${teamKey}');renderOpControlModal();"><span class="kt-common-tok kt-common-tok-sm kt-tok-carry">운반</span></button>
+          <button class="t-chip ${op.counteracted?'active-orange':''}" onclick="toggleCounteracted('${op.id}','${teamKey}');renderOpControlModal();"><span class="kt-common-tok kt-common-tok-sm kt-tok-counteract">대응 완료</span></button>
+          <button class="t-chip ${(op.statusTags&&op.statusTags.marked)?'active-cyan':''}" onclick="toggleStatusTag('${op.id}','marked','${teamKey}');renderOpControlModal();"><span class="status-tok status-tok-sm status-tok-cyan">정의의 표식</span></button>
           ${team.factionId==='tempestus_aquilons' ? `<button class="t-chip ${op.dropped?'active-cyan':''}" onclick="toggleDropped('${op.id}','${teamKey}');renderOpControlModal();">${op.dropped?'🪂 강하 완료':'✈️ 공중 대기'}</button>` : ''}
           ${team.factionId==='celestian_insidiants' ? `<button class="t-chip ${op.inspiring?'active-orange':''}" onclick="toggleInspiring('${op.id}','${teamKey}');renderOpControlModal();">${op.inspiring?'✨ 고무됨 (중상)':'☆ 고무 해제'}</button>` : ''}
         </div>

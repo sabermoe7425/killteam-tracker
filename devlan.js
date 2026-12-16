@@ -1,5 +1,5 @@
 /* ============================================================================
-   KILL TEAM 3RD (KT24) v6.35 - 테러 온 데블란 PvE 전용 모듈 (devlan.js)
+   KILL TEAM 3RD (KT24) v6.39 - 테러 온 데블란 PvE 전용 모듈 (devlan.js)
    미션 01~09 공식 규칙 교정 / 전투 상단 전체 지도 & NPO 자동 배치 / 1~13 덱 / 미션 전용 시스템
    * 선행 로드 필수: data.js, app.js *
    ============================================================================ */
@@ -13,6 +13,7 @@ function ensureDevlanStateFields(dv) {
   if (!Array.isArray(dv.escapedAllyIds)) dv.escapedAllyIds = [];
   if (typeof dv.outcomePromptKey !== 'string') dv.outcomePromptKey = '';
   if (typeof dv.m9Endless !== 'boolean') dv.m9Endless = false;
+  if (typeof dv.stratReinforcedTp !== 'number') dv.stratReinforcedTp = 0;
   if (!Array.isArray(dv.m1SpawnAssignments)) dv.m1SpawnAssignments = [];
   if (!Array.isArray(dv.m2Tunnels) || dv.m2Tunnels.length !== 3) {
     dv.m2Tunnels = [
@@ -625,7 +626,7 @@ function renderDevlanLiveOverlaySvg(missionId) {
     out += `<rect x="${hb.x - 2}" y="${hb.y - 2}" width="${hb.w + 4}" height="${hb.h + 4}" rx="4" fill="rgba(250,204,21,0.14)" stroke="#fde047" stroke-width="1.8" stroke-dasharray="4 2"/>`;
   }
 
-  // 살아 있는 아군 요원(도주 제외) 상단 지도 토큰 표시 (v6.35)
+  // 살아 있는 아군 요원(도주 제외) 상단 지도 토큰 표시 (v6.39)
   const myOps = (state.teams && state.teams.my && state.teams.my.operatives) || [];
   let allyDispIdx = 0;
   myOps.forEach((op) => {
@@ -918,9 +919,117 @@ function renderDevlanTopMapPanelHtml() {
     </div>`;
 }
 
+// 미션 01·06·07·08·09 전략 단계 터마건트 증원 규격 및 UI 빌더
+function getDevlanStratReinforceSpec(m, dv) {
+  if (!m) return null;
+  if (m.id === 1) {
+    return {
+      mode: 'd3p1',
+      title: 'M01 전략 단계 증원 (D3+1 · 1~6구역)',
+      btnLabel: 'D3+1 증원 (1~6구역)',
+      eligible: !!(dv && dv.card1Drawn),
+      blockedReason: '1번 카드가 등장한 이후 전략 단계부터 활성화됩니다.'
+    };
+  }
+  if (m.id === 6) {
+    return {
+      mode: 'd3p1',
+      title: 'M06 전략 단계 증원 (D3+1 · 1~6구역)',
+      btnLabel: 'D3+1 증원 (1~6구역)',
+      eligible: state.tp >= 2,
+      blockedReason: 'TP 2 전략 단계부터 활성화됩니다. (TP 1 미적용)'
+    };
+  }
+  if (m.id === 7) {
+    return {
+      mode: 'd3p1',
+      title: 'M07 전략 단계 증원 (D3+1 · 1~3구역)',
+      btnLabel: 'D3+1 증원 (1~3구역)',
+      eligible: true,
+      blockedReason: ''
+    };
+  }
+  if (m.id === 8) {
+    return {
+      mode: 'm8_each_d3',
+      title: 'M08 전략 단계 증원 (드롭존 1~3 각 D3)',
+      btnLabel: '1~3구역 각 D3 증원',
+      eligible: true,
+      blockedReason: ''
+    };
+  }
+  if (m.id === 9) {
+    return {
+      mode: 'd3p2',
+      title: 'M09 전략 단계 증원 (D3+2 · 1~6구역)',
+      btnLabel: 'D3+2 증원 (1~6구역)',
+      eligible: true,
+      blockedReason: ''
+    };
+  }
+  return null;
+}
+
+function buildDevlanStratReinforceHtml(m, dv) {
+  const spec = getDevlanStratReinforceSpec(m, dv);
+  if (!spec) return '';
+  const enemyOps = (state.teams && state.teams.enemy && state.teams.enemy.operatives) || [];
+  const aliveTerm = enemyOps.filter(o => o.isTermagant && o.currentWounds > 0).length;
+  const doneThisTp = (dv.stratReinforcedTp === state.tp);
+  const statusBadge = !spec.eligible
+    ? `<span class="badge mono">대기 중</span>`
+    : (doneThisTp
+        ? `<span class="badge badge-emerald mono">✓ TP ${state.tp} 완료</span>`
+        : `<span class="badge badge-orange mono">TP ${state.tp} 미실행</span>`);
+  const btnCls = !spec.eligible ? '' : (doneThisTp ? 'btn-emerald' : 'btn-orange');
+  const btnTxt = !spec.eligible
+    ? `🔒 ${spec.btnLabel}`
+    : (doneThisTp
+        ? `✓ TP ${state.tp} ${spec.btnLabel} 완료 (재실행)`
+        : (aliveTerm >= 10
+            ? `⚠️ 터마건트 10/10 최대 — TP ${state.tp} 증원 생략 처리`
+            : `🎲 TP ${state.tp} ${spec.btnLabel} 실행`));
+  return `
+    <div class="op-section-box space-y-2" style="border-color:${!spec.eligible ? 'var(--border)' : (doneThisTp ? 'rgba(16,185,129,0.55)' : 'rgba(245,158,11,0.6)')};">
+      <div class="flex items-center justify-between gap-2">
+        <span class="mono" style="font-size:10.5px;color:${doneThisTp?'var(--emerald)':'var(--orange)'};font-weight:900;">⚡ ${esc(spec.title)}</span>
+        <div class="flex items-center gap-1 shrink-0">
+          <span class="badge mono">생존 ${aliveTerm}/10</span>
+          ${statusBadge}
+        </div>
+      </div>
+      ${!spec.eligible ? `<div style="font-size:10.5px;color:var(--muted);">⛔ ${esc(spec.blockedReason)}</div>` : ''}
+      <button type="button" class="btn btn-xs ${btnCls} w-full" ${!spec.eligible ? 'disabled' : ''} onclick="runDevlanStratReinforce()">${esc(btnTxt)}</button>
+    </div>`;
+}
+
+function runDevlanStratReinforce() {
+  const m = getDevlanMission();
+  const dv = state.devlan;
+  ensureDevlanStateFields(dv);
+  const spec = getDevlanStratReinforceSpec(m, dv);
+  if (!spec) return;
+  if (!spec.eligible) {
+    toastWarn(spec.blockedReason || '현재 전략 단계 증원 조건을 충족하지 않았습니다.');
+    return;
+  }
+  const exec = () => spawnDevlanUnitWithDice('termagant', spec.mode, { markStratTp: true });
+  if (dv.stratReinforcedTp === state.tp) {
+    openConfirm(`TP ${state.tp} 전략 증원 재실행`, `이미 TP ${state.tp}에 [${spec.title}]을 실행했습니다. 실수 정정 등의 사유로 한 번 더 굴릴까요?`, exec);
+    return;
+  }
+  exec();
+}
+
 // 미션 01~09 전용 실시간 상태 관리 & 미션 액션 UI 빌더
 function buildDevlanMissionLiveControlsHtml(m, dv) {
   ensureDevlanStateFields(dv);
+  const stratBoxHtml = buildDevlanStratReinforceHtml(m, dv);
+  const bodyHtml = buildDevlanMissionSpecificControlsHtml(m, dv);
+  return `${stratBoxHtml}${bodyHtml}`;
+}
+
+function buildDevlanMissionSpecificControlsHtml(m, dv) {
   const myOps = (state.teams.my && state.teams.my.operatives) || [];
 
   if (m.id === 1) {
@@ -2458,6 +2567,7 @@ function confirmStartDevlanMission() {
     activeCardBuff: '',
     card1Drawn: false,
     tp2Added: false,
+    stratReinforcedTp: 0,
     beaconDamage: 0,
     rtTotalRegen: 0,
     branchOutcome: null,
@@ -2890,11 +3000,20 @@ function drawDevlanSideCard(activeAllyId = '') {
       dv.lastResult = { title: `🔍 수색 [10번]: +${gain} CP (D3) 획득!`, desc: `내 킬팀 CP가 ${gain} 자동 증가했습니다 (현재 ${state.teams.my.cp} CP).` };
     } else if (c === 11) {
       dv.m4Lairs.push({ card: 11, controlledBy: 'none' });
-      // 공식 규칙: Ripper Swarm은 Expended(ready:false) + 교전 명령(Engage)로 소환 후 즉시 무료 Fight!
+      // 공식 규칙: Ripper Swarm은 Expended(ready:false) + 교전 명령(Engage)로 소환 후 즉시 무료 Fight! (최대 1기 제한 준수)
       const spawned = spawnDevlanUnit('ripper', 1, true, { dzNum: 1, ready: false, order: 'engage', returnUnits: true });
-      const rip = Array.isArray(spawned) ? spawned[0] : null;
-      dv.lastSpawnNote = `Lair #${dv.m4Lairs.length} + 리퍼(소진·교전) 즉시 무료 Fight!`;
-      dv.lastResult = { title: '🔥 수색 [11번]: 소굴 생성 + 리퍼 스웜 무료 근접전!', desc: '리퍼 스웜 1마리가 Expended(소진)·Engage(교전) 상태로 소환되었으며 즉시 무료 Fight를 수행합니다.' };
+      const existingRip = state.teams.enemy.operatives.find(o => o.isRipper && o.currentWounds > 0) || null;
+      const rip = (Array.isArray(spawned) && spawned[0]) ? spawned[0] : existingRip;
+      const wasAlreadyAlive = !(Array.isArray(spawned) && spawned[0]) && !!existingRip;
+      dv.lastSpawnNote = wasAlreadyAlive
+        ? `Lair #${dv.m4Lairs.length} (기존 생존 리퍼 1/1로 무료 Fight!)`
+        : `Lair #${dv.m4Lairs.length} + 리퍼(소진·교전) 즉시 무료 Fight!`;
+      dv.lastResult = {
+        title: '🔥 수색 [11번]: 소굴 생성 + 리퍼 스웜 무료 근접전!',
+        desc: wasAlreadyAlive
+          ? '전장에 이미 리퍼 스웜(1/1)이 생존 중이므로 추가 소환 없이 기존 리퍼 스웜으로 즉시 무료 Fight를 진행합니다.'
+          : '리퍼 스웜 1마리가 Expended(소진)·Engage(교전) 상태로 소환되었으며 즉시 무료 Fight를 수행합니다.'
+      };
       saveState(); renderDevlanDeckModal(); renderTracker();
       if (rip && actor) {
         closeDevlanDeckModal();
@@ -2943,29 +3062,94 @@ function rollRandomDropZone() {
   });
 }
 
-function spawnDevlanUnitWithDice(type, modeOrCount = 1) {
+function spawnDevlanUnitWithDice(type, modeOrCount = 1, opts = {}) {
   const m = getDevlanMission();
   const dv = state.devlan;
   ensureDevlanStateFields(dv);
   const enemyOps = state.teams.enemy.operatives;
-  let d3Val = null;
-  let reqCount = 1;
-  if (modeOrCount === 'd3p1') {
-    d3Val = rollD3();
-    reqCount = d3Val + 1;
-  } else {
-    reqCount = Number(modeOrCount) || 1;
-  }
+  const markStratTp = !!(opts && opts.markStratTp);
 
   if (type === 'termagant') {
     const aliveTerm = enemyOps.filter(o => o.isTermagant && o.currentWounds > 0).length;
-    const canAdd = Math.max(0, Math.min(reqCount, 10 - aliveTerm));
-    if (canAdd === 0) {
-      toast('⚠️ 전장에 생존 터마건트가 이미 10마리(최대)입니다.');
+    const room = Math.max(0, 10 - aliveTerm);
+    if (room === 0) {
+      if (markStratTp) {
+        dv.stratReinforcedTp = state.tp;
+        dv.lastSpawnNote = `TP ${state.tp} 전략 증원 생략 (생존 터마건트 10/10 최대)`;
+        addBattleLog(`⚡ [M${m.code} TP ${state.tp} 전략 증원] 생존 터마건트 10/10 최대 도달 → 증원 생략`);
+        saveState();
+        renderTracker();
+        const dm = document.getElementById('modal-devlan-deck');
+        if (dm && !dm.classList.contains('hidden')) renderDevlanDeckModal();
+        toast(`⚠️ 생존 터마건트 10/10 최대 — TP ${state.tp} 전략 증원 생략 처리됨`);
+      } else {
+        toast('⚠️ 전장에 생존 터마건트가 이미 10마리(최대)입니다.');
+      }
       return;
     }
+
     const startIdx = enemyOps.filter(o => o.isTermagant).length + 1;
     const plan = [];
+    let diceList = [];
+    let title = '';
+    const logPrefix = markStratTp ? `⚡ [M${m.code} TP ${state.tp} 전략 증원]` : '🎲 [수동 증원 주사위]';
+
+    if (modeOrCount === 'm8_each_d3') {
+      const zRolls = [rollD3(), rollD3(), rollD3()];
+      let remain = room;
+      let seq = 0;
+      const zoneCounts = [];
+      zRolls.forEach((rVal, zIdx) => {
+        const dz = zIdx + 1;
+        const addHere = Math.min(rVal, remain);
+        remain -= addHere;
+        zoneCounts.push(`구역${dz}:${rVal}(+${addHere})`);
+        for (let k = 0; k < addHere; k++) {
+          plan.push({
+            label: `T${startIdx + seq}`,
+            val: dz,
+            sides: 3,
+            zone: dz,
+            zoneLabel: `드롭존 ${dz}번`,
+            team: 'enemy'
+          });
+          seq += 1;
+        }
+      });
+      const summaryDice = zRolls.map((rVal, zIdx) => ({
+        label: `구역${zIdx + 1} D3`,
+        val: rVal,
+        sides: 3,
+        tag: `드롭존 ${zIdx + 1}`,
+        team: 'count'
+      }));
+      diceList = [...summaryDice, ...plan];
+      title = `🎲 M08 전략 증원: 1~3구역 각 D3 (${zRolls.join(' / ')} → 총 ${plan.length}기)`;
+      animateDevlanDiceRoll('battle', title, diceList, () => {
+        plan.forEach(p => {
+          spawnDevlanUnit('termagant', 1, true, { dzNum: p.zone, ready: true, order: 'conceal' });
+        });
+        if (markStratTp) dv.stratReinforcedTp = state.tp;
+        dv.highlightDz = plan.length ? plan[plan.length - 1].zone : null;
+        dv.lastSpawnNote = `터마건트 +${plan.length} (${zoneCounts.join(' · ')})`;
+        addBattleLog(`${logPrefix} ${zoneCounts.join(', ')} → 총 ${plan.length}기 배치`);
+        toast(`🦂 M08 각 구역 D3 증원 완료! 총 ${plan.length}기 (${zoneCounts.join(', ')})`);
+      });
+      return;
+    }
+
+    let d3Val = null;
+    let addOffset = 0;
+    let reqCount = 1;
+    if (modeOrCount === 'd3p1' || modeOrCount === 'd3p2') {
+      d3Val = rollD3();
+      addOffset = modeOrCount === 'd3p2' ? 2 : 1;
+      reqCount = d3Val + addOffset;
+    } else {
+      reqCount = Number(modeOrCount) || 1;
+    }
+
+    const canAdd = Math.max(0, Math.min(reqCount, room));
     for (let i = 0; i < canAdd; i++) {
       const dz = Math.floor(Math.random() * m.dropZones) + 1;
       plan.push({
@@ -2977,28 +3161,40 @@ function spawnDevlanUnitWithDice(type, modeOrCount = 1) {
         team: 'enemy'
       });
     }
-    const diceList = d3Val !== null
-      ? [{ label: 'D3+1 수량', val: `${d3Val}+1`, sides: 3, tag: `${canAdd}기 증원`, team: 'count' }, ...plan]
+    diceList = d3Val !== null
+      ? [{ label: `D3+${addOffset} 수량`, val: `${d3Val}+${addOffset}`, sides: 3, tag: `${canAdd}기 증원`, team: 'count' }, ...plan]
       : plan;
-    const title = d3Val !== null
-      ? `🎲 터마건트 D3+1(${d3Val}+1) 증원 & 드롭존 주사위`
+    title = d3Val !== null
+      ? `🎲 ${markStratTp ? `M${m.code} TP${state.tp} 전략 증원 ` : '터마건트 '}D3+${addOffset}(${d3Val}+${addOffset}) & 드롭존 주사위 (1~${m.dropZones})`
       : `🎲 터마건트 ${canAdd}기 증원 드롭존 주사위 (1~${m.dropZones})`;
     animateDevlanDiceRoll('battle', title, diceList, () => {
       plan.forEach(p => {
         spawnDevlanUnit('termagant', 1, true, { dzNum: p.zone, ready: true, order: 'conceal' });
       });
+      if (markStratTp) dv.stratReinforcedTp = state.tp;
       dv.highlightDz = plan.length ? plan[plan.length - 1].zone : null;
-      addBattleLog(`🎲 [수동 증원 주사위] ${plan.map(p => `${p.label}→${p.zone}구역`).join(', ')}`);
-      toast(`🦂 터마건트 ${canAdd}마리 주사위 배치 완료! (${plan.map(p => `${p.label}→${p.zone}구역`).join(', ')})`);
+      const pairs = plan.map(p => `${p.label}→${p.zone}구역`).join(', ');
+      dv.lastSpawnNote = `터마건트 +${canAdd} (${pairs})`;
+      addBattleLog(`${logPrefix} ${pairs}`);
+      toast(`🦂 터마건트 ${canAdd}마리 주사위 배치 완료! (${pairs})`);
     });
   } else if (type === 'ripper') {
+    const aliveRipper = enemyOps.filter(o => o.isRipper && o.currentWounds > 0).length;
+    if (aliveRipper >= 1) {
+      toastWarn('⚠️ 전장에 생존 리퍼 스웜이 이미 1마리(최대 1기)입니다.');
+      return;
+    }
     const dz = Math.floor(Math.random() * m.dropZones) + 1;
     animateDevlanDiceRoll('battle', `🎲 리퍼 스웜 소환 드롭존 주사위 (1~${m.dropZones})`, [
       { label: '리퍼 스웜', val: dz, sides: m.dropZones, zone: dz, zoneLabel: `드롭존 ${dz}번`, team: 'enemy' }
     ], () => {
-      spawnDevlanUnit('ripper', 1, true, { dzNum: dz });
-      dv.highlightDz = dz;
-      toast(`🦂 리퍼 스웜 드롭존 ${dz}번 주사위 배치 완료!`);
+      const added = spawnDevlanUnit('ripper', 1, true, { dzNum: dz });
+      if (added > 0) {
+        dv.highlightDz = dz;
+        dv.lastSpawnNote = `리퍼 스웜 1기 소환 (드롭존 ${dz}번)`;
+        addBattleLog(`🎲 [리퍼 스웜 소환] 드롭존 ${dz}번 배치 완료 (생존 1/1)`);
+        toast(`🦂 리퍼 스웜 드롭존 ${dz}번 주사위 배치 완료!`);
+      }
     });
   }
 }
@@ -3029,6 +3225,11 @@ function spawnDevlanUnit(type, count = 1, silent = false, opts = {}) {
     added = canAdd;
     if (!silent) toast(`🦂 터마건트 ${canAdd}마리 증원 & 지도 자동 배치 완료!`);
   } else if (type === 'ripper') {
+    const aliveRipper = enemyOps.filter(o => o.isRipper && o.currentWounds > 0).length;
+    if (aliveRipper >= 1 && !opts.ignoreCap) {
+      if (!silent) toast('⚠️ 전장에 생존 리퍼 스웜이 이미 1마리(최대 1기)입니다.');
+      return opts.returnUnits ? [] : 0;
+    }
     const rp = makeRipperSwarmOp();
     if (typeof opts.ready === 'boolean') { rp.ready = opts.ready; rp.remAp = opts.ready ? rp.apl : 0; }
     if (opts.order) rp.order = opts.order;
@@ -3661,6 +3862,9 @@ function renderDevlanDeckModal() {
   ensureDevlanStateFields(dv);
   document.getElementById('dvd-title').textContent = `M${m.code}. ${m.name} · NPO 덱`;
   const aliveTerm = state.teams.enemy.operatives.filter(o => o.isTermagant && o.currentWounds > 0).length;
+  const aliveRipper = state.teams.enemy.operatives.filter(o => o.isRipper && o.currentWounds > 0).length;
+  const midBtnMode = m.id === 8 ? 'm8_each_d3' : (m.id === 9 ? 'd3p2' : 'd3p1');
+  const midBtnLabel = m.id === 8 ? '🎲 각 구역 D3' : (m.id === 9 ? '🎲 D3+2 증원' : '🎲 D3+1 증원');
 
   let specialHtml = buildDevlanMissionLiveControlsHtml(m, dv);
   if (m.specialDeck && m.specialDeck.type === 'sense') {
@@ -3736,13 +3940,13 @@ function renderDevlanDeckModal() {
 
     <div class="card space-y-2" style="padding:10px;">
       <div class="flex items-center justify-between">
-        <span class="mono" style="font-size:10px;color:var(--cyan);font-weight:800;">수동 증원 &amp; 드롭존 (생존 터마건트 ${aliveTerm}/10)</span>
+        <span class="mono" style="font-size:10px;color:var(--cyan);font-weight:800;">수동 증원 &amp; 드롭존 (터마건트 ${aliveTerm}/10 · 리퍼 ${aliveRipper}/1)</span>
         <button class="btn btn-xs btn-ghost-cyan" onclick="rollRandomDropZone()">🎲 드롭존 (1~${m.dropZones})</button>
       </div>
       <div class="grid-3">
-        <button class="btn btn-xs btn-ghost-orange" onclick="spawnDevlanUnitWithDice('termagant',1)">🎲 터마건트 +1</button>
-        <button class="btn btn-xs btn-ghost-orange" onclick="spawnDevlanUnitWithDice('termagant','d3p1')">🎲 D3+1 증원</button>
-        <button class="btn btn-xs btn-ghost-red" onclick="spawnDevlanUnitWithDice('ripper',1)">🎲 리퍼 스웜</button>
+        <button class="btn btn-xs btn-ghost-orange" ${aliveTerm>=10?'disabled':''} onclick="spawnDevlanUnitWithDice('termagant',1)">🎲 터마건트 +1</button>
+        <button class="btn btn-xs btn-ghost-orange" ${aliveTerm>=10?'disabled':''} onclick="spawnDevlanUnitWithDice('termagant','${midBtnMode}')">${midBtnLabel}</button>
+        <button class="btn btn-xs btn-ghost-red" ${aliveRipper>=1?'disabled':''} onclick="spawnDevlanUnitWithDice('ripper',1)">${aliveRipper>=1?'✓ 리퍼 (1/1)':'🎲 리퍼 스웜'}</button>
       </div>
     </div>
 
