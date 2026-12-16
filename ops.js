@@ -16,12 +16,79 @@ function getActiveCritOp() {
   return pack.critOps.find(c => c.id === cid) || null;
 }
 
+function getAllAvailableTacOps(pack = getActiveOpsPack()) {
+  if (!pack) return [];
+  return [...(pack.tacOps || []), ...(pack.legacyTacOps2025 || [])];
+}
+
+function buildTacOpSelectOptionsHtml(archTacOps, selectedId = '') {
+  const groups = [
+    { label: '── Approved Ops 2026 공식 확인 카드 ──', items: archTacOps.filter(x => x.packGroup === '2026_official') },
+    { label: '── Approved Ops 2026 미검증 수동 슬롯 ──', items: archTacOps.filter(x => x.packGroup === '2026_unverified') },
+    { label: '── Approved Ops 2025 개정 카드 (별도 분류) ──', items: archTacOps.filter(x => x.packGroup === '2025_revised') }
+  ];
+  const listed = new Set();
+  let html = '';
+  groups.forEach(g => {
+    if (!g.items.length) return;
+    html += `<optgroup label="${esc(g.label)}">`;
+    g.items.forEach(x => {
+      listed.add(x.id);
+      html += `<option value="${x.id}" ${selectedId === x.id ? 'selected' : ''}>${esc(x.name)}</option>`;
+    });
+    html += '</optgroup>';
+  });
+  archTacOps.filter(x => !listed.has(x.id)).forEach(x => {
+    html += `<option value="${x.id}" ${selectedId === x.id ? 'selected' : ''}>${esc(x.name)}</option>`;
+  });
+  return html;
+}
+
+function ensureSeqCodeState() {
+  if (!state.mission) state.mission = defaultMissionState();
+  if (!state.mission.seqCode || typeof state.mission.seqCode !== 'object') {
+    state.mission.seqCode = defaultSequenceCodeState();
+  }
+  const sq = state.mission.seqCode;
+  if (!sq.tpNums) sq.tpNums = defaultSequenceCodeState().tpNums;
+  ['1', '2', '3', '4'].forEach(tpK => {
+    if (!Array.isArray(sq.tpNums[tpK]) || sq.tpNums[tpK].length < 3) sq.tpNums[tpK] = [null, null, null];
+  });
+  if (!sq.collected) sq.collected = { my: [], enemy: [] };
+  if (!Array.isArray(sq.collected.my)) sq.collected.my = [];
+  if (!Array.isArray(sq.collected.enemy)) sq.collected.enemy = [];
+  if (!sq.recordedTps) sq.recordedTps = { my: {}, enemy: {} };
+  if (!sq.recordedTps.my) sq.recordedTps.my = {};
+  if (!sq.recordedTps.enemy) sq.recordedTps.enemy = {};
+  return sq;
+}
+
+function calcLongestConsecutiveSequence(nums) {
+  const valid = (Array.isArray(nums) ? nums : [])
+    .map(n => parseInt(n, 10))
+    .filter(n => Number.isInteger(n) && n >= 1 && n <= 6);
+  const unique = Array.from(new Set(valid)).sort((a, b) => a - b);
+  if (!unique.length) return { raw: valid, unique: [], bestRun: [], length: 0, vp: 0 };
+  let bestRun = [unique[0]];
+  let curRun = [unique[0]];
+  for (let i = 1; i < unique.length; i++) {
+    if (unique[i] === unique[i - 1] + 1) {
+      curRun.push(unique[i]);
+    } else {
+      if (curRun.length > bestRun.length) bestRun = curRun.slice();
+      curRun = [unique[i]];
+    }
+  }
+  if (curRun.length > bestRun.length) bestRun = curRun.slice();
+  return { raw: valid, unique, bestRun, length: bestRun.length, vp: Math.min(6, bestRun.length) };
+}
+
 function getTeamTacOp(teamKey) {
   const pack = getActiveOpsPack();
   const t = state && state.teams && state.teams[teamKey];
   const tid = t && t.scores && t.scores.tacOpId;
   if (!tid || !pack) return null;
-  return pack.tacOps.find(x => x.id === tid) || null;
+  return getAllAvailableTacOps(pack).find(x => x.id === tid) || null;
 }
 
 function recalcTeamMissionScores(teamKey) {
@@ -29,9 +96,13 @@ function recalcTeamMissionScores(teamKey) {
   if (!team) return;
   if (!team.scores) team.scores = defaultTeamScores();
 
-  // Crit Op VP: 미션이 선택되어 있고 조건 기록이 있으면 자동 합산 (최대 6)
+  // Crit Op VP: 시퀀스 코드는 최장 연속 숫자 길이 기반 자동 산정, 일반 미션은 TP별 조건 합산 (최대 6)
   const critOp = getActiveCritOp();
-  if (critOp && state.mission && state.mission.critClaimed && state.mission.critClaimed[teamKey]) {
+  if (critOp && critOp.id === 'sequence_code_26') {
+    const sq = ensureSeqCodeState();
+    const seqRes = calcLongestConsecutiveSequence(sq.collected[teamKey] || []);
+    team.scores.crit = Math.min(critOp.maxTotal || 6, seqRes.vp);
+  } else if (critOp && state.mission && state.mission.critClaimed && state.mission.critClaimed[teamKey]) {
     const byTp = state.mission.critClaimed[teamKey];
     let sumCrit = 0;
     Object.keys(byTp).forEach(tpKey => {
@@ -179,14 +250,27 @@ function evaluateCritCondition(teamKey, cond, critOp, tp = state.tp) {
       return (myActCnt >= 1 || myCarry >= 1)
         ? { met: true, reason: `열쇠 추출 ${myActCnt}회 · 열쇠 운반 요원 ${myCarry}명` }
         : { met: false, reason: `적 본진에서 Extract Key 수행 또는 열쇠 마커 운반 필요` };
+    case 'signal_ctrl_min': {
+      const needCtrl = Math.max(2, chk.minCtrl || 2);
+      if (myCtrl < 2) {
+        return { met: false, reason: `목표물 1개 이하 통제 시 득점 불가 (현재 ${myCtrl}개 · ${needCtrl}개 이상 통제 필요)` };
+      }
+      if (myCtrl < needCtrl) {
+        return { met: false, reason: `목표물 ${needCtrl}개 통제 필요 (현재 ${myCtrl}개 통제)` };
+      }
+      if (myActCnt < 1) {
+        return { met: false, reason: `TP ${tp} 신호 조준(1AP · TP당 1회) 미션 행동 먼저 기록 필요` };
+      }
+      return { met: true, reason: `신호 조준 수행 & 목표물 ${myCtrl}개 통제 충족 (${needCtrl >= 3 ? '총 2 VP' : '1 VP'})` };
+    }
     case 'signal_first':
-      return (myTxCtrl >= 1 || (myActCnt >= 1 && myCtrl >= 2))
-        ? { met: true, reason: `활성 목표물 점령 ${myTxCtrl}개 · Direct Signal(${myActCnt}회/점령 ${myCtrl})` }
-        : { met: false, reason: `활성 목표물 1개 점령 또는 2개 이상 점령 중 Direct Signal 수행 필요` };
+      return (myActCnt >= 1 && myCtrl >= 2)
+        ? { met: true, reason: `신호 조준 수행 & 목표물 ${myCtrl}개 통제 충족 (1 VP)` }
+        : { met: false, reason: myCtrl < 2 ? `목표물 2개 이상 통제 필요 (1개 이하 0 VP · 현재 ${myCtrl}개)` : `TP ${tp} 신호 조준(1AP · TP당 1회) 수행 필요` };
     case 'signal_second':
-      return ((myActCnt >= 1 && myCtrl >= 3) || (myTxCtrl >= 1 && myActCnt >= 1 && myCtrl >= 2))
-        ? { met: true, reason: `신호 펄스 2차 조건 충족 (점령 ${myCtrl} · 활성 ${myTxCtrl} · 신호 ${myActCnt})` }
-        : { met: false, reason: `3개 전부 점령 Direct Signal 또는 활성 점령 + Direct Signal 동시 충족 필요` };
+      return (myActCnt >= 1 && myCtrl >= 3)
+        ? { met: true, reason: `신호 조준 수행 & 목표물 3개 통제 충족 (총 2 VP)` }
+        : { met: false, reason: myCtrl < 3 ? `목표물 3개 통제 필요 (현재 ${myCtrl}개)` : `TP ${tp} 신호 조준(1AP · TP당 1회) 수행 필요` };
     case 'ctrl_more_or_action':
       return ((myCtrl > oppCtrl && myCtrl > 0) || myActCnt >= (chk.minAction || 1))
         ? { met: true, reason: `점령 ${myCtrl} vs ${oppCtrl} · 코드 입력 ${myActCnt}회` }
@@ -340,6 +424,7 @@ function selectCritOp(critId) {
   state.mission.stakeTarget = { my: null, enemy: null };
   state.mission.orbObjId = 2;
   state.mission.disabledObjId = null;
+  state.mission.seqCode = defaultSequenceCodeState();
   if (!state.board) state.board = defaultBoardState();
   state.board.objectives = Array.from({ length: found.objectiveCount || 3 }, (_, i) => ({
     id: i + 1, label: `목표물 ${i + 1}`, owner: 'none', securedBy: 'none', tx: false
@@ -394,11 +479,98 @@ function setStakeClaimTarget(teamKey, objId) {
 
 function adjustMissionActionCount(teamKey, delta) {
   const tpKey = String(state.tp);
+  const critOp = getActiveCritOp();
+  const maxAct = (critOp && critOp.missionAction && critOp.missionAction.maxPerTp) ? critOp.missionAction.maxPerTp : 6;
   if (!state.mission.critActionCounts[teamKey]) state.mission.critActionCounts[teamKey] = {};
-  const next = Math.max(0, Math.min(6, (state.mission.critActionCounts[teamKey][tpKey] || 0) + delta));
+  const cur = state.mission.critActionCounts[teamKey][tpKey] || 0;
+  if (delta > 0 && cur >= maxAct) {
+    toastWarn(`이 미션 행동은 TP당 최대 ${maxAct}회까지만 수행할 수 있습니다.`);
+    return;
+  }
+  const next = Math.max(0, Math.min(maxAct, cur + delta));
   state.mission.critActionCounts[teamKey][tpKey] = next;
   saveState();
   renderTokenHub();
+}
+
+function setSeqObjNumber(objIdx, rawVal) {
+  const sq = ensureSeqCodeState();
+  const tpKey = String(Math.max(1, Math.min(4, state.tp || 1)));
+  const v = rawVal === '' ? null : parseInt(rawVal, 10);
+  sq.tpNums[tpKey][objIdx] = (Number.isInteger(v) && v >= 1 && v <= 6) ? v : null;
+  saveState();
+  renderTokenHub();
+}
+
+function randomizeSeqTpNumbers() {
+  const sq = ensureSeqCodeState();
+  const tpKey = String(Math.max(1, Math.min(4, state.tp || 1)));
+  const pool = [1, 2, 3, 4, 5, 6];
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+  }
+  sq.tpNums[tpKey] = [pool[0], pool[1], pool[2]];
+  saveState();
+  renderTokenHub();
+  toast(`TP ${tpKey} 목표물 숫자 배정: #1→[${pool[0]}] · #2→[${pool[1]}] · #3→[${pool[2]}]`);
+}
+
+function recordControlledSeqNumbers(teamKey) {
+  const sq = ensureSeqCodeState();
+  const tpKey = String(Math.max(1, Math.min(4, state.tp || 1)));
+  const objs = (state.board && state.board.objectives) ? state.board.objectives : [];
+  const nums = sq.tpNums[tpKey] || [null, null, null];
+  const gained = [];
+  objs.forEach((o, idx) => {
+    if (o.owner === teamKey && nums[idx] >= 1 && nums[idx] <= 6) {
+      gained.push(nums[idx]);
+    }
+  });
+  if (!gained.length) {
+    toastWarn('현재 통제 중인 목표물에 배정된 숫자(1~6)가 없습니다. 먼저 목표물 숫자와 점령자를 지정하세요.');
+    return;
+  }
+  pushUndo(`${teamKey === 'my' ? '내 팀' : '상대'} 시퀀스 숫자 기록`);
+  sq.collected[teamKey] = [...(sq.collected[teamKey] || []), ...gained];
+  sq.recordedTps[teamKey][tpKey] = gained.slice();
+  recalcTeamMissionScores(teamKey);
+  syncTeamVpTotals();
+  const res = calcLongestConsecutiveSequence(sq.collected[teamKey]);
+  addBattleLog(`[${teamKey === 'my' ? '내 팀' : '상대'}] 시퀀스 코드 TP ${tpKey} 기록: [${gained.join(', ')}] → 최장 연속 ${res.length} (${res.vp} VP)`);
+  saveState();
+  renderTokenHub();
+  renderTracker();
+  toast(`숫자 [${gained.join(', ')}] 기록 완료! 현재 최장 연속: ${res.bestRun.join('-')} (${res.vp} VP)`);
+}
+
+function toggleSeqCollectedNum(teamKey, num) {
+  const sq = ensureSeqCodeState();
+  const arr = sq.collected[teamKey] || [];
+  const has = arr.includes(num);
+  pushUndo(`${teamKey === 'my' ? '내 팀' : '상대'} 시퀀스 숫자 ${num} ${has ? '제거' : '추가'}`);
+  if (has) {
+    sq.collected[teamKey] = arr.filter(x => x !== num);
+  } else {
+    sq.collected[teamKey] = [...arr, num];
+  }
+  recalcTeamMissionScores(teamKey);
+  syncTeamVpTotals();
+  saveState();
+  renderTokenHub();
+  renderTracker();
+}
+
+function resetSeqCollected(teamKey) {
+  const sq = ensureSeqCodeState();
+  sq.collected[teamKey] = [];
+  sq.recordedTps[teamKey] = {};
+  recalcTeamMissionScores(teamKey);
+  syncTeamVpTotals();
+  saveState();
+  renderTokenHub();
+  renderTracker();
+  toast(`${teamKey === 'my' ? '내 팀' : '상대'} 시퀀스 기록을 초기화했습니다.`);
 }
 
 function toggleCritConditionClaim(teamKey, condId) {
@@ -453,7 +625,7 @@ function selectTacArchetype(teamKey, archId) {
   if (!t.scores) t.scores = defaultTeamScores();
   t.scores.tacArchetype = archId;
   const pack = getActiveOpsPack();
-  const curTac = pack.tacOps.find(x => x.id === t.scores.tacOpId);
+  const curTac = getAllAvailableTacOps(pack).find(x => x.id === t.scores.tacOpId);
   if (curTac && curTac.archetype !== archId) {
     t.scores.tacOpId = '';
     t.scores.tacProgress = {};
@@ -467,7 +639,7 @@ function selectTacArchetype(teamKey, archId) {
 function selectTacOp(teamKey, tacId) {
   const t = state.teams[teamKey];
   const pack = getActiveOpsPack();
-  const found = pack.tacOps.find(x => x.id === tacId);
+  const found = getAllAvailableTacOps(pack).find(x => x.id === tacId);
   if (!t || !found) return;
   if (!t.scores) t.scores = defaultTeamScores();
   t.scores.tacArchetype = found.archetype;
@@ -943,34 +1115,49 @@ function renderMissionTabHtml() {
   } else {
     const isSecure = critOp.id.startsWith('secure') || critOp.id.startsWith('sacred_ground');
     const isSacred = critOp.id.startsWith('sacred_ground');
-    const isTx = critOp.id.startsWith('transmission') || critOp.id.startsWith('align_data_spirits') || critOp.id.startsWith('signal_pulse');
+    const isTx = critOp.id.startsWith('transmission') || critOp.id.startsWith('align_data_spirits');
     const isOrb = critOp.id.startsWith('orb') || critOp.id.startsWith('unlock_archeotech');
     const isStake = critOp.id.startsWith('stake_claim');
     const isReboot = critOp.id.startsWith('reboot');
+    const isSeqCode = critOp.id === 'sequence_code_26';
+    const seqState = isSeqCode ? ensureSeqCodeState() : null;
+    const seqTpKey = String(Math.max(1, Math.min(4, state.tp || 1)));
+    const seqTpNums = isSeqCode ? (seqState.tpNums[seqTpKey] || [null, null, null]) : [];
+    const seqRes = isSeqCode ? calcLongestConsecutiveSequence(seqState.collected[tk] || []) : null;
     const myClaims = (state.mission.critClaimed[tk] && state.mission.critClaimed[tk][tpKey]) || {};
     const actCnt = getTeamMissionActionCount(tk, state.tp);
+    const maxActPerTp = (critOp.missionAction && critOp.missionAction.maxPerTp) ? critOp.missionAction.maxPerTp : null;
 
     critDetailHtml = `
       <div class="space-y-2 mt-2">
         <!-- ① 목표물 점령 & 특수 상태 -->
         <div class="op-section-box space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="mono" style="font-size:10px;color:var(--cyan);font-weight:800;">① 목표물 점령 조건</span>
-            <span class="badge mono">${objs.filter(o=>o.owner===tk).length}/${objs.length} 점령</span>
+          <div class="flex items-center justify-between gap-1">
+            <span class="mono" style="font-size:10px;color:var(--cyan);font-weight:800;">① 목표물 점령 ${isSeqCode ? `및 TP ${seqTpKey} 숫자(1~6) 배정` : '조건'}</span>
+            <div class="flex items-center gap-1">
+              ${isSeqCode ? `<button class="btn btn-xs btn-ghost-cyan" style="min-height:24px;padding:1px 7px;" onclick="randomizeSeqTpNumbers()">TP ${seqTpKey} 랜덤 배정</button>` : ''}
+              <span class="badge mono">${objs.filter(o=>o.owner===tk).length}/${objs.length} 점령</span>
+            </div>
           </div>
           <div style="font-size:11px;color:#cbd5e1;">${esc(critOp.controlRule)}</div>
           <div class="space-y-1">
-            ${objs.map(o => `
+            ${objs.map((o, oIdx) => `
               <div style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:6px 8px;">
                 <div class="flex items-center justify-between gap-1 mb-1">
                   <span style="font-size:11.5px;font-weight:800;color:#fff;display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;">
                     ${ktTokenSvg('objective', 17)}<span>#${o.id}</span>
+                    ${isSeqCode && seqTpNums[oIdx] ? `<span class="badge badge-orange mono">숫자 ${seqTpNums[oIdx]}</span>` : ''}
                     ${isOrb && state.mission.orbObjId===o.id ? '<span class="badge badge-purple">오브</span>' : ''}
                     ${isReboot && state.mission.disabledObjId===o.id ? '<span class="badge badge-soft-red">비활성</span>' : ''}
                     ${isSecure && o.securedBy!=='none' ? `<span class="badge ${o.securedBy==='my'?'badge-cyan':'badge-orange'}">${o.securedBy==='my'?(isSacred?'내 성별':'내 확보'):(isSacred?'상대 성별':'상대 확보')}</span>` : ''}
                     ${isTx && o.tx ? '<span class="badge badge-emerald">활성/정렬</span>' : ''}
                   </span>
                   <div class="flex gap-1">
+                    ${isSeqCode ? `
+                      <select onchange="setSeqObjNumber(${oIdx}, this.value)" style="min-height:26px;font-size:11px;padding:1px 6px;width:auto;min-width:74px;font-weight:800;">
+                        <option value="">숫자 선택</option>
+                        ${[1,2,3,4,5,6].map(n => `<option value="${n}" ${seqTpNums[oIdx]===n?'selected':''}>숫자 ${n}</option>`).join('')}
+                      </select>` : ''}
                     ${isSecure ? `<button class="btn btn-xs ${o.securedBy===tk?'btn-emerald':''}" style="min-height:24px;padding:1px 6px;" onclick="setObjectiveSecured(${o.id},'${tk}')">${o.securedBy===tk?(isSacred?'성별됨':'✓ 확보됨'):(isSacred?'성별':'확보')}</button>` : ''}
                     ${isTx ? `<button class="btn btn-xs ${o.tx?'btn-emerald':''}" style="min-height:24px;padding:1px 6px;" onclick="toggleObjectiveTx(${o.id})">${o.tx?'ON':'활성'}</button>` : ''}
                     ${isOrb ? `<button class="btn btn-xs ${state.mission.orbObjId===o.id?'btn-orange':''}" style="min-height:24px;padding:1px 6px;" onclick="setOrbObjective(${o.id})">${critOp.id.startsWith('unlock')?'토큰':'오브'}</button>` : ''}
@@ -995,7 +1182,7 @@ function renderMissionTabHtml() {
             <span class="mono" style="font-size:10px;color:var(--orange);font-weight:800;">② 미션 행동 ${critOp.missionAction ? `(${critOp.missionAction.ap} AP)` : '(전략 포석)'}</span>
             ${critOp.missionAction ? `
               <div class="flex items-center gap-1">
-                <span class="mono" style="font-size:10.5px;color:#fde68a;">TP ${state.tp} 수행: <b>${actCnt}회</b></span>
+                <span class="mono" style="font-size:10.5px;color:#fde68a;">TP ${state.tp} 수행: <b>${actCnt}${maxActPerTp ? '/' + maxActPerTp : ''}회</b></span>
                 <button class="btn btn-xs" style="min-width:24px;min-height:24px;padding:0;" onclick="adjustMissionActionCount('${tk}',-1)">-</button>
                 <button class="btn btn-xs btn-ghost-orange" style="min-width:24px;min-height:24px;padding:0;" onclick="adjustMissionActionCount('${tk}',1)">+1</button>
               </div>` : ''}
@@ -1007,14 +1194,33 @@ function renderMissionTabHtml() {
           ` : `<div style="font-size:11px;color:#fde68a;">${esc(critOp.strategyGambit || '별도 미션 행동 없음 (목표물 점령으로 수행)')}</div>`}
         </div>
 
-        <!-- ③ 점수 획득 조건 (충족 시에만 지급!) -->
+        <!-- ③ 점수 획득 조건 / 시퀀스 코드 전용 추적기 -->
         <div class="op-section-box space-y-2">
           <div class="flex items-center justify-between gap-2">
-            <span class="mono" style="font-size:10px;color:var(--emerald);font-weight:800;">③ 점수 획득 조건 (${teamLabel} · TP ${state.tp})</span>
+            <span class="mono" style="font-size:10px;color:var(--emerald);font-weight:800;">${isSeqCode ? `③ 시퀀스 코드 추적 및 자동 정산 (${teamLabel})` : `③ 점수 획득 조건 (${teamLabel} · TP ${state.tp})`}</span>
             <span class="badge badge-cyan mono">누적 ${sBreak.crit} / ${critOp.maxTotal} VP</span>
           </div>
           <div style="font-size:10.5px;color:var(--muted);">획득 시점: <b>${esc(critOp.scoringTiming)}</b></div>
-          ${critOp.conditions.map(c => {
+          ${isSeqCode ? `
+            <div class="flex gap-1">
+              <button class="btn btn-xs btn-emerald flex-1" style="min-height:32px;" onclick="recordControlledSeqNumbers('${tk}')">TP ${seqTpKey} 통제 목표물 숫자 기록</button>
+              <button class="btn btn-xs shrink-0" style="min-height:32px;" onclick="resetSeqCollected('${tk}')">초기화</button>
+            </div>
+            <div style="font-size:10.5px;color:#cbd5e1;">수집된 숫자 (터치하여 1~6 직접 추가/제거 · 중복 자동 제거):</div>
+            <div class="grid-3" style="grid-template-columns:repeat(6,1fr);gap:4px;">
+              ${[1,2,3,4,5,6].map(n => {
+                const hasN = seqRes.unique.includes(n);
+                const inBest = seqRes.bestRun.includes(n);
+                const cls = inBest ? 'btn-emerald' : (hasN ? 'btn-cyan' : '');
+                return `<button class="btn btn-xs ${cls} mono" style="min-height:32px;font-weight:900;font-size:13px;" onclick="toggleSeqCollectedNum('${tk}',${n})">${n}</button>`;
+              }).join('')}
+            </div>
+            <div style="background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.45);border-radius:8px;padding:7px 9px;font-size:11px;line-height:1.45;">
+              <div>• 기록 원본: <b class="mono">${seqRes.raw.length ? seqRes.raw.join(', ') : '없음'}</b></div>
+              <div>• 중복 제거: <b class="mono">${seqRes.unique.length ? seqRes.unique.join(', ') : '없음'}</b></div>
+              <div>• 최장 연속 시퀀스: <b class="mono" style="color:#6ee7b7;">${seqRes.bestRun.length ? seqRes.bestRun.join(' → ') : '-'} (${seqRes.length}개)</b> → <span class="badge badge-orange mono">자동 ${seqRes.vp} / 6 VP</span></div>
+            </div>
+          ` : critOp.conditions.map(c => {
             const claimed = !!myClaims[c.id];
             const ev = evaluateCritCondition(tk, c, critOp, state.tp);
             const rowCls = claimed ? 'claimed' : (ev.met ? 'met' : 'blocked');
@@ -1047,7 +1253,7 @@ function renderMissionTabHtml() {
   // 3) Tac Op 선택 · 추적 · 자동 점수 계산
   const recArchs = (typeof FACTION_ARCHETYPES !== 'undefined' && FACTION_ARCHETYPES[team.factionId]) ? FACTION_ARCHETYPES[team.factionId] : Object.keys(TAC_OP_ARCHETYPES);
   const curArch = sc.tacArchetype || recArchs[0] || 'security';
-  const archTacOps = pack.tacOps.filter(x => x.archetype === curArch);
+  const archTacOps = getAllAvailableTacOps(pack).filter(x => x.archetype === curArch);
   const curTac = getTeamTacOp(tk);
   const tacClaims = (sc.tacProgress && sc.tacProgress[tpKey]) || {};
   const trk = sc.tacTrack || { kills: 0, objectives: 0, positions: 0, actions: 0, note: '' };
@@ -1066,7 +1272,7 @@ function renderMissionTabHtml() {
       </div>
       <select onchange="selectTacOp('${tk}',this.value)" style="min-height:36px;font-size:12px;">
         <option value="">-- 전술 임무 카드 선택 (${esc(TAC_OP_ARCHETYPES[curArch].name)}) --</option>
-        ${archTacOps.map(x => `<option value="${x.id}" ${curTac&&curTac.id===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}
+        ${buildTacOpSelectOptionsHtml(archTacOps, curTac ? curTac.id : '')}
       </select>
       ${curTac ? `
         <div class="op-section-box space-y-2">
@@ -1074,9 +1280,14 @@ function renderMissionTabHtml() {
             <span style="font-weight:900;font-size:12.5px;color:#fff;">${sc.tacRevealed ? '[공개]' : '[비공개]'} ${esc((sc.customTacMeta && sc.customTacMeta[curTac.id] && sc.customTacMeta[curTac.id].name) || curTac.name)}</span>
             <button class="btn btn-xs ${sc.tacRevealed?'btn-emerald':'btn-ghost-orange'}" style="min-height:26px;" onclick="toggleTacRevealed('${tk}')">${sc.tacRevealed?'공개됨':'비공개 (공개하기)'}</button>
           </div>
+          <div class="flex items-center gap-1" style="flex-wrap:wrap;">
+            ${curTac.packGroup === '2025_revised' ? '<span class="badge badge-purple">Approved Ops 2025 개정 (13W+)</span>' : (curTac.isVerified === false ? '<span class="badge badge-orange">미검증 수동 슬롯 (정식 카드 아님)</span>' : '<span class="badge badge-emerald">Approved Ops 2026 공식 확인</span>')}
+            <span class="badge mono">${esc(curTac.source || 'Approved Ops 2026')}</span>
+          </div>
           <div style="font-size:11px;color:#cbd5e1;line-height:1.45;">${esc(curTac.summary)}</div>
           ${curTac.isEditable2026 ? `
             <div class="space-y-1" style="padding:6px;border-radius:8px;background:rgba(245,158,11,0.08);border:1px dashed rgba(245,158,11,0.45);">
+              <div style="font-size:10px;color:#fde68a;font-weight:800;">※ 공식 2026 카드 전문 검증 전 임시 수동 입력 슬롯입니다.</div>
               <input type="text" value="${esc((sc.customTacMeta && sc.customTacMeta[curTac.id] && sc.customTacMeta[curTac.id].name) || '')}" oninput="saveCustom2026TacOpMeta('${tk}','name',this.value)" placeholder="2026 실물 카드 이름 입력..." style="min-height:32px;font-size:11px;">
               <input type="text" value="${esc((sc.customTacMeta && sc.customTacMeta[curTac.id] && sc.customTacMeta[curTac.id].cond1) || '')}" oninput="saveCustom2026TacOpMeta('${tk}','cond1',this.value)" placeholder="1차 득점 조건 메모..." style="min-height:30px;font-size:10.5px;">
               <input type="text" value="${esc((sc.customTacMeta && sc.customTacMeta[curTac.id] && sc.customTacMeta[curTac.id].cond2) || '')}" oninput="saveCustom2026TacOpMeta('${tk}','cond2',this.value)" placeholder="2차 득점 조건 메모..." style="min-height:30px;font-size:10.5px;">
@@ -1110,13 +1321,14 @@ function renderMissionTabHtml() {
               const displayLabel = (curTac.isEditable2026 && cIdx === 0 && customMeta.cond1) ? customMeta.cond1
                 : ((curTac.isEditable2026 && cIdx === 1 && customMeta.cond2) ? customMeta.cond2 : c.label);
               const done = !!tacClaims[c.id];
-              const lockedTp1 = state.tp < 2;
+              const tacMinTp = curTac.minTp || 2;
+              const lockedTp = state.tp < tacMinTp;
               const killMiss = c.minKills && sBreak.deadCount < c.minKills;
               const objMiss = c.minObj && objs.filter(o=>o.owner===tk).length < c.minObj;
-              const blocked = !done && (lockedTp1 || killMiss || objMiss);
+              const blocked = !done && (lockedTp || killMiss || objMiss);
               const subMsg = done
                 ? `TP ${state.tp} 달성 (+${c.vp} VP)`
-                : (lockedTp1 ? 'TP 2부터 점수 획득 가능'
+                : (lockedTp ? `TP ${tacMinTp}부터 점수 획득 가능`
                   : (killMiss ? `적 처치 필요 (${sBreak.deadCount}/${c.minKills}명)`
                     : (objMiss ? `목표물 점령 필요 (${objs.filter(o=>o.owner===tk).length}/${c.minObj}개)`
                       : '✓ 전장 조건 확인됨 · 달성 시 터치해 +1 VP 반영')));

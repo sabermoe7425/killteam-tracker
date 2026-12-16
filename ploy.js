@@ -428,8 +428,8 @@ const FACTION_PLOYS = {
         name: '외계인을 용납하지 말라',
         eng: 'Suffer Not the Alien',
         cp: 1,
-        timing: '비제국/제노스 적 공격 주사위 굴림 직후',
-        desc: '비용: 1 CP · 조건: IMPERIUM과 CHAOS 키워드가 모두 없는 적(제노스) 공격 시 · 효과: 해당 교전 끝까지 집요(Ceaseless) 부여 (이미 집요 보유 무기·제노스 강화 조건 시 혹독(Relentless) · 26.12.02 패치).'
+        timing: '비제국(카오스·제노스) 적 공격 시',
+        desc: '비용: 1 CP · 대상 팩션 키워드 기준(26.12.02 패치): 제국(IMPERIUM) 추가 효과 없음 / 카오스(CHAOS) 집요(Ceaseless) 부여 / 제노스(XENOS) 혹독(Relentless) 부여 (무기의 기존 집요 보유 여부와 무관하게 적용).'
       },
       {
         id: 'dw_f4',
@@ -2274,7 +2274,8 @@ function buildPreGameTeamOpsHtml(tk, teamNumLabel) {
     ? FACTION_ARCHETYPES[team.factionId]
     : Object.keys(TAC_OP_ARCHETYPES);
   const curArch = sc.tacArchetype || recArchs[0] || 'security';
-  const archTacOps = pack.tacOps.filter(x => x.archetype === curArch);
+  const allTacOps = typeof getAllAvailableTacOps === 'function' ? getAllAvailableTacOps(pack) : (pack.tacOps || []);
+  const archTacOps = allTacOps.filter(x => x.archetype === curArch);
   const curTac = getTeamTacOp(tk);
   const accentBorder = tk === 'my' ? 'rgba(6,182,212,0.55)' : 'rgba(245,158,11,0.55)';
   const accentColor = tk === 'my' ? 'var(--cyan)' : 'var(--orange)';
@@ -2305,9 +2306,14 @@ function buildPreGameTeamOpsHtml(tk, teamNumLabel) {
       </div>
       <select onchange="selectTacOp('${tk}',this.value);renderPreGameModal();" style="min-height:38px;font-size:12px;font-weight:800;">
         <option value="">-- ${teamNumLabel} 전술 임무 카드 선택 --</option>
-        ${archTacOps.map(x => `<option value="${x.id}" ${curTac&&curTac.id===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}
+        ${typeof buildTacOpSelectOptionsHtml === 'function' ? buildTacOpSelectOptionsHtml(archTacOps, curTac ? curTac.id : '') : archTacOps.map(x => `<option value="${x.id}" ${curTac&&curTac.id===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}
       </select>
-      ${curTac ? `<div style="font-size:11px;color:#cbd5e1;line-height:1.45;">• ${esc(curTac.desc || curTac.summary || '')}</div>` : `<div style="font-size:10.5px;color:var(--muted);">★ 표시된 아키타입이 해당 팩션 공식 추천 유형입니다.</div>`}
+      ${curTac ? `
+        <div class="flex items-center gap-1" style="flex-wrap:wrap;">
+          ${curTac.packGroup === '2025_revised' ? '<span class="badge badge-purple">Approved Ops 2025 개정 (13W+)</span>' : (curTac.isVerified === false ? '<span class="badge badge-orange">미검증 수동 슬롯</span>' : '<span class="badge badge-emerald">Approved Ops 2026 공식</span>')}
+        </div>
+        <div style="font-size:11px;color:#cbd5e1;line-height:1.45;">• ${esc(curTac.desc || curTac.summary || '')}</div>
+      ` : `<div style="font-size:10.5px;color:var(--muted);">★ 표시된 아키타입이 해당 팩션 공식 추천 유형입니다.</div>`}
       ${customEditHtml}
     </div>
 

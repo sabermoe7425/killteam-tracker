@@ -1,5 +1,5 @@
 // ============================================================================
-// KILL TEAM TACTICAL TRACKER v6.46 - Dedicated Token Visual Library (tokens.js)
+// KILL TEAM TACTICAL TRACKER v6.48 - Dedicated Token Visual Library (tokens.js)
 // 1) 공용 펀치보드 토큰 17종 (교전·은폐 준비/소진 양면 색상 구분 포함)
 // 2) 12개 팩션 공식 토큰 도감 비주얼 (보여주기 전용 · 규칙/버튼 추가 없음)
 // ============================================================================

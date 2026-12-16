@@ -741,23 +741,31 @@ function applyActivePloysAndEquipToCombat() {
     }
     if (atkFf.includes('dw_f3')) {
       const defFacObj = defTeam && defTeam.factionId ? FACTIONS[defTeam.factionId] : null;
-      const isExcludedImpOrChaos = !!(defFacObj && ['imperium', 'chaos'].includes(defFacObj.army));
-      const autoAlien = (!isExcludedImpOrChaos && !!(defFacObj && defFacObj.army && defFacObj.army !== 'npo')) || (defTeam && defTeam.factionId === 'devlan_tyranids');
-      const isAlien = !isExcludedImpOrChaos && (autoAlien || !!combat.ployConds.dw_f3_alien);
-      const useRelentless = isAlien && (wr.ceaseless || !!combat.ployConds.dw_f3_relentless);
-      if (isExcludedImpOrChaos) {
-        combat.ployNotes.push('[화력] Suffer Not the Alien(26.12.02): IMPERIUM·CHAOS 키워드 대상은 적용 불가 (제노스 전용)');
+      const defArmy = defFacObj && defFacObj.army ? defFacObj.army : '';
+      const isImperiumTarget = defArmy === 'imperium';
+      const isChaosTarget = defArmy === 'chaos';
+      const isKnownXenosTarget = (!!defArmy && !['imperium', 'chaos', 'npo'].includes(defArmy)) || (defTeam && defTeam.factionId === 'devlan_tyranids');
+      if (isImperiumTarget) {
+        combat.ployNotes.push('[화력] Suffer Not the Alien(26.12.02): 제국(IMPERIUM) 대상 — 추가 효과 없음');
+      } else if (isChaosTarget) {
+        combat.extraCeaseless = true;
+        combat.ployNotes.push('[화력] Suffer Not the Alien(26.12.02): 카오스(CHAOS) 대상 — 집요(Ceaseless) 적용');
+      } else if (isKnownXenosTarget) {
+        combat.extraRelentless = true;
+        combat.ployNotes.push('[화력] Suffer Not the Alien(26.12.02): 제노스(XENOS) 대상 — 혹독(Relentless) 적용');
       } else {
-        if (!autoAlien) combat.ployCondChips.push({ key: 'dw_f3_alien', label: 'Suffer Not: 비제국·비카오스 적 (집요)', active: isAlien });
-        if (isAlien && !wr.ceaseless) combat.ployCondChips.push({ key: 'dw_f3_relentless', label: 'Suffer Not: 혹독(Relentless) 전환', active: useRelentless });
-        if (useRelentless) {
+        const manualXenos = !!combat.ployConds.dw_f3_xenos;
+        const manualChaos = !manualXenos && !!combat.ployConds.dw_f3_chaos;
+        combat.ployCondChips.push({ key: 'dw_f3_chaos', label: 'Suffer Not: 카오스 대상 (집요)', active: manualChaos });
+        combat.ployCondChips.push({ key: 'dw_f3_xenos', label: 'Suffer Not: 제노스 대상 (혹독)', active: manualXenos });
+        if (manualXenos) {
           combat.extraRelentless = true;
-          combat.ployNotes.push('[화력] Suffer Not the Alien(26.12.02): IMPERIUM·CHAOS 없는 제노스 적 대상 혹독(Relentless)');
-        } else if (isAlien) {
+          combat.ployNotes.push('[화력] Suffer Not the Alien(26.12.02): 제노스(XENOS) 대상 — 혹독(Relentless) 적용');
+        } else if (manualChaos) {
           combat.extraCeaseless = true;
-          combat.ployNotes.push('[화력] Suffer Not the Alien(26.12.02): IMPERIUM·CHAOS 없는 제노스 적 대상 집요(Ceaseless)');
+          combat.ployNotes.push('[화력] Suffer Not the Alien(26.12.02): 카오스(CHAOS) 대상 — 집요(Ceaseless) 적용');
         } else {
-          combat.ployNotes.push('[화력] Suffer Not the Alien 활성 (NPO/커스텀 대상이 비제국·비카오스일 때 토글 ON)');
+          combat.ployNotes.push('[화력] Suffer Not the Alien(26.12.02): NPO/커스텀 대상 세력 선택 필요 (제국 없음 · 카오스 집요 · 제노스 혹독)');
         }
       }
     }
@@ -1784,6 +1792,7 @@ function openCombat(attackerId, mode, prefProfileName = '', teamKey = state.acti
     guardInterruptOutOfTurn: !!opts.guardInterruptOutOfTurn,
     aoeShotCount: 0,
     aoeHitTargetIds: [],
+    aoePrimaryBlastState: null,
     showOpts: false,
     showPloyPanel: false,
     cancelLines: [],
@@ -2077,7 +2086,7 @@ function renderCombat() {
   // 2) 무기 · 대상 · 고지(높이/명령/엄폐종류) · 전술 조건 카드
   html += `
   <div class="card space-y-2" style="padding:10px;">
-    ${combat.aoeShotCount > 0 ? `<div class="badge badge-orange w-full" style="justify-content:center;padding:5px;">광역(폭발/격류) 연속 사격 중 · ${combat.aoeShotCount + 1}번째 대상 (추가 AP·1회용 차감 없음)</div>` : ''}
+    ${combat.aoeShotCount > 0 ? `<div class="badge badge-orange w-full" style="justify-content:center;padding:5px;text-align:center;">${(wr.blast > 0 && combat.aoePrimaryBlastState) ? `폭발 ${wr.blast}" 연속 사격 · ${combat.aoeShotCount + 1}번째 대상 (주요 대상 엄폐 ${combat.aoePrimaryBlastState.cover ? (combat.aoePrimaryBlastState.coverType === 'heavy' ? '고밀도' : '저밀도') : 'OFF'} · 차폐 ${combat.aoePrimaryBlastState.obscured ? 'ON' : 'OFF'} 유지)` : `광역(폭발/격류) 연속 사격 중 · ${combat.aoeShotCount + 1}번째 대상 (추가 AP·1회용 차감 없음)`}</div>` : ''}
     <div class="space-y-2">
       <div>
         <div style="font-size:10px;color:var(--muted);margin-bottom:3px;">공격 무기</div>
@@ -2502,12 +2511,20 @@ function onCombatTargetChange(newId) {
   const t = getOp(newId, combat.defTeam);
   const prof = combat.profiles[combat.selProfIdx];
   const wr = parseWeaponRules(prof && prof.wr);
-  if (t && t.statusTags) combat.cover = !!t.statusTags.cover;
+  const isBlastSecondary = wr.blast > 0 && (combat.aoeShotCount || 0) > 0 && !!combat.aoePrimaryBlastState;
+  if (isBlastSecondary) {
+    combat.cover = !!combat.aoePrimaryBlastState.cover;
+    combat.coverType = combat.aoePrimaryBlastState.coverType || 'light';
+    combat.obscured = !!combat.aoePrimaryBlastState.obscured;
+  } else if (t && t.statusTags) {
+    combat.cover = !!t.statusTags.cover;
+  }
   combat.toxicBonus = !!(wr.toxic && t && t.statusTags && t.statusTags.poisoned);
   combat.antiPsykerTarget = !!(wr.antiPsyker && isPsykerOp(t));
   combat.markOfJustice = !!(state.teams[combat.atkTeam].factionId === 'exaction_squad' && t && t.statusTags && t.statusTags.marked);
   if (combat.mode === 'melee' && t) loadDefMeleeProfiles(t);
   combat.step = 1; combat.atkDice = []; combat.defDice = []; combat.defRolled = false; combat.defMeleeDice = [];
+  applyActivePloysAndEquipToCombat();
   renderCombat();
 }
 
@@ -3082,16 +3099,33 @@ function prepareNextAoeTarget(savedCombat, nextTargetId) {
   combat.targetId = nextTargetId;
   combat.aoeShotCount = (combat.aoeShotCount || 0) + 1;
   const t = getOp(nextTargetId, combat.defTeam);
-  if (t && t.statusTags) combat.cover = !!t.statusTags.cover;
+  const prof = combat.profiles[combat.selProfIdx];
+  const wr = parseWeaponRules(prof && prof.wr);
+  if (wr.blast > 0 && combat.aoePrimaryBlastState) {
+    // 공식 코어 규칙 FAQ: Blast 2차 대상은 주요 대상의 엄폐(Cover) 및 차폐(Obscured) 판정을 그대로 유지
+    combat.cover = !!combat.aoePrimaryBlastState.cover;
+    combat.coverType = combat.aoePrimaryBlastState.coverType || 'light';
+    combat.obscured = !!combat.aoePrimaryBlastState.obscured;
+  } else if (t && t.statusTags) {
+    combat.cover = !!t.statusTags.cover;
+  }
+  combat.toxicBonus = !!(wr.toxic && t && t.statusTags && t.statusTags.poisoned);
+  combat.antiPsykerTarget = !!(wr.antiPsyker && isPsykerOp(t));
+  combat.markOfJustice = !!(state.teams[combat.atkTeam].factionId === 'exaction_squad' && t && t.statusTags && t.statusTags.marked);
   combat.step = 1;
   combat.atkDice = [];
   combat.defDice = [];
   combat.defRolled = false;
   combat.finalDamage = 0;
   combat.finalDmgInfo = null;
+  applyActivePloysAndEquipToCombat();
   document.getElementById('modal-combat').classList.remove('hidden');
   renderCombat();
-  toast(`광역 연속 사격 (${combat.aoeShotCount + 1}번째 대상: ${t ? t.name : '다음 모델'})`);
+  if (wr.blast > 0 && combat.aoePrimaryBlastState) {
+    toast(`폭발 2차 대상(${t ? t.name : '다음 모델'}): 주요 대상 엄폐(${combat.cover ? 'ON' : 'OFF'})·차폐(${combat.obscured ? 'ON' : 'OFF'}) 유지`);
+  } else {
+    toast(`광역 연속 사격 (${combat.aoeShotCount + 1}번째 대상: ${t ? t.name : '다음 모델'})`);
+  }
 }
 
 function finishCombatSequence(atkTeam, atkId, prof, effHit, wr, returnInfo) {
@@ -3124,6 +3158,14 @@ function applyCombatDamage() {
   const effHit = parseHitVal(prof && prof.hit);
 
   if (!combat.aoeHitTargetIds.includes(targetId)) combat.aoeHitTargetIds.push(targetId);
+  if (wr.blast > 0 && !combat.aoePrimaryBlastState) {
+    combat.aoePrimaryBlastState = {
+      cover: !!combat.cover,
+      coverType: combat.coverType || 'light',
+      obscured: !!combat.obscured,
+      primaryName: tgt ? tgt.name : '주요 대상'
+    };
+  }
   const canSalvoNext = !!((wr.salvo || combat.exSpecialShellMode === 'torrent') && (combat.aoeShotCount || 0) < 1);
   const savedAoeCombat = (wr.isAoe || canSalvoNext) ? clone(combat) : null;
   const applyPlagueRoundsPoison = !!combat.pmPlagueRoundsPoison;
@@ -3167,7 +3209,7 @@ function applyCombatDamage() {
           ? '연사*(연사) 규칙: 2번째 다른 유효 대상이 있다면 추가 AP 소모 없이 1회 더 사격할 수 있습니다.'
           : (wr.torrent >= 0 && !(wr.blast > 0)
               ? `주요 대상으로부터 격류 범위(${wr.torrent}") 이내의 다른 유효 대상을 추가 AP 없이 연달아 사격합니다. [2025 에라타] 아군 대원의 장악 범위(1") 안에 있는 적은 격류 2차 대상으로 선택할 수 없습니다.`
-              : `주요 대상으로부터 범위(${wr.blast || wr.torrent}") 이내 및 시야에 들어오는 다른 모델이 있다면 추가 AP 소모 없이 연달아 사격합니다. (KT24 공식: 폭발 2차 대상의 엄폐·차폐는 사격자가 아닌 '주요 대상' 위치 기준으로 판정합니다.)`);
+              : `주요 대상으로부터 범위(${wr.blast || wr.torrent}") 이내 및 시야에 들어오는 다른 모델이 있다면 추가 AP 소모 없이 연달아 사격합니다. (공식 코어 규칙 FAQ: 폭발 2차 대상은 주요 대상의 엄폐·차폐 판정을 그대로 적용받습니다.)`);
         const choices = remEnemies.slice(0, 4).map(en => ({
           label: `추가 사격: ${en.name} (${en.currentWounds}/${en.maxWounds}W)`,
           cls: 'btn-orange',

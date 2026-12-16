@@ -1,5 +1,5 @@
 /* ============================================================================
-   KILL TEAM 3RD (KT24) v6.46 - 코어 애플리케이션 모듈 (app.js)
+   KILL TEAM 3RD (KT24) v6.48 - 코어 애플리케이션 모듈 (app.js)
    유틸리티 / 상태 관리 / 사진(IndexedDB) / 홈·가이드·로스터 / 설정·슬롯·로그·뒤로가기 차단
    * 분리 모듈: tracker.js · combat.js · ops.js · devlan.js · tutorial.js *
    ============================================================================ */
@@ -270,6 +270,19 @@ function defaultTeamScores() {
   };
 }
 
+function defaultSequenceCodeState() {
+  return {
+    tpNums: {
+      '1': [null, null, null],
+      '2': [null, null, null],
+      '3': [null, null, null],
+      '4': [null, null, null]
+    },
+    collected: { my: [], enemy: [] },
+    recordedTps: { my: {}, enemy: {} }
+  };
+}
+
 function defaultMissionState() {
   return {
     pack: '2026',
@@ -278,7 +291,8 @@ function defaultMissionState() {
     critActionCounts: { my: {}, enemy: {} },
     stakeTarget: { my: null, enemy: null },
     orbObjId: 2,
-    disabledObjId: null
+    disabledObjId: null,
+    seqCode: defaultSequenceCodeState()
   };
 }
 
@@ -722,7 +736,7 @@ function registerOfflineServiceWorker() {
     updateOfflinePillUi();
     return;
   }
-  navigator.serviceWorker.register('./sw.js?v=6.46')
+  navigator.serviceWorker.register('./sw.js?v=6.48')
     .then((reg) => {
       swRegistration = reg;
       updateOfflinePillUi();
@@ -1076,6 +1090,19 @@ function normalizeState(p) {
   if (!p.mission.stakeTarget) p.mission.stakeTarget = { my: null, enemy: null };
   if (typeof p.mission.orbObjId !== 'number') p.mission.orbObjId = 2;
   if (typeof p.mission.disabledObjId === 'undefined') p.mission.disabledObjId = null;
+  if (!p.mission.seqCode || typeof p.mission.seqCode !== 'object') p.mission.seqCode = defaultSequenceCodeState();
+  if (!p.mission.seqCode.tpNums || typeof p.mission.seqCode.tpNums !== 'object') p.mission.seqCode.tpNums = defaultSequenceCodeState().tpNums;
+  ['1','2','3','4'].forEach(tpK => {
+    if (!Array.isArray(p.mission.seqCode.tpNums[tpK]) || p.mission.seqCode.tpNums[tpK].length < 3) {
+      p.mission.seqCode.tpNums[tpK] = [null, null, null];
+    }
+  });
+  if (!p.mission.seqCode.collected || typeof p.mission.seqCode.collected !== 'object') p.mission.seqCode.collected = { my: [], enemy: [] };
+  if (!Array.isArray(p.mission.seqCode.collected.my)) p.mission.seqCode.collected.my = [];
+  if (!Array.isArray(p.mission.seqCode.collected.enemy)) p.mission.seqCode.collected.enemy = [];
+  if (!p.mission.seqCode.recordedTps || typeof p.mission.seqCode.recordedTps !== 'object') p.mission.seqCode.recordedTps = { my: {}, enemy: {} };
+  if (!p.mission.seqCode.recordedTps.my) p.mission.seqCode.recordedTps.my = {};
+  if (!p.mission.seqCode.recordedTps.enemy) p.mission.seqCode.recordedTps.enemy = {};
 
   if (!p.board) p.board = defaultBoardState();
   if (!Array.isArray(p.board.objectives)) p.board.objectives = defaultBoardState().objectives;
@@ -1562,6 +1589,20 @@ function renderFactionGuideModal() {
           <div class="guide-sec-label" style="color:var(--cyan);">핵심 전술 &amp; 실전 운영법</div>
           <div>${esc(g.tactics)}</div>
         </div>
+        ${(g.strengths || g.caution) ? `
+          <div class="guide-sec space-y-2" style="border-color:rgba(16,185,129,0.35);">
+            ${g.strengths ? `
+              <div>
+                <div class="guide-sec-label" style="color:#6ee7b7;">강점이 빛나는 상황</div>
+                <div>${esc(g.strengths)}</div>
+              </div>` : ''}
+            ${g.caution ? `
+              <div style="${g.strengths ? 'border-top:1px solid rgba(255,255,255,0.08);padding-top:6px;' : ''}">
+                <div class="guide-sec-label" style="color:#fca5a5;">운영 시 주의점</div>
+                <div>${esc(g.caution)}</div>
+              </div>` : ''}
+          </div>
+        ` : ''}
         <div class="guide-sec">
           <div class="guide-sec-label" style="color:var(--emerald);">이런 분께 추천</div>
           <div>${esc(g.recommend)}</div>
@@ -2089,6 +2130,20 @@ function renderRoster() {
                       <div class="guide-sec-label" style="color:var(--cyan);">핵심 전술 &amp; 실전 운영법</div>
                       <div>${esc(g.tactics)}</div>
                     </div>
+                    ${(g.strengths || g.caution) ? `
+                      <div class="guide-sec space-y-2" style="border-color:rgba(16,185,129,0.35);">
+                        ${g.strengths ? `
+                          <div>
+                            <div class="guide-sec-label" style="color:#6ee7b7;">강점이 빛나는 상황</div>
+                            <div>${esc(g.strengths)}</div>
+                          </div>` : ''}
+                        ${g.caution ? `
+                          <div style="${g.strengths ? 'border-top:1px solid rgba(255,255,255,0.08);padding-top:6px;' : ''}">
+                            <div class="guide-sec-label" style="color:#fca5a5;">운영 시 주의점</div>
+                            <div>${esc(g.caution)}</div>
+                          </div>` : ''}
+                      </div>
+                    ` : ''}
                     <div class="guide-sec">
                       <div class="guide-sec-label" style="color:var(--emerald);">이런 분께 추천</div>
                       <div>${esc(g.recommend)}</div>
@@ -3137,7 +3192,7 @@ async function copyBattleSummary() {
 
 
 // ============================================================================
-// 13-E. 안드로이드 제스처/TWA 뒤로가기 이탈 완전 방지 · 자동 저장 (v6.46)
+// 13-E. 안드로이드 제스처/TWA 뒤로가기 이탈 완전 방지 · 자동 저장 (v6.48)
 //   - 초기 로드 시 무작위 pushState 금지 (크롬 History Manipulation Intervention 회피)
 //   - pointerdown/touchstart 제거 -> 실제 사용자 활성화(click/keydown/change) 시점에만 고유 해시 기록
 //   - 팝업 닫기 -> 상위 화면 복귀 -> 앱 메인 홈 고정 (뒤로가기로 폰 홈 화면 이탈 차단)

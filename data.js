@@ -1,5 +1,5 @@
 /* ============================================================================
-   KILL TEAM 3RD (KT24) v6.46 - 데이터 모듈 (data.js)
+   KILL TEAM 3RD (KT24) v6.48 - 데이터 모듈 (data.js)
    무기 / 팩션 / SVG 엠블럼 / 데블란 미션 01~09 / 특성·무기 사전 / 9개 킬팀 전투 특성
    ============================================================================ */
 
@@ -825,7 +825,7 @@ const FACTIONS = {
   deathwatch: {
     id:'deathwatch', army:'imperium', name:'데스워치', eng:'Deathwatch', tag:'외계인 사냥꾼', color:'#64748b',
     minSize:5, maxSize:5, leaderMode:'none',
-    ruleSummary:'베테랑 아스타르테스(2회 사격/근접) · 특수 탄약(SIA) · Suffer Not the Alien(IMPERIUM·CHAOS 모두 없는 적 대상 집요/혹독 · 26.12.02)',
+    ruleSummary:'베테랑 아스타르테스(2회 사격/근접) · 특수 탄약(SIA) · Suffer Not the Alien(제국 없음 · 카오스 집요 · 제노스 혹독 · 26.12.02)',
     ruleText:'11종 중 중복 없이 5명 선택 (그라비스 최대 1명)',
     recommended:['dw_sergeant','dw_aegis','dw_blademaster','dw_bombard','dw_gunner'],
     leaders:[],
@@ -1310,7 +1310,7 @@ const TRAIT_GLOSSARY = {
   '바리케이드': '엄폐 구조물: 저밀도(×2)·고밀도(드롭존 4" 내 ×1)·휴대용(밀착 엄폐 시 보호 SV +1 최대 2+, 안쪽 밀착 시 1 AP 이동력 -2" 동반 이동)으로 구분됩니다.',
   '사다리': '고지 상층 이동 보조 장비: 등반 시 수직 1" 취급(액션당 1회 · 장악 범위 1" 이탈 시 남은 구간 할인 해제 [26.10]). 위→아래는 2"↑/4"↑, 아래→위는 동일 높이(표적 1" 내 Heavy 난간은 Heavy 엄폐 인정).',
 
-  // v6.46 전체 요원 고유 특성·기능 100% 보완 (미등록 및 오매칭 전수 해결)
+  // v6.48 전체 요원 고유 특성·기능 100% 보완 (미등록 및 오매칭 전수 해결)
   '경계 중': '엄호/경계 대기 상태: 적 행동 종료 시 무료 사격 또는 근접 인터럽트를 수행할 수 있습니다. (대응 중에는 엄호 불가, 엄호 인터럽트 수행 요원은 같은 전환점 대응 불가)',
   '화력 집중 (중상)': '카스킨 무술 숙련: 사격 공격에서 결정적 성공이 없을 때 일반 성공 1개를 결정적 성공(중상)으로 자동 보전합니다.',
   'Bring it Down!(Punishing)': '워치마스터 고유 지휘: 이번 전환점에 사격으로 적에게 피해를 준 표적을 다른 아군이 다시 사격할 때 응징(Punishing: 결정적 성공 보전 시 실패 1개→일반 성공) 효과를 부여합니다.',
@@ -1393,7 +1393,7 @@ const WEAPON_RULE_PATTERNS = [
   { re: /^(?:관통|piercing)\s*(\d+)/i, fn: (m) => ({ title: `관통 ${m[1]}`, desc: `방어자가 준비할 주사위가 ${m[1]}개 감소합니다. (최소 0개)` }) },
   { re: /^(\d+)"\s*(?:궤멸|devastating)\s*(\d+)/i, fn: (m) => ({ title: `${m[1]}" 궤멸 ${m[2]}`, desc: `보전한 결정적 성공마다 주요 대상과 주변 ${m[1]}인치 이내 시야에 들어오는 다른 요원에게 즉시 ${m[2]}의 피해를 입힙니다.` }) },
   { re: /^(?:궤멸|devastating)\s*(\d+)/i, fn: (m) => ({ title: `궤멸 ${m[1]}`, desc: `보전한 결정적 성공 하나마다 대상에게 즉시 ${m[1]}만큼의 피해를 입힙니다. 해당 결정적 성공은 처리 과정에서도 유지됩니다.` }) },
-  { re: /^(?:폭발|blast)\s*(\d+)/i, fn: (m) => ({ title: `폭발 ${m[1]}"`, desc: `주요 대상을 사격한 뒤, 그로부터 ${m[1]}인치 이내 시야에 들어오는 모든 요원을 2차 대상으로 사격합니다. 2차 대상의 엄폐와 차폐는 사격자가 아닌 주요 대상 위치 기준으로 판정합니다.` }) },
+  { re: /^(?:폭발|blast)\s*(\d+)/i, fn: (m) => ({ title: `폭발 ${m[1]}"`, desc: `주요 대상을 사격한 뒤, 그로부터 ${m[1]}인치 이내 시야에 들어오는 모든 요원을 2차 대상으로 사격합니다. 2차 대상은 주요 대상의 엄폐(Cover) 및 차폐(Obscured) 판정을 그대로 적용받습니다.` }) },
   { re: /^(?:격류|torrent)\s*(\d+)/i, fn: (m) => ({ title: `격류 ${m[1]}"`, desc: `주요 대상과 그로부터 ${m[1]}인치 이내이며 아군의 장악 범위 바깥에 있고 시야에 들어오는 다른 적 요원을 2차 대상으로 선택해 사격합니다.` }) },
   { re: /^(?:한도|limited)\s*(\d+)/i, fn: (m) => ({ title: `한도 ${m[1]}`, desc: `전투 중 무기를 ${m[1]}번 사용하면 더 이상 사용할 수 없습니다. 폭발 등 한 번의 행동에서 여러 번 사격해도 1회 사용으로 간주합니다.` }) },
   { re: /^(?:정확|accurate)\s*(\d+)/i, fn: (m) => ({ title: `정확 ${m[1]}`, desc: `공격 주사위 굴림 전에 주사위 중 ${m[1]}개를 일반 성공으로 보전할 수 있습니다. 다수의 정확 규칙이 중첩되어도 최대 정확 2까지만 적용됩니다.` }) },
@@ -2010,7 +2010,7 @@ const APPROVED_OPS_PACKS = {
     name: '2026 인가 작전',
     short: '2026 인가 작전',
     badge: '최신 2026 공식',
-    desc: '최신 2026 인가 작전 핵심 임무 9종 · 전술 임무 · 주요 작전 비공개 잠금',
+    desc: '최신 2026 인가 작전 핵심 임무 9종 · 2026 전술 임무(확인 7종 + 미검증 슬롯 5종) · 2025 개정 카드 별도 분류',
     primaryRules: {
       selectPhase: '전환점 1 시작 전 (임무 확정 직후)',
       revealPhase: '전환점 4 종료 후 최종 승점 정산 시 공개',
@@ -2085,14 +2085,14 @@ const APPROVED_OPS_PACKS = {
         ]
       },
       {
-        id: 'signal_pulse_26', code: '07', name: '신호 펄스', eng: '신호 펄스',
+        id: 'signal_pulse_26', code: '07', name: '신호 펄스', eng: 'Signal Pulse',
         objectiveCount: 3, minTp: 2, maxPerTp: 2, maxTotal: 6,
-        controlRule: '점령한 임무 마커에서 신호 조준(1AP) 수행 시 아군 점령 수(2개면 +1 승점, 3개 전부면 +2 승점)만큼 즉시 득점. 매 전환점 종료 시 활성 마커 1개 점령 시 +1 승점.',
-        missionAction: { name: '신호 조준', ap: 1, restriction: '점령 중인 임무 마커 · 적 장악 범위 밖', effect: '현재 점령 2개면 +1 승점, 3개 전부면 +2 승점 조건 충족.' },
-        scoringTiming: '전환점 2~4 신호 조준 수행 시 및 전환점 종료 활성 마커 점령 시 (최대 2 승점/전환점)',
+        controlRule: '목표물 2개 이상 통제 상태에서 미션 행동(신호 조준 · 1AP · TP당 1회)을 수행해야 득점합니다. 목표물 2개 통제 시 1 VP, 3개 통제 시 2 VP이며 1개만 통제한 경우 점수를 얻지 못합니다.',
+        missionAction: { name: '신호 조준 (Direct Signal)', ap: 1, maxPerTp: 1, restriction: 'TP당 1회 · 점령 중인 목표물 · 적 장악 범위(1") 밖', effect: '목표물 2개 통제 시 1 VP, 3개 통제 시 2 VP 조건 충족 (목표물 1개 이하 통제 시 0 VP).' },
+        scoringTiming: '전환점 2~4 신호 조준 수행 시 (TP당 1회 · 2개 통제 1 VP / 3개 통제 총 2 VP)',
         conditions: [
-          { id: 'c1', label: '활성 임무 마커 1개 점령 또는 신호 조준(2개 점령) 수행', vp: 1, check: { type: 'signal_first' } },
-          { id: 'c2', label: '신호 조준 3개 전부 점령(+2) 또는 활성 점령 + 신호 조준 동시 달성', vp: 1, check: { type: 'signal_second' } }
+          { id: 'c1', label: '신호 조준(TP당 1회) + 목표물 2개 이상 통제', vp: 1, check: { type: 'signal_ctrl_min', minCtrl: 2 } },
+          { id: 'c2', label: '신호 조준(TP당 1회) + 목표물 3개 통제 (추가 +1, 총 2 VP)', vp: 1, check: { type: 'signal_ctrl_min', minCtrl: 3 } }
         ]
       },
       {
@@ -2107,20 +2107,20 @@ const APPROVED_OPS_PACKS = {
         ]
       },
       {
-        id: 'sequence_code_26', code: '09', name: '시퀀스 코드', eng: '시퀀스 코드',
-        objectiveCount: 3, minTp: 2, maxPerTp: 2, maxTotal: 6,
-        controlRule: '매 전환점 임무 마커에 1~6 숫자 토큰을 배치·점령하여 연속된 숫자 조합을 완성하고, 완성한 연속 길이만큼 승점을 획득합니다.',
-        missionAction: { name: '코드 시퀀스 등록', ap: 1, restriction: '점령 중인 임무 마커 · 숫자 토큰 1~6 조합', effect: '해당 마커의 숫자 코드를 아군 시퀀스 풀에 등록합니다.' },
-        scoringTiming: '전환점 2~4 종료 시 연속 숫자 달성 길이에 따라 득점 (최대 2 승점/전환점)',
-        conditions: [
-          { id: 'c1', label: '임무 마커 점령 및 시퀀스 코드 등록 (연속 숫자 1차 조건 충족)', vp: 1, check: { type: 'ctrl_or_action_min', min: 1 } },
-          { id: 'c2', label: '연속 숫자 추가 확장 달성', vp: 1, check: { type: 'action_and_ctrl', minAction: 1, minCtrl: 1 } }
-        ]
+        id: 'sequence_code_26', code: '09', name: '시퀀스 코드', eng: 'Sequence Code',
+        objectiveCount: 3, minTp: 1, maxPerTp: 6, maxTotal: 6,
+        isSequenceCode: true,
+        controlRule: '각 전환점(TP) 시작 시 목표물 #1~#3에 1~6 숫자를 배정하고, 아군이 통제한 목표물의 숫자를 시퀀스에 기록합니다. 전투 종료 후 중복 숫자를 제거한 최장 연속 숫자 시퀀스 길이가 핵심 임무 점수(최대 6 VP)가 됩니다.',
+        missionAction: null,
+        strategyGambit: '별도 AP 미션 행동 없음 — 각 TP 시작 시 목표물에 1~6 숫자를 배정하고, 통제한 목표물의 숫자를 아래 시퀀스 추적기에 기록합니다.',
+        scoringTiming: '전투 종료 후 정산 (중복 제거 후 최장 연속 숫자 시퀀스 길이 = 1~6 VP)',
+        conditions: []
       }
     ],
     tacOps: [
       {
-        id: 'flare_signal_26', archetype: 'recon', name: '조명탄 신호', eng: 'Flare Signal',
+        id: 'flare_signal_26', archetype: 'recon', packGroup: '2026_official', isVerified: true,
+        name: '조명탄 신호', eng: 'Flare Signal',
         trackType: 'action', revealTiming: '조명탄 신호 마커 배치 시 공개', scoringTiming: '전환점 2~4 종료 시 (최대 2 승점/전환점)',
         maxPerTp: 2, maxTotal: 6, source: 'Approved Ops 2026', verifiedAt: '2026-12-14',
         summary: '2026 인가 작전 정찰 전술 임무. 지정 구역·적 진영에 조명탄 신호 마커를 배치하고 유지해 득점합니다.',
@@ -2130,7 +2130,8 @@ const APPROVED_OPS_PACKS = {
         ]
       },
       {
-        id: 'scan_enemy_pos_26', archetype: 'recon', name: '적 위치 스캔', eng: 'Scan Enemy Positions',
+        id: 'scan_enemy_pos_26', archetype: 'recon', packGroup: '2026_official', isVerified: true,
+        name: '적 위치 스캔', eng: 'Scan Enemy Positions',
         trackType: 'action', revealTiming: '첫 스캔 행동 시 공개', scoringTiming: '전환점 2~4 종료 시 (최대 2 승점/전환점)',
         maxPerTp: 2, maxTotal: 6, source: 'Approved Ops 2026', verifiedAt: '2026-12-14',
         summary: '2026 인가 작전 정찰 전술 임무. 적 요원 또는 적 진영 거점을 스캔해 정보를 확보합니다.',
@@ -2140,17 +2141,19 @@ const APPROVED_OPS_PACKS = {
         ]
       },
       {
-        id: 'recon_slot3_26', archetype: 'recon', name: '정찰 #3 (2026 실물 카드 편집)', eng: 'Recon #3 (Editable)',
+        id: 'recon_slot3_26', archetype: 'recon', packGroup: '2026_unverified', isVerified: false, isEditable2026: true,
+        name: '[미검증 슬롯] 정찰 #3 (실물 카드 입력)', eng: 'Recon #3 (Unverified Slot)',
         trackType: 'position', revealTiming: '실물 카드 공개 시점 확인', scoringTiming: '전환점 2~4 종료 시 (최대 2 승점/전환점)',
-        maxPerTp: 2, maxTotal: 6, isEditable2026: true, source: 'Approved Ops 2026 (Slot)', verifiedAt: '2026-12-14',
-        summary: '2026 정찰 3번째 실물 카드 제목과 조건을 아래 입력창에 저장하고 전환점 2~4 달성 시 체크하세요.',
+        maxPerTp: 2, maxTotal: 6, source: 'Approved Ops 2026 (미검증 수동 슬롯)', verifiedAt: 'pending',
+        summary: '공식 2026 정찰 3번째 카드 전문 검증 전 임시 수동 입력 슬롯입니다. 실물 카드 이름과 조건을 입력해 사용하세요.',
         conditions: [
           { id: 't1', label: '실물 카드 1차 조건 달성 (+1 승점)', vp: 1 },
           { id: 't2', label: '실물 카드 2차 조건 달성 (+1 승점)', vp: 1 }
         ]
       },
       {
-        id: 'blood_rites_26', archetype: 'seek_destroy', name: '피의 의식', eng: 'Blood Rites',
+        id: 'blood_rites_26', archetype: 'seek_destroy', packGroup: '2026_official', isVerified: true,
+        name: '피의 의식', eng: 'Blood Rites',
         trackType: 'kill', revealTiming: '목표물 인근 첫 적 무력화 시 공개', scoringTiming: '전환점 2~4 종료 시 (최대 2 승점/전환점)',
         maxPerTp: 2, maxTotal: 6, source: 'Approved Ops 2026', verifiedAt: '2026-12-14',
         summary: '2026 인가 작전 수색 및 섬멸 전술 임무. 목표물 인근 의식 구역에서 적을 무력화해 득점합니다.',
@@ -2160,28 +2163,30 @@ const APPROVED_OPS_PACKS = {
         ]
       },
       {
-        id: 'sd_slot2_26', archetype: 'seek_destroy', name: '지배 (Dominate · TP3~4 최대 3VP)', eng: 'Dominate (WCW 2026)',
-        trackType: 'kill', revealTiming: '첫 지배 토큰 획득 시 공개', scoringTiming: '전환점 3~4 종료 시 (생존 아군 토큰 제거 · TP당 최대 3 승점)',
-        minTp: 3, maxPerTp: 3, maxTotal: 6, isEditable2026: true, source: 'Approved Ops 2026 (WCW 2026.12)', verifiedAt: '2026-12-15',
-        summary: '2026 인가 작전 수색·섬멸 전술 임무(26.12 패치). 적 처치 시 지배 토큰 1개(최대 체력 13W 이상 적 처치 시 2개)를 획득하며, TP 3~4 종료 시 전장 내 생존 아군의 토큰을 제거해 TP당 최대 3 VP(총 6 VP)를 얻습니다.',
-        conditions: [
-          { id: 't1', label: 'TP 3~4 종료 시 생존 아군 지배 토큰 1개 제거 (+1 승점)', vp: 1, minKills: 1 },
-          { id: 't2', label: 'TP 3~4 종료 시 생존 아군 지배 토큰 2개째 제거 (+1 승점)', vp: 1, minKills: 1 },
-          { id: 't3', label: 'TP 3~4 종료 시 생존 아군 지배 토큰 3개째 제거 (+1 승점)', vp: 1, minKills: 1 }
-        ]
-      },
-      {
-        id: 'sd_slot3_26', archetype: 'seek_destroy', name: '수색·섬멸 #3 (2026 실물 카드 편집)', eng: 'Seek & Destroy #3 (Editable)',
+        id: 'sd_slot2_26', archetype: 'seek_destroy', packGroup: '2026_unverified', isVerified: false, isEditable2026: true,
+        name: '[미검증 슬롯] 수색·섬멸 #2 (실물 카드 입력)', eng: 'Seek & Destroy #2 (Unverified Slot)',
         trackType: 'kill', revealTiming: '실물 카드 공개 시점 확인', scoringTiming: '전환점 2~4 종료 시 (최대 2 승점/전환점)',
-        maxPerTp: 2, maxTotal: 6, isEditable2026: true, source: 'Approved Ops 2026 (Slot)', verifiedAt: '2026-12-14',
-        summary: '2026 수색·섬멸 3번째 실물 카드 제목과 조건을 아래 입력창에 저장하고 달성 시 체크하세요.',
+        maxPerTp: 2, maxTotal: 6, source: 'Approved Ops 2026 (미검증 수동 슬롯)', verifiedAt: 'pending',
+        summary: '공식 2026 수색·섬멸 2번째 카드 전문 검증 전 임시 수동 입력 슬롯입니다. (기존 Dominate는 Approved Ops 2025 개정 카드로 별도 분리되었습니다.)',
         conditions: [
           { id: 't1', label: '실물 카드 1차 처치 조건 달성 (+1 승점)', vp: 1, minKills: 1 },
           { id: 't2', label: '실물 카드 2차 조건 달성 (+1 승점)', vp: 1 }
         ]
       },
       {
-        id: 'secure_perimeter_26', archetype: 'security', name: '외곽 방어선 확보', eng: 'Secure Perimeter',
+        id: 'sd_slot3_26', archetype: 'seek_destroy', packGroup: '2026_unverified', isVerified: false, isEditable2026: true,
+        name: '[미검증 슬롯] 수색·섬멸 #3 (실물 카드 입력)', eng: 'Seek & Destroy #3 (Unverified Slot)',
+        trackType: 'kill', revealTiming: '실물 카드 공개 시점 확인', scoringTiming: '전환점 2~4 종료 시 (최대 2 승점/전환점)',
+        maxPerTp: 2, maxTotal: 6, source: 'Approved Ops 2026 (미검증 수동 슬롯)', verifiedAt: 'pending',
+        summary: '공식 2026 수색·섬멸 3번째 카드 전문 검증 전 임시 수동 입력 슬롯입니다. 실물 카드 이름과 조건을 입력해 사용하세요.',
+        conditions: [
+          { id: 't1', label: '실물 카드 1차 처치 조건 달성 (+1 승점)', vp: 1, minKills: 1 },
+          { id: 't2', label: '실물 카드 2차 조건 달성 (+1 승점)', vp: 1 }
+        ]
+      },
+      {
+        id: 'secure_perimeter_26', archetype: 'security', packGroup: '2026_official', isVerified: true,
+        name: '외곽 방어선 확보', eng: 'Secure Perimeter',
         trackType: 'position', revealTiming: '첫 승점 획득 시 공개', scoringTiming: '전환점 2~4 종료 시 (최대 2 승점/전환점)',
         maxPerTp: 2, maxTotal: 6, source: 'Approved Ops 2026', verifiedAt: '2026-12-14',
         summary: '2026 인가 작전 보안 전술 임무. 아군 외곽 엄호 구역을 적 침입으로부터 방어·장악합니다.',
@@ -2191,7 +2196,8 @@ const APPROVED_OPS_PACKS = {
         ]
       },
       {
-        id: 'seekers_26', archetype: 'security', name: '수색자 확보', eng: 'Seekers',
+        id: 'seekers_26', archetype: 'security', packGroup: '2026_official', isVerified: true,
+        name: '수색자 확보', eng: 'Seekers',
         trackType: 'objective', revealTiming: '수색자(Seeker) 지정 시 공개', scoringTiming: '전환점 2~4 종료 시 (최대 2 승점/전환점)',
         maxPerTp: 2, maxTotal: 6, source: 'Approved Ops 2026', verifiedAt: '2026-12-14',
         summary: '2026 인가 작전 보안 전술 임무. 지정한 수색자(Seeker) 요원들이 서로 다른 목표물 마커를 경합·확보해 득점합니다.',
@@ -2201,17 +2207,19 @@ const APPROVED_OPS_PACKS = {
         ]
       },
       {
-        id: 'sec_slot3_26', archetype: 'security', name: '보안 #3 (2026 실물 카드 편집)', eng: 'Security #3 (Editable)',
+        id: 'sec_slot3_26', archetype: 'security', packGroup: '2026_unverified', isVerified: false, isEditable2026: true,
+        name: '[미검증 슬롯] 보안 #3 (실물 카드 입력)', eng: 'Security #3 (Unverified Slot)',
         trackType: 'objective', revealTiming: '실물 카드 공개 시점 확인', scoringTiming: '전환점 2~4 종료 시 (최대 2 승점/전환점)',
-        maxPerTp: 2, maxTotal: 6, isEditable2026: true, source: 'Approved Ops 2026 (Slot)', verifiedAt: '2026-12-14',
-        summary: '2026 보안 3번째 실물 카드 제목과 조건을 아래 입력창에 저장하고 달성 시 체크하세요.',
+        maxPerTp: 2, maxTotal: 6, source: 'Approved Ops 2026 (미검증 수동 슬롯)', verifiedAt: 'pending',
+        summary: '공식 2026 보안 3번째 카드 전문 검증 전 임시 수동 입력 슬롯입니다. 실물 카드 이름과 조건을 입력해 사용하세요.',
         conditions: [
           { id: 't1', label: '실물 카드 1차 조건 달성 (+1 승점)', vp: 1 },
           { id: 't2', label: '실물 카드 2차 조건 달성 (+1 승점)', vp: 1 }
         ]
       },
       {
-        id: 'sabotage_26', archetype: 'infiltration', name: '사보타주', eng: 'Sabotage',
+        id: 'sabotage_26', archetype: 'infiltration', packGroup: '2026_official', isVerified: true,
+        name: '사보타주', eng: 'Sabotage',
         trackType: 'action', revealTiming: '첫 사보타주 행동 시 공개', scoringTiming: '전환점 2~4 종료 시 (최대 2 승점/전환점)',
         maxPerTp: 2, maxTotal: 6, source: 'Approved Ops 2026', verifiedAt: '2026-12-14',
         summary: '2026 인가 작전 침투 전술 임무. 적 진영 지형·시설에 사보타주 공작을 수행해 득점합니다.',
@@ -2221,7 +2229,8 @@ const APPROVED_OPS_PACKS = {
         ]
       },
       {
-        id: 'intercept_plans_26', archetype: 'infiltration', name: '적 작전 탈취', eng: 'Intercept Plans',
+        id: 'intercept_plans_26', archetype: 'infiltration', packGroup: '2026_official', isVerified: true,
+        name: '적 작전 탈취', eng: 'Intercept Plans',
         trackType: 'action', revealTiming: '첫 탈취 조건 달성 시 공개', scoringTiming: '전환점 2~4 종료 시 (최대 2 승점/전환점)',
         maxPerTp: 2, maxTotal: 6, source: 'Approved Ops 2026', verifiedAt: '2026-12-14',
         summary: '2026 인가 작전 침투 전술 임무. 적 요원·거점으로부터 작전 정보를 탈취합니다.',
@@ -2231,13 +2240,28 @@ const APPROVED_OPS_PACKS = {
         ]
       },
       {
-        id: 'inf_slot3_26', archetype: 'infiltration', name: '침투 #3 (2026 실물 카드 편집)', eng: 'Infiltration #3 (Editable)',
+        id: 'inf_slot3_26', archetype: 'infiltration', packGroup: '2026_unverified', isVerified: false, isEditable2026: true,
+        name: '[미검증 슬롯] 침투 #3 (실물 카드 입력)', eng: 'Infiltration #3 (Unverified Slot)',
         trackType: 'action', revealTiming: '실물 카드 공개 시점 확인', scoringTiming: '전환점 2~4 종료 시 (최대 2 승점/전환점)',
-        maxPerTp: 2, maxTotal: 6, isEditable2026: true, source: 'Approved Ops 2026 (Slot)', verifiedAt: '2026-12-14',
-        summary: '2026 침투 3번째 실물 카드 제목과 조건을 아래 입력창에 저장하고 달성 시 체크하세요.',
+        maxPerTp: 2, maxTotal: 6, source: 'Approved Ops 2026 (미검증 수동 슬롯)', verifiedAt: 'pending',
+        summary: '공식 2026 침투 3번째 카드 전문 검증 전 임시 수동 입력 슬롯입니다. 실물 카드 이름과 조건을 입력해 사용하세요.',
         conditions: [
           { id: 't1', label: '실물 카드 1차 조건 달성 (+1 승점)', vp: 1 },
           { id: 't2', label: '실물 카드 2차 조건 달성 (+1 승점)', vp: 1 }
+        ]
+      }
+    ],
+    legacyTacOps2025: [
+      {
+        id: 'dominate_25', archetype: 'seek_destroy', packGroup: '2025_revised', isVerified: true, isEditable2026: false,
+        name: '[2025 개정] 지배 (Dominate · 13W+ · TP3~4)', eng: 'Dominate (Approved Ops 2025 · Dec 2026 Update)',
+        trackType: 'kill', revealTiming: '첫 지배 토큰 획득 시 공개', scoringTiming: '전환점 3~4 종료 시 (생존 아군 토큰 제거 · TP당 최대 3 승점)',
+        minTp: 3, maxPerTp: 3, maxTotal: 6, source: 'Approved Ops 2025 (2026.12 개정)', verifiedAt: '2026-12-16',
+        summary: 'Approved Ops 2025 수색·섬멸 전술 임무(신규 2026 12종과 별도 분류 · 2026.12 업데이트로 추가 토큰 기준이 12W→13운드 이상으로 변경). 적 처치 시 지배 토큰 1개(최대 체력 13W 이상 적 처치 시 2개)를 획득하며, TP 3~4 종료 시 생존 아군의 토큰을 제거해 TP당 최대 3 VP(총 6 VP)를 얻습니다.',
+        conditions: [
+          { id: 't1', label: 'TP 3~4 종료 시 생존 아군 지배 토큰 1개 제거 (+1 승점)', vp: 1, minKills: 1 },
+          { id: 't2', label: 'TP 3~4 종료 시 생존 아군 지배 토큰 2개째 제거 (+1 승점)', vp: 1, minKills: 1 },
+          { id: 't3', label: 'TP 3~4 종료 시 생존 아군 지배 토큰 3개째 제거 (+1 승점)', vp: 1, minKills: 1 }
         ]
       }
     ]
@@ -2247,7 +2271,7 @@ Object.defineProperty(APPROVED_OPS_PACKS, '2024', { get: () => APPROVED_OPS_PACK
 Object.defineProperty(APPROVED_OPS_PACKS, '2025', { get: () => APPROVED_OPS_PACKS['2026'], enumerable: false });
 
 // ============================================================================
-// 2-F. 전 12개 킬팀 입문 가이드 (3단 구성: 한 줄 컨셉 · 핵심 전술 운영법 · 추천 성향)
+// 2-F. 전 12개 킬팀 입문 가이드 (한 줄 컨셉 · 핵심 전술 · 강점이 빛나는 상황 · 운영 시 주의점 · 추천 성향)
 //      * 모델 수·도색 규모·난이도 제외 · 매력과 실전 운영 감성 중심 *
 // ============================================================================
 const FACTION_GUIDES = {
@@ -2255,72 +2279,96 @@ const FACTION_GUIDES = {
     tags: ['#올라운더', '#챕터전술', '#튼튼한정예'],
     concept: '제국의 상징이자 실수해도 묵직하게 버텨주는 아뎁투스 아스타르테스 최정예 타격대.',
     tactics: '전투 시작 전 공식 8종 챕터 전술 중 [주 전술 + 보조 전술] 2종을 조합하는 것이 핵심입니다. 원거리 엄폐 무시엔 [공성 전문가(포화)], 정지 화력엔 [명사수(중상)], 생존엔 [강인함(5+ 치명 방호)]·[은밀함(6"초과 엄폐+1)], 근접전엔 [공격적(파쇄)]·[결투가(치명 막기 2상쇄)]를 조합하고 필요 시 [적응 전술]로 보조 전술을 교체하세요. [아스타르테스] 규칙으로 볼트 무기 2회 사격 또는 근접 2연타를 꽂아 적의 핵심 모델을 순식간에 지워버리는 운영이 강력합니다.',
+    strengths: '전투 시작 전 챕터 전술 2종을 상대에 맞춰 조합할 수 있어 사격·근접·생존 어느 쪽으로도 대응력이 뛰어나며, 상대 로스터를 모를 때 꺼내는 만능 선픽으로 안정적입니다.',
+    caution: '6명 정예라 거점 3곳을 동시에 쪼개 잡으면 인원 압박이 생기고, 초반에 보조 전술 방향을 잘못 잡으면 CP를 써서 교체해야 하는 부담이 따릅니다.',
     recommend: '첫 킬팀으로 튼튼하고 직관적인 정통 스페이스 마린의 쾌감을 느끼고 싶을 때, 사격·근접·거점 점령을 균형 있게 굴리고 싶은 분께 추천합니다.'
   },
   death_korps: {
     tags: ['#참호보병', '#명령연계', '#희생과속죄'],
     concept: '방독면 너머 두려움 없이 포화 속으로 전진하고, 쓰러질수록 더욱 강하게 맞서는 불굴의 참호 보병.',
     tactics: '아군이 쓰러져도 "죽음으로 속죄"하는 감성으로 끊임없이 압박하는 물량·시너지 팀입니다. 워치마스터(생존 시)와 복스-오퍼레이터로 매 턴 [근위병 명령]을 넓게 뿌려 [조준(1 재굴림)]·[엄폐(SV 향상)]·[고정(이동+1")]으로 판을 까세요. [메딕!]의 1회 구출로 특수화기 거너(플라즈마·멜타)를 살려내고, GA2 트루퍼 2명 연속 운용으로 적보다 빠르게 거점을 선점하는 운영이 빛납니다.',
+    strengths: '최대 14명 물량과 GA2 연계로 거점 점령·미션 액션 경쟁에서 확실한 우위를 잡기 좋고, [메딕!] 구출과 [근위병 명령]으로 특수화기 화력을 안정적으로 유지합니다.',
+    caution: '기본 방어력(SV 5+)과 체력이 낮아 폭발(Blast)·격류(Torrent) 광역 무기에 취약하며, 워치마스터나 복스-오퍼레이터가 일찍 끊기면 명령 연계가 급격히 둔해집니다.',
     recommend: '특수 병종(저격·포격관측·공병·의무병)을 유기적으로 조합해 정예 상대를 전술과 물량으로 압도하는 맛을 좋아하시는 분께 추천합니다.'
   },
   nemesis_claw: {
     tags: ['#은폐암살', '#공포지배', '#주사위조작'],
     concept: '어둠 속에서 공포를 심고, 적의 등 뒤를 찢어발기는 나이트 로드 테러 특공대.',
     tactics: '8" 초과 거리 고밀도 엄폐 뒤에서 발동하는 [어둠의 장막(차폐)]으로 적의 원거리 사격을 흘리며 안전하게 거리를 좁히세요. 리더 비저너리의 [예지] 포인트로 결정적인 순간 공격 주사위를 비틀거나 일반 피해를 무시하고, [피어몽거]·[스크리처]·[스킨시프]가 부상 입은 적을 근접에서 무자비하게 마무리하는 암살 운영이 핵심입니다.',
+    strengths: '8" 초과 고밀도 엄폐 뒤 [어둠의 장막(차폐)]으로 장거리 사격 팀의 화력을 흘리며 전진할 수 있고, 고밀도 지형이 많은 전장에서 부상 입은 적을 근접 암살로 각개격파하는 구도에 강합니다.',
+    caution: '적이 8" 안으로 파고들거나 차폐 무시(스캔 등) 수단을 쓰면 생존력이 급격히 떨어지고, 6명 정예라 초반 무리한 맞교환으로 1~2명을 잃으면 후반 운영이 빡빡해집니다.',
     recommend: '정면 힘싸움보다 은폐·심리전·기습 근접전으로 상대를 흔들고, 다크하고 잔혹한 나이트 로드 특유의 분위기를 즐기고 싶은 분께 추천합니다.'
   },
   tempestus_aquilons: {
     tags: ['#공중강하', '#기습타격', '#서보센트리'],
     concept: '전장 상공에서 강하 마커를 타고 적의 허를 찌르는 제국 최정예 공수 강습 부대.',
     tactics: '모든 요원을 한 번에 배치하지 않고 상공에 대기시킨 뒤, 상대가 빈틈을 보인 측면이나 거점 뒤로 [강하 투입(Drop Insertion)]해 즉시 6" 내 화력을 쏟아붓는 것이 정석입니다. 튼튼한 [서보-센트리] 포탑으로 화력 거점을 고정하고, [건파이터] 쌍권총과 [그레네디어] 멜타 밤으로 적 요충지를 한 턴에 무너뜨리세요.',
+    strengths: '[강하 투입]으로 적의 빈틈이나 후방 거점에 직접 떨어져 즉시 6" 내 화력을 꽂을 수 있어, 진형을 넓게 펼친 팀이나 후방 지원 라인을 흔드는 데 매우 강합니다.',
+    caution: '착지 지점을 잘못 잡으면 아군이 역습에 바로 갈리기 쉽고, 강하 마커 주변 공간을 상대에게 먼저 봉쇄당하면 전개 자유도가 크게 떨어집니다.',
     recommend: '적의 예측을 깨는 기습 전개와 속도감 있는 공수부대 전술, 시원한 중근거리 화력 집중을 선호하는 분께 추천합니다.'
   },
   deathwatch: {
     tags: ['#특수탄약', '#소수정예', '#스페셜리스트'],
     concept: '각 챕터 최고의 베테랑들이 모여 외계인을 사냥하는 이단심문소 최정예 소수 타격대.',
     tactics: '매 턴 상황에 맞춰 [특수 탄약(특수 탄약)]을 고르는 것이 승부처입니다. 장갑이 두꺼우면 결정적 관통 1, 한 방이 필요하면 살상 5+나 궤멸 1, 뭉쳐 있으면 폭발 1"을 걸어 사격하세요. [이지스] 스톰 실드와 [블레이드마스터] 선제 막기로 전선을 틀어막고, [그라비스] 중화기 요원이 핵심 라인을 쓸어버리는 5인 올스타 운영이 압도적입니다.',
+    strengths: '[Suffer Not the Alien]이 카오스(집요)·제노스(혹독) 상대로 즉시 발동해 비제국전 화력 효율이 압도적이며, 특수 탄약(SIA)으로 고방어 정예부터 밀집 물량 팀까지 유연하게 맞출 수 있습니다.',
+    caution: '5명 최소 인원 구성이라 1명만 일찍 잃어도 거점 장악력이 크게 흔들리며, 제국(Imperium) 상대전에서는 [Suffer Not the Alien] 효과를 받을 수 없어 특수 탄약 선택이 더욱 중요합니다.',
     recommend: '요원 한 명 한 명이 주인공급 개성과 특수 장비를 갖춘 "소수 정예 어벤저스" 같은 팀을 굴리고 싶은 분께 추천합니다.'
   },
   murderwing: {
     tags: ['#점프팩강습', '#Charge7인치', '#고화력근접'],
     concept: '찢어지는 비명과 함께 하늘에서 내리꽂혀 전장을 피바다로 만드는 카오스 랩터 강습대.',
     tactics: '[점프 팩 도약] 이동으로 지형과 엄폐 벽을 단숨에 뛰어넘어 적 후방 저격수나 지원 병종을 덮치는 초고속 기습이 핵심입니다. [26.12.02 공식 패치] 머더윙의 BOOST 비행 돌격 거리가 기존 6"에서 7"로 상향되었습니다(일반 지상 돌격은 8" 유지). [워프 탈론]의 TP 2 워프 매복과 3" 밖 차폐로 사격을 피하고, [카오스 로드]·[챔피언]·[데프레데이터]가 아스타르테스 2회 근접으로 적 진영을 한순간에 붕괴시키세요.',
+    strengths: '점프 팩 도약과 7" 비행 돌격으로 벽과 고지를 무시하고 적 후방 저격수·화기반을 단숨에 덮칠 수 있어, 고지·폐허가 빽빽한 전장이나 원거리 진형 붕괴에 압도적입니다.',
+    caution: '6명 근접 편중 구성이라 무리하게 깊숙이 뛰어들었다가 대상을 마무리하지 못하면 집중 사격에 고립되기 쉽고, 방패 진압·근접 사격 같은 안티-근접 카운터에 주의해야 합니다.',
     recommend: '지형을 무시하고 날아다니는 폭발적인 기동성과, 공격적이고 화끈한 카오스 근접 강습 스타일을 좋아하시는 분께 추천합니다.'
   },
   celestian_insidiants: {
     tags: ['#순교축복', '#고무결정적 성공', '#마녀사냥'],
     concept: '불타는 신앙으로 아군의 희생을 축복으로 바꾸고, 사이커와 이단을 단죄하는 마녀 사냥꾼.',
     tactics: '팀 전체에 [고무] 상태를 퍼뜨려 결정적 성공이 안 떠도 일반 성공을 결정적 성공으로 승격(중상)시키는 화력 폭발이 핵심입니다. [앱주러]가 2" 내 아군 대신 공격을 받아내며 버티고, 고무된 아군이 쓰러지면 [순교]로 주변 6" 아군에게 APL+1·집요·치유 같은 영구 축복을 넘겨 맞교환에서 무조건 이득을 보는 운영을 하세요.',
+    strengths: '사이커를 운용하는 팀 상대로 [마녀 사냥꾼]·안티-사이커 효율이 높고, 고무된 아군이 쓰러져도 [순교]로 주변 6" 아군에게 영구 축복을 넘겨 중앙 거점 소모전 뒷심이 강합니다.',
+    caution: '상대에 사이커가 없으면 전용 카운터 비중이 줄어들고, [순교] 6" 범위를 챙기려다 아군이 과도하게 뭉치면 상대의 폭발(Blast) 무기에 한꺼번에 노출되기 쉽습니다.',
     recommend: '아군이 쓰러질수록 신앙의 힘으로 반격하는 드라마틱한 역전극과, 방패 호위·화염 정화·광신적 근접전을 즐기고 싶은 분께 추천합니다.'
   },
   spectre_squad: {
     tags: ['#야전술인터럽트', '#위장망토', '#정찰매복'],
     concept: '적의 움직임을 미리 읽고 턴 도중에 끼어들어 흐름을 끊어버리는 베테랑 정찰 특공대.',
     tactics: '[정예 야전술] 포인트로 상대 운용 타이밍에 인터럽트해 적의 계획을 망가뜨리는 게 이 팀의 묘미입니다. [위장 망토]로 엄폐 시 추가 방어를 챙겨 장거리 총격전을 버티고, [로더 + 헤비 거너] 화기반 연계와 [스터브-거너] 제압 사격(적 ATK -1), [샤프슈터] 은폐 초탄으로 전장을 촘촘하게 통제하세요.',
+    strengths: '[정예 야전술] 인터럽트로 상대의 핵심 연계나 돌격 타이밍을 끊어 먹기 좋고, [위장 망토] 엄폐 방호 보너스 덕분에 엄폐물이 충분한 장거리 총격전에서 안정적으로 우위를 잡습니다.',
+    caution: '기본 방어력(SV 5+)이 낮고 근접전 대응력이 약해 엄폐 무시(포화·색적) 무기나 단숨에 거리를 좁히는 근접 강습 팀에게 붙잡히면 빠르게 무너질 수 있습니다.',
     recommend: '정면 대결보다 치밀한 매복, 타이밍 인터럽트, 정찰·저격 위주의 특수부대 감성을 좋아하는 분께 추천합니다.'
   },
   kasrkin: {
     tags: ['#무술숙련', '#핫샷속사', '#정예화력'],
     concept: '카디아의 자긍심으로 뭉쳐 정밀 사격과 전술 명령으로 전장을 제압하는 제국 최정예 강습병.',
     tactics: '매 턴 상황에 맞춰 [무술 숙련]을 고르는 유연함이 강점입니다. 화력을 몰아칠 땐 [화력 집중(중상)], 빠른 거점 점령엔 [신속 기동(이동+1")], 버틸 땐 [냉철한 의지(피해-1)]을 켜세요. 제자리에서 쏘면 핫샷 무기로 2회 사격하는 [속사]와 특수화기 4인방(플라즈마·멜타·발리건 등)의 집중 사격으로 상대를 녹여버립니다.',
+    strengths: '매 턴 상황에 맞춰 [무술 숙련] 버프를 갈아 끼울 수 있고, 정지 [속사]와 특수화기 4인방의 집중 사격 덕분에 사선이 잘 열리는 중거리 화력전에서 폭발적인 결정력을 냅니다.',
+    caution: '[속사]의 2회 사격이 정지 상태 기준이라 이동을 강요당하는 미션이나 벽이 빽빽한 근접 난전에서는 화력 포텐셜이 떨어지며, 근접전 자체도 취약한 편입니다.',
     recommend: '깔끔하고 규율 잡힌 밀리터리 특수부대 느낌으로, 매 턴 버프를 골라 묵직한 중거리 사격 화력을 퍼붓고 싶은 분께 추천합니다.'
   },
   legionaries: {
     tags: ['#카오스낙인', '#근접원거리만능', '#악마권능'],
     concept: '4대 카오스 신의 축복을 각자 몸에 새기고 전장을 유린하는 카오스 스페이스 마린 베테랑.',
     tactics: '각 요원에게 [카오스의 낙인(코른·너글·슬라네쉬·젠취 등)]을 조합해 팀 색깔을 원하는 대로 튜닝할 수 있습니다. [초즌]의 영혼 포식 치유와 [어노인티드]의 악마 해방 피해 경감으로 전선을 밀어붙이고, [베일파이어 애콜라이트]의 사이킥 화력과 [리퍼 체인캐논] 집중 사격으로 원근거리 빈틈없이 상대를 압박하세요.',
+    strengths: '요원마다 [카오스의 낙인]을 조합해 근접·사격·생존·기동 비중을 자유롭게 튜닝할 수 있고, 사이킥·중화기·근접을 모두 갖춰 어떤 상대를 만나도 약점이 적은 올라운더로 굴리기 좋습니다.',
+    caution: '6명 정예에서 핵심 스페셜리스트(초즌·어노인티드·베일파이어)가 일찍 끊기면 화력 공백이 크며, 안티-사이커 팀 상대로는 베일파이어 운용 각을 더 조심해야 합니다.',
     recommend: '카오스 신의 축복을 입맛대로 커스텀하고, 사이킥·중화기·괴물 같은 근접전을 한 팀에서 전부 맛보고 싶은 분께 추천합니다.'
   },
   plague_marines: {
     tags: ['#좀비탱커', '#독성지속딜', '#역겨운강인함'],
     concept: '총탄과 포화를 몸으로 받아내며 전장을 썩어들어가게 만드는 너글의 불사 역병 전사단.',
     tactics: '이동력은 조금 느리지만 3 이상 피해를 4+로 튕겨내는 [역겨운 강인함] 덕분에 거점에 한 번 자리 잡으면 좀처럼 밀려나지 않습니다. 사격과 근접으로 적에게 [독성] 토큰을 묻혀 운용할 때마다 체력을 갉아먹고, 독성 걸린 적에게 추가 피해가 터지는 [맹독*] 무기와 [플레이그캐스터]의 치유·광역기로 장기전을 완전히 지배하세요.',
+    strengths: '[역겨운 강인함]의 피해 경감과 치유 덕분에 한 번 점령한 거점을 끝까지 버티는 수성전이 독보적이며, [독성] 지속 피해로 다수 모델이나 정예 모두를 장기 소모전으로 말려 죽이는 데 강합니다.',
+    caution: '기본 이동력이 5"로 느려 거점이 넓게 떨어진 전장이나 빠른 이동·탈출이 필요한 미션에서 템포가 밀리기 쉽고, 초반 배치 실수를 뒤늦게 만회하기가 어렵습니다.',
     recommend: '쉽게 쓰러지지 않는 압도적인 탱킹력과, 독성 디버프로 상대를 서서히 말려 죽이는 끈질긴 운영을 선호하는 분께 추천합니다.'
   },
   exaction_squad: {
     tags: ['#근접사격허용', '#방패진압', '#법집행관'],
     concept: '제국 법전 앞에서는 아군과 얽힌 적이라도 주저 없이 샷건을 갈기는 아뎁투스 아비테스.',
     tactics: '[무자비한 효율] 덕분에 아군 방패병과 근접 교전 중인 적에게도 바깥에서 샷건을 쏠 수 있는 유일무이한 전술이 핵심입니다. [서브덕터] 방패병(막기 1회로 2개 상쇄 · 선제 반격)과 [사이버-마스티프] 군견으로 적 에이스를 묶어두고, [정의의 표식(맹공)]과 [컴뱃 샷건]·[웨버]로 묶인 적을 사격으로 정리하세요.',
+    strengths: '[서브덕터] 방패병과 군견으로 근접 강습 팀의 발을 묶은 뒤 [무자비한 효율]로 근접 교전 중인 적에게 바깥에서 샷건을 꽂을 수 있어, 근접 돌격 팀을 받아치는 수성·반격에 강합니다.',
+    caution: '샷건·방패 중심의 단거리 설계라 탁 트인 장거리 사격전에서는 접근 자체가 부담스럽고, 근접을 피하며 거리를 벌리는 사격 팀 상대로는 핵심 연계 각이 잘 안 나옵니다.',
     recommend: '방패 진압과 군견 체포로 적을 꽁꽁 묶고 샷건으로 제압하는, 색다른 진압 특수경찰(SWAT) 스타일을 원하시는 분께 추천합니다.'
   },
   npo_force: {
@@ -2532,7 +2580,7 @@ const DEVLAN_ALT_LAYOUTS = {
 
 
 // ============================================================================
-// 9. 킬팀 가이드: 전체 요원별 팀 내 역할 및 실전 운용 팁 (v6.46)
+// 9. 킬팀 가이드: 전체 요원별 팀 내 역할 및 실전 운용 팁 (v6.48)
 // ============================================================================
 const OPERATIVE_ROLE_GUIDES = {
   "nc_visionary": {
