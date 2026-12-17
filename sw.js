@@ -1,8 +1,8 @@
 /* ============================================================================
-   KILL TEAM TACTICAL TRACKER v6.54 - Offline PWA Service Worker (sw.js)
+   KILL TEAM TACTICAL TRACKER v6.55 - Offline PWA Service Worker (sw.js)
    네트워크 우선(JS/HTML 최신 반영) + 오프라인 폴백 지원 (GitHub Pages HTTPS 호환)
    ============================================================================ */
-const CACHE_NAME = 'kt-tracker-v6.54';
+const CACHE_NAME = 'kt-tracker-v6.55';
 const CORE_ASSETS = [
   './',
   './index.html',

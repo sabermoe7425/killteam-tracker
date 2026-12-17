@@ -1297,6 +1297,15 @@ function applyActivePloysAndEquipToCombat() {
     }
   }
 
+  // --- [테러 온 데블란 카드 버프 연동: Fleshborer Balanced 등] ---
+  if (state && state.appMode === 'devlan' && state.devlan && state.devlan.activeCardBuff) {
+    const dBuff = String(state.devlan.activeCardBuff);
+    if (isRanged && attacker && attacker.isTermagant && /Balanced|균형/i.test(dBuff) && prof && /플레시보러|Fleshborer/i.test(String(prof.name || ''))) {
+      combat.extraBalanced = true;
+      combat.ployNotes.push('[데블란 카드] Fleshborer Balanced: 플레시보러 사격 공격 주사위 1개 무료 재굴림');
+    }
+  }
+
   // --- [후속 묶음 확장 슬롯: 2~7묶음 팩션별 연동 추가 지점] ---
   if (typeof applyExtraFactionPloysAndEquipToCombat === 'function') {
     applyExtraFactionPloysAndEquipToCombat({ atkTeam, defTeam, attacker, target, prof, wr, atkStrat, defStrat, atkFf, defFf, isMelee, isRanged, targetDamaged });
@@ -1733,10 +1742,14 @@ function useExecShellInCombat() {
 let pendingReturnToControl = null;
 
 function openCombat(attackerId, mode, prefProfileName = '', teamKey = state.activeTeam, opts = {}) {
+  try {
   const atkTeam = teamKey || state.activeTeam;
   const defTeam = atkTeam === 'my' ? 'enemy' : 'my';
   const attacker = getOp(attackerId, atkTeam);
-  if (!attacker) return;
+  if (!attacker) {
+    if (typeof toastWarn === 'function') toastWarn('공격자 정보를 찾을 수 없습니다.');
+    return false;
+  }
 
   const ws = getOpWeapons(attacker).filter(w => w.type === mode);
   const flatProfiles = [];
@@ -1744,7 +1757,7 @@ function openCombat(attackerId, mode, prefProfileName = '', teamKey = state.acti
   appendSelectedFactionEquipWeapons(flatProfiles, atkTeam, attacker, mode);
   if (!flatProfiles.length) {
     toast(mode === 'ranged' ? '장착된 사격 무기가 없습니다.' : '장착된 근접 무기가 없습니다.');
-    return;
+    return false;
   }
 
   let selIdx = 0;
@@ -1813,9 +1826,16 @@ function openCombat(attackerId, mode, prefProfileName = '', teamKey = state.acti
   const subEl = document.getElementById('cb-subtitle');
   const titleEl = document.getElementById('cb-title');
   const modalEl = document.getElementById('modal-combat');
+  if (!modalEl) {
+    if (typeof showCombatLaunchErrorPopup === 'function') {
+      showCombatLaunchErrorPopup('전투 해결기 모달(#modal-combat)을 찾을 수 없습니다.', 'index.html이 최신 버전인지 확인해 주세요.');
+    }
+    return false;
+  }
   if (subEl) subEl.textContent = mode === 'ranged' ? '사격 전투 해결기' : '근접 전투 해결기';
   if (titleEl) titleEl.textContent = `${mode === 'ranged' ? '사격' : '근접'} · ${attacker.name}`;
-  if (modalEl) modalEl.classList.remove('hidden');
+  modalEl.style.zIndex = '74';
+  modalEl.classList.remove('hidden');
   try {
     renderCombat();
   } catch (err) {
@@ -1825,6 +1845,16 @@ function openCombat(attackerId, mode, prefProfileName = '', teamKey = state.acti
     if (bodyEl) {
       bodyEl.innerHTML = `<div class="cond-check-box danger"><div class="cond-check-title">전투 해결기 오류</div><div style="font-size:12px;color:#fecaca;">${esc(err && err.message ? err.message : String(err))}</div></div>`;
     }
+  }
+  return true;
+  } catch (outerErr) {
+    console.error('[openCombat fatal]', outerErr);
+    if (typeof showCombatLaunchErrorPopup === 'function') {
+      showCombatLaunchErrorPopup('전투 해결기 초기화 중 오류가 발생했습니다.', outerErr && outerErr.message ? outerErr.message : String(outerErr));
+    } else if (typeof toastWarn === 'function') {
+      toastWarn(`전투 해결기 초기화 오류: ${outerErr && outerErr.message ? outerErr.message : outerErr}`);
+    }
+    return false;
   }
 }
 

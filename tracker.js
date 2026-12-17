@@ -462,7 +462,7 @@ function buildOperativeCardHtml(op, team, teamKey) {
   const npoBannerHtml = npoHighlighted ? `
     <div class="npo-active-banner">
       <span>이번 차례 운용 대상${state.enemyActsLeft > 1 ? ` (${state.enemyActsLeft}명 남음)` : ''}</span>
-      ${state.devlan.activeCardBuff ? `<span class="badge badge-orange">${esc(state.devlan.activeCardBuff)}</span>` : '<span class="badge badge-red">이동/공격 필요</span>'}
+      ${state.devlan.activeCardBuff ? `<button type="button" class="badge badge-orange" style="cursor:pointer;" onclick="openDevlanCardBuffPopup('${jsStr(state.devlan.activeCardBuff)}','${jsStr(op.name)}',event)">${esc(state.devlan.activeCardBuff)} ⓘ</button>` : '<span class="badge badge-red">이동/공격 필요</span>'}
     </div>` : '';
 
   const markerColor = op.markerColor || '';
@@ -983,39 +983,165 @@ function undoLastAction() {
   }
 }
 
-function launchAttackFromControl(opId, mode, profileName, teamKey, isFreeOverride = false) {
+function openDevlanCardBuffPopup(buffText, opName = '', ev = null) {
+  if (ev && typeof ev.stopPropagation === 'function') ev.stopPropagation();
+  const raw = String(buffText || '').trim();
+  if (!raw) return;
+
+  let targetDesc = opName ? `${opName} 및 해당 NPO 요원` : '이번 카드 운용 대상 NPO';
+  let ruleTitle = raw;
+  let effectLines = ['이번 NPO 카드에 의해 부여된 특수 효과입니다.'];
+  let scopeDesc = '이번 카드 운용 대상 NPO 요원';
+  let durationDesc = '이번 카드 운용(활성화) 동안 적용';
+
+  if (/Fleshborer\s*Balanced|플레시보러.*균형/i.test(raw)) {
+    targetDesc = 'Fleshborer (플레시보러) 무기 장착 요원';
+    ruleTitle = 'Balanced (균형)';
+    effectLines = [
+      '사격 공격 굴림 시, 실패한 공격 주사위 중 1개를 무료로 재굴림(Balanced)할 수 있습니다.',
+      '전투 해결기에서 플레시보러 사격 시 Balanced 재굴림 버튼이 자동으로 활성화됩니다.'
+    ];
+    scopeDesc = opName ? `${opName} 및 Fleshborer 보유 NPO 요원` : 'Fleshborer 보유 터마건트';
+    durationDesc = '이번 카드 운용(활성화) 동안 적용';
+  } else if (/광폭화/.test(raw)) {
+    targetDesc = '레드 테러 (보스 NPO)';
+    ruleTitle = '광폭화 (APL +1 · 근접 2회)';
+    effectLines = [
+      '이번 운용 동안 레드 테러의 APL이 +1 증가합니다.',
+      '한 운용 안에서 근접(Fight) 공격을 최대 2회까지 수행할 수 있습니다.'
+    ];
+    scopeDesc = '레드 테러 본인';
+    durationDesc = '이번 레드 테러 운용 종료 시까지';
+  } else if (/잠복\s*전환/.test(raw)) {
+    targetDesc = '레드 테러 (보스 NPO)';
+    ruleTitle = '잠복(Lurk) 모드 전환';
+    effectLines = [
+      '레드 테러가 사냥 모드에서 잠복 모드로 전환됩니다.',
+      '주도권 교전(사격/근접)을 하지 않고, 시야 이탈 후 지하 잠복 & 재생 토큰 확보를 최우선으로 행동합니다.'
+    ];
+    scopeDesc = '레드 테러 본인';
+    durationDesc = '다음 사냥 모드 전환 시까지 유지';
+  }
+
+  const catEl = document.getElementById('ri-cat');
+  const titleEl = document.getElementById('ri-title');
+  const bodyEl = document.getElementById('ri-body');
+  const modalEl = document.getElementById('modal-rule-info');
+  if (catEl) catEl.textContent = '데블란 NPO 카드 특수 효과';
+  if (titleEl) titleEl.textContent = '카드 특수 효과 상세';
+  if (bodyEl) {
+    bodyEl.innerHTML = `
+      <div class="card space-y-2" style="padding:12px;border-color:rgba(245,158,11,0.55);background:rgba(245,158,11,0.07);">
+        <div style="font-weight:900;font-size:14.5px;color:var(--orange);">${esc(raw)}</div>
+        <div style="font-size:12.5px;color:#e2e8f0;line-height:1.6;">
+          <div>• <b>적용 대상:</b> ${esc(targetDesc)}</div>
+          <div>• <b>규칙 효과:</b> ${esc(ruleTitle)}</div>
+          ${effectLines.map(ln => `<div style="padding-left:10px;color:#cbd5e1;">- ${esc(ln)}</div>`).join('')}
+          <div>• <b>적용 범위:</b> ${esc(scopeDesc)}</div>
+          <div>• <b>지속 시간:</b> ${esc(durationDesc)}</div>
+        </div>
+      </div>`;
+  }
+  if (modalEl) modalEl.classList.remove('hidden');
+}
+
+function showCombatLaunchErrorPopup(reason, detail = '') {
+  const catEl = document.getElementById('ri-cat');
+  const titleEl = document.getElementById('ri-title');
+  const bodyEl = document.getElementById('ri-body');
+  const modalEl = document.getElementById('modal-rule-info');
+  if (catEl) catEl.textContent = '전투 해결기 진단 알림';
+  if (titleEl) titleEl.textContent = '전투 팝업을 열 수 없음';
+  if (bodyEl) {
+    bodyEl.innerHTML = `
+      <div class="cond-check-box danger space-y-1">
+        <div class="cond-check-title">${esc(reason)}</div>
+        ${detail ? `<div style="font-size:11.5px;color:#fecaca;word-break:break-all;">${esc(detail)}</div>` : ''}
+      </div>
+      <div style="font-size:11.5px;color:#cbd5e1;line-height:1.5;">
+        좌측 <b>☰ 메뉴 → 최신 버전 갱신</b>을 한 번 누른 뒤 다시 시도해 주세요. 계속 발생하면 위 오류 문구를 그대로 알려주시면 바로 해결해 드립니다.
+      </div>`;
+  }
+  if (modalEl) modalEl.classList.remove('hidden');
+}
+
+function confirmEngageAndAttack(opId, mode, profileName, teamKey, isFreeOverride = false) {
   const op = getOp(opId, teamKey);
   if (!op) return;
-  ensureOpStatusFields(op);
+  openChoiceModal(
+    '은폐 명령 상태입니다',
+    `[${op.name}]은(는) 현재 은폐(Conceal) 상태여서 비소음 사격 무기 [${profileName}]을(를) 바로 쏠 수 없습니다.\n\n교전(Engage) 명령으로 전환하고 바로 사격 전투 해결기를 열까요?`,
+    [
+      {
+        label: '교전 전환 후 바로 사격 열기',
+        cls: 'btn-orange',
+        onClick: () => {
+          op.order = 'engage';
+          saveState();
+          renderTracker();
+          if (opControlCtx) renderOpControlModal();
+          launchAttackFromControl(opId, mode, profileName, teamKey, isFreeOverride);
+        }
+      },
+      { label: '취소 (은폐 유지)', cls: '', onClick: () => {} }
+    ]
+  );
+}
 
-  // 1회용(Limited) 무기 잔여 횟수만 사전 확인 (실제 차감은 공격 주사위 굴릴 때 후차감!)
-  const ws = getOpWeapons(op);
-  let matchedProf = null;
-  ws.forEach(w => (w.profiles || []).forEach(p => { if (p.name === profileName) matchedProf = p; }));
-  if (matchedProf) {
-    const lim = getWeaponRemUses(op, matchedProf);
-    if (lim && lim.rem <= 0) {
-      toast(`'${profileName}'은(는) 사용 횟수를 모두 소진했습니다! (↺ 복구 버튼으로 초기화 가능)`);
+function launchAttackFromControl(opId, mode, profileName, teamKey, isFreeOverride = false) {
+  try {
+    const op = getOp(opId, teamKey);
+    if (!op) {
+      toastWarn('공격할 요원 정보를 찾을 수 없습니다.');
       return;
     }
-  }
+    ensureOpStatusFields(op);
 
-  const rem = getRemAp(op);
-  const guardInterruptOutOfTurn = isTeamTurnLocked(teamKey) && !!op.statusTags.guard;
-  const usedGuard = guardInterruptOutOfTurn || (rem < 1 && !!op.statusTags.guard);
-  if (rem < 1 && !usedGuard && !isFreeOverride) {
-    toastWarn('잔여 AP가 0입니다! 특수 룰 무료 공격이라면 상단 [무료 공격 허용]을 켜세요.');
-    return;
-  }
+    // 1회용(Limited) 무기 잔여 횟수만 사전 확인 (실제 차감은 공격 주사위 굴릴 때 후차감!)
+    const ws = getOpWeapons(op);
+    let matchedProf = null;
+    ws.forEach(w => (w.profiles || []).forEach(p => { if (p.name === profileName) matchedProf = p; }));
+    if (matchedProf) {
+      const lim = getWeaponRemUses(op, matchedProf);
+      if (lim && lim.rem <= 0) {
+        toast(`'${profileName}'은(는) 사용 횟수를 모두 소진했습니다! (↺ 복구 버튼으로 초기화 가능)`);
+        return;
+      }
+    }
 
-  if (!guardInterruptOutOfTurn) captureOpActivationSnapshot(op);
-  closeOpControlModal();
-  openCombat(opId, mode, profileName, teamKey, {
-    fromControl: true,
-    isFreeOverride: !!isFreeOverride,
-    usedGuard,
-    guardInterruptOutOfTurn
-  });
+    const rem = getRemAp(op);
+    const guardInterruptOutOfTurn = isTeamTurnLocked(teamKey) && !!op.statusTags.guard;
+    const usedGuard = guardInterruptOutOfTurn || (rem < 1 && !!op.statusTags.guard);
+    if (rem < 1 && !usedGuard && !isFreeOverride) {
+      toastWarn('잔여 AP가 0입니다! 특수 룰 무료 공격이라면 상단 [예외 허용]을 켜세요.');
+      return;
+    }
+
+    if (typeof openCombat !== 'function') {
+      showCombatLaunchErrorPopup('전투 해결기 모듈(combat.js)이 로드되지 않았습니다.', 'typeof openCombat === ' + typeof openCombat);
+      return;
+    }
+
+    if (!guardInterruptOutOfTurn) captureOpActivationSnapshot(op);
+    const opened = openCombat(opId, mode, profileName, teamKey, {
+      fromControl: true,
+      isFreeOverride: !!isFreeOverride,
+      usedGuard,
+      guardInterruptOutOfTurn
+    });
+    const cbModal = document.getElementById('modal-combat');
+    if (opened !== false && cbModal && !cbModal.classList.contains('hidden')) {
+      closeOpControlModal();
+    } else if (opened === false) {
+      // openCombat already reported reason via toast/popup
+      return;
+    } else {
+      showCombatLaunchErrorPopup('전투 해결기 창이 열리지 않았습니다.', 'modal-combat 상태가 여전히 hidden입니다.');
+    }
+  } catch (err) {
+    console.error('[launchAttackFromControl]', err);
+    showCombatLaunchErrorPopup('공격 실행 중 오류가 발생했습니다.', err && err.message ? err.message : String(err));
+  }
 }
 
 function restoreWeaponUse(opId, profileName, teamKey) {
@@ -1353,7 +1479,7 @@ function renderOpControlModal() {
           <button class="btn btn-xs btn-ghost-cyan" onclick="dismissPoisonCheck('${teamKey}','${op.id}',true)">해제</button>
         </div>
       </div>` : ''}
-    ${isDevlanNpoHighlighted(op, teamKey) && state.devlan.activeCardBuff ? `<div class="badge badge-orange mt-2">이번 카드 특수 효과: ${esc(state.devlan.activeCardBuff)}</div>` : ''}
+    ${isDevlanNpoHighlighted(op, teamKey) && state.devlan.activeCardBuff ? `<button type="button" class="badge badge-orange mt-2" style="cursor:pointer;display:inline-flex;align-items:center;gap:4px;" onclick="openDevlanCardBuffPopup('${jsStr(state.devlan.activeCardBuff)}','${jsStr(op.name)}',event)"><span>이번 카드 특수 효과: ${esc(state.devlan.activeCardBuff)}</span><span aria-hidden="true">ⓘ</span></button>` : ''}
     ${(apHist.length || !op.ready) ? `
       <div class="ap-log-strip mt-2">
         <span class="mono" style="font-size:10px;color:var(--orange);font-weight:800;">AP 기록 (사용 ${totalSpentAp}/${maxAp})</span>
@@ -1568,11 +1694,16 @@ function renderOpControlModal() {
             : getWeaponAttackBlockReason(op, team, w, p, used, movedAny));
         const apBlocked = !guardInterruptMode && (remAp < 1 && !hasGuard && !allowFree);
         const turnBlocked = readOnlyTurn && !guardInterruptMode;
-        const isBlocked = dead || turnBlocked || exhausted || !!ruleReason || apBlocked;
+        const concealOnlyBlocked = !dead && !turnBlocked && !exhausted && !apBlocked && (ruleReason === '은폐 중 비소음 불가');
+        const isHardBlocked = dead || turnBlocked || exhausted || (!!ruleReason && !concealOnlyBlocked) || apBlocked;
+        const isBlocked = isHardBlocked || concealOnlyBlocked;
         const blockTag = turnBlocked ? '상대 차례' : (exhausted ? '소진됨' : (ruleReason ? `${ruleReason}` : (apBlocked ? '0 AP 부족' : '')));
         const safePName = jsStr(p.name);
+        const actionCall = concealOnlyBlocked
+          ? `confirmEngageAndAttack('${op.id}','${w.type}','${safePName}','${teamKey}',${allowFree?'true':'false'})`
+          : `launchAttackFromControl('${op.id}','${w.type}','${safePName}','${teamKey}',${allowFree?'true':'false'})`;
         wRows.push(`
-          <div class="action-card ${isBlocked ? 'blocked' : ''}" style="padding:10px;">
+          <div class="action-card ${isHardBlocked ? 'blocked' : ''}" style="padding:10px;${!isHardBlocked ? 'cursor:pointer;' : ''}" ${!isHardBlocked ? `onclick="${actionCall}"` : ''}>
             <div class="flex items-center justify-between gap-2">
               <div class="flex-1" style="min-width:0;">
                 <div class="flex items-center gap-1" style="flex-wrap:wrap;">
@@ -1582,10 +1713,10 @@ function renderOpControlModal() {
                 </div>
                 <div class="mono" style="font-size:11px;color:var(--muted);margin-top:2px;">ATK <b style="color:#fff;">${p.atk}</b> · HIT <b style="color:#fff;">${esc(p.hit)}</b> · DMG <b style="color:var(--orange);">${esc(p.dmg)}</b></div>
               </div>
-              <div class="flex items-center gap-1 shrink-0">
-                ${lim && lim.used > 0 ? `<button class="btn btn-xs" style="min-width:30px;padding:0 6px;" title="사용 횟수 복구" onclick="restoreWeaponUse('${op.id}','${safePName}','${teamKey}')">↺</button>` : ''}
-                <button class="btn btn-xs ${guardInterruptMode?'btn-emerald':(w.type==='ranged'?'btn-cyan':'btn-orange')}" ${isBlocked ? 'disabled' : ''} onclick="launchAttackFromControl('${op.id}','${w.type}','${safePName}','${teamKey}',${allowFree?'true':'false'})">
-                  ${isBlocked ? (turnBlocked ? '상대 차례' : (exhausted ? '소진됨' : (ruleReason ? '제한됨' : '0 AP'))) : (guardInterruptMode ? `엄호 ${w.type==='ranged'?'사격':'근접'}` : `${w.type==='ranged'?'사격':'근접'} ${remAp>=1?'(-1AP)':(hasGuard?'(엄호)':'(무료)')}`)}
+              <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
+                ${lim && lim.used > 0 ? `<button type="button" class="btn btn-xs" style="min-width:30px;padding:0 6px;" title="사용 횟수 복구" onclick="restoreWeaponUse('${op.id}','${safePName}','${teamKey}')">↺</button>` : ''}
+                <button type="button" class="btn btn-xs ${concealOnlyBlocked?'btn-ghost-orange':(guardInterruptMode?'btn-emerald':(w.type==='ranged'?'btn-cyan':'btn-orange'))}" ${isHardBlocked ? 'disabled' : ''} onclick="${actionCall}">
+                  ${isHardBlocked ? (turnBlocked ? '상대 차례' : (exhausted ? '소진됨' : (ruleReason ? '제한됨' : '0 AP'))) : (concealOnlyBlocked ? '교전 후 사격' : (guardInterruptMode ? `엄호 ${w.type==='ranged'?'사격':'근접'}` : `${w.type==='ranged'?'사격':'근접'} ${remAp>=1?'(-1AP)':(hasGuard?'(엄호)':'(무료)')}`))}
                 </button>
               </div>
             </div>
