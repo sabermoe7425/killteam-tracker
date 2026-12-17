@@ -1068,9 +1068,28 @@ function showCombatLaunchErrorPopup(reason, detail = '') {
 function confirmEngageAndAttack(opId, mode, profileName, teamKey, isFreeOverride = false) {
   const op = getOp(opId, teamKey);
   if (!op) return;
+  const block = getOrderChangeBlockInfo(op, teamKey);
+  if (block) {
+    openChoiceModal(
+      block.title,
+      `${block.msg}\n\n은폐 명령이 확정된 상태에서는 비소음 사격 무기 [${profileName}]을(를) 사용할 수 없습니다.`,
+      [
+        { label: '규칙 유지 (사격 취소)', cls: 'btn-cyan', onClick: () => {} },
+        {
+          label: '특수 룰 / 오클릭 예외: 교전 전환 후 사격',
+          cls: 'btn-ghost-orange',
+          onClick: () => {
+            applyOrderChangeForce(opId, 'engage', teamKey, block.shortReason);
+            launchAttackFromControl(opId, mode, profileName, teamKey, isFreeOverride);
+          }
+        }
+      ]
+    );
+    return;
+  }
   openChoiceModal(
     '은폐 명령 상태입니다',
-    `[${op.name}]은(는) 현재 은폐(Conceal) 상태여서 비소음 사격 무기 [${profileName}]을(를) 바로 쏠 수 없습니다.\n\n교전(Engage) 명령으로 전환하고 바로 사격 전투 해결기를 열까요?`,
+    `[${op.name}]은(는) 현재 은폐(Conceal) 상태여서 비소음 사격 무기 [${profileName}]을(를) 바로 쏠 수 없습니다.\n\n운용 시작 전이므로 교전(Engage) 명령으로 전환하고 바로 사격 전투 해결기를 열까요?`,
     [
       {
         label: '교전 전환 후 바로 사격 열기',
@@ -1444,10 +1463,11 @@ function renderOpControlModal() {
   if (op.statusTags && op.statusTags.carrying) ocStatusTokens.push(`<button type="button" class="kt-common-tok kt-tok-carry" style="cursor:pointer;" onclick="openRulePopup('trait','마커 운반',event)">${ktTokenSvg('carry', 18)}<span>운반</span></button>`);
   if (op.counteracted) ocStatusTokens.push(`<button type="button" class="kt-common-tok kt-tok-counteract" style="cursor:pointer;" onclick="openRulePopup('trait','대응 완료',event)">${ktTokenSvg('counteract', 18)}<span>대응 완료</span></button>`);
 
+  const orderBlock = dead ? { shortReason: '무력화 상태' } : getOrderChangeBlockInfo(op, teamKey);
   document.getElementById('oc-ap-strip').innerHTML = `
     <div class="flex items-center justify-between gap-2" style="flex-wrap:wrap;">
       <div class="flex items-center gap-2">
-        <button type="button" class="btn btn-xs ${op.order==='engage'?'btn-orange':'btn-cyan'}" style="min-height:30px;padding:2px 9px 2px 4px;display:inline-flex;align-items:center;gap:5px;" ${dead||readOnlyTurn?'disabled':''} onclick="toggleOrder('${op.id}','${teamKey}');renderOpControlModal();" title="터치하여 교전/은폐 즉시 전환">${ktTokenSvg(op.ready ? op.order : `${op.order}_expended`, 19)}<span>${op.order==='engage'?'교전 ⇄':'은폐 ⇄'}</span></button>
+        <button type="button" class="btn btn-xs ${op.order==='engage'?'btn-orange':'btn-cyan'}" style="min-height:30px;padding:2px 9px 2px 4px;display:inline-flex;align-items:center;gap:5px;${orderBlock&&!dead?'opacity:0.82;':''}" ${dead?'disabled':''} onclick="toggleOrder('${op.id}','${teamKey}')" title="${orderBlock ? esc(`${orderBlock.shortReason} — 터치하여 사유 확인 및 예외 변경`) : '운용 시작 전 · 터치하여 교전/은폐 즉시 전환'}">${ktTokenSvg(op.ready ? op.order : `${op.order}_expended`, 19)}<span>${op.order==='engage'?'교전':'은폐'} ${orderBlock ? '🔒' : '⇄'}</span></button>
         <span class="mono" style="font-size:13px;font-weight:900;color:var(--cyan);">잔여 AP ${remAp}/${maxAp}</span>
         <span class="ap-pip-row">${pips}</span>
       </div>
@@ -1574,7 +1594,7 @@ function renderOpControlModal() {
       ${concealBlocksCharge ? `
         <div class="flex items-center justify-between gap-2 card" style="padding:8px 10px;border-color:rgba(6,182,212,0.5);">
           <span style="font-size:11px;color:var(--cyan);font-weight:800;display:inline-flex;align-items:center;gap:5px;">${ktTokenSvg('conceal', 17)}<span>은폐 상태 — 돌격/비소음 사격 시 교전 전환 필요</span></span>
-          <button class="btn btn-xs btn-orange shrink-0" style="display:inline-flex;align-items:center;gap:4px;" onclick="toggleOrder('${op.id}','${teamKey}');renderOpControlModal();">${ktTokenSvg('engage', 16)}<span>교전 전환</span></button>
+          <button class="btn btn-xs btn-orange shrink-0" style="display:inline-flex;align-items:center;gap:4px;${orderBlock&&!dead?'opacity:0.82;':''}" ${dead?'disabled':''} onclick="requestOrderChange('${op.id}','engage','${teamKey}')">${ktTokenSvg('engage', 16)}<span>교전 전환${orderBlock ? ' 🔒' : ''}</span></button>
         </div>` : ''}
       ${rtBlock}
       ${(teamKey === 'enemy' && state.npoMode && !dead) ? buildOpControlNpoInlineHtml(op) : ''}
@@ -1730,7 +1750,7 @@ function renderOpControlModal() {
       ${op.order === 'conceal' ? `
         <div class="flex items-center justify-between gap-2 card" style="padding:8px 10px;border-color:rgba(6,182,212,0.55);background:rgba(6,182,212,0.08);">
           <span style="font-size:11px;color:var(--cyan);font-weight:800;display:inline-flex;align-items:center;gap:5px;">${ktTokenSvg('conceal', 17)}<span>은폐 명령 — 무성 무기만 사격 가능</span></span>
-          <button class="btn btn-xs btn-orange shrink-0" style="display:inline-flex;align-items:center;gap:4px;" onclick="toggleOrder('${op.id}','${teamKey}');renderOpControlModal();">${ktTokenSvg('engage', 16)}<span>교전 전환</span></button>
+          <button class="btn btn-xs btn-orange shrink-0" style="display:inline-flex;align-items:center;gap:4px;${orderBlock&&!dead?'opacity:0.82;':''}" ${dead?'disabled':''} onclick="requestOrderChange('${op.id}','engage','${teamKey}')">${ktTokenSvg('engage', 16)}<span>교전 전환${orderBlock ? ' 🔒' : ''}</span></button>
         </div>` : ''}
       ${!dead && ((remAp < 1 && !hasGuard) || used.includes('사격') || used.includes('근접')) ? `
         <div class="flex items-center justify-between gap-2 card" style="padding:8px 10px;border-color:${allowFree?'var(--emerald)':'rgba(239,68,68,0.5)'};">
@@ -1772,10 +1792,15 @@ function renderOpControlModal() {
 
     body.innerHTML = `
       <div class="card space-y-2" style="padding:11px;">
-        <div class="mono" style="font-size:10px;color:var(--orange);font-weight:800;">명령 &amp; 전술 상태 토글</div>
+        <div class="flex items-center justify-between gap-2" style="flex-wrap:wrap;">
+          <span class="mono" style="font-size:10px;color:var(--orange);font-weight:800;">명령 &amp; 전술 상태 토글</span>
+          ${!dead ? (orderBlock
+            ? `<span style="font-size:10px;color:#fde68a;font-weight:800;">🔒 ${esc(orderBlock.shortReason)} (터치 시 사유·예외)</span>`
+            : `<span style="font-size:10px;color:var(--emerald);font-weight:800;">✓ 운용 시작 전 전환 가능</span>`) : ''}
+        </div>
         <div class="grid-2">
-          <button class="btn btn-sm ${op.order==='engage'?'btn-orange':'btn-ghost-orange'}" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;" ${dead?'disabled':''} onclick="toggleOrder('${op.id}','${teamKey}');renderOpControlModal();">${ktTokenSvg('engage', 21)}<span>교전</span></button>
-          <button class="btn btn-sm ${op.order==='conceal'?'btn-cyan':'btn-ghost-cyan'}" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;" ${dead?'disabled':''} onclick="toggleOrder('${op.id}','${teamKey}');renderOpControlModal();">${ktTokenSvg('conceal', 21)}<span>은폐</span></button>
+          <button class="btn btn-sm ${op.order==='engage'?'btn-orange':'btn-ghost-orange'}" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;${orderBlock&&op.order!=='engage'&&!dead?'opacity:0.78;':''}" ${dead?'disabled':''} onclick="requestOrderChange('${op.id}','engage','${teamKey}')">${ktTokenSvg('engage', 21)}<span>교전${orderBlock&&op.order!=='engage'?' 🔒':''}</span></button>
+          <button class="btn btn-sm ${op.order==='conceal'?'btn-cyan':'btn-ghost-cyan'}" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;${orderBlock&&op.order!=='conceal'&&!dead?'opacity:0.78;':''}" ${dead?'disabled':''} onclick="requestOrderChange('${op.id}','conceal','${teamKey}')">${ktTokenSvg('conceal', 21)}<span>은폐${orderBlock&&op.order!=='conceal'?' 🔒':''}</span></button>
         </div>
         <div class="flex gap-2 mt-1" style="flex-wrap:wrap;">
           <button class="t-chip ${(op.statusTags&&op.statusTags.cover)?'active-cyan':''}" onclick="toggleStatusTag('${op.id}','cover','${teamKey}');renderOpControlModal();"><span class="kt-common-tok kt-common-tok-sm kt-tok-cover">${ktTokenSvg('cover', 17)}<span>엄폐</span></span></button>
@@ -2411,7 +2436,115 @@ function renderStrategyPhaseModal() {
     </button>`;
 }
 
-function toggleOrder(id, teamKey = state.activeTeam) { const o = getOp(id, teamKey); if (o && o.currentWounds>0) { o.order = o.order==='engage'?'conceal':'engage'; saveState(); renderOperatives(); } }
+function getOrderChangeBlockInfo(op, teamKey = state.activeTeam) {
+  if (!op || op.currentWounds <= 0) {
+    return {
+      shortReason: '무력화 상태',
+      title: '명령 변경 불가',
+      msg: '무력화(0W) 상태의 요원은 명령을 변경할 수 없습니다.',
+      hardLock: true
+    };
+  }
+  const curLabel = op.order === 'engage' ? '교전' : '은폐';
+  const used = Array.isArray(op.actionsUsed) ? op.actionsUsed : [];
+  const maxAp = getMaxAp(op);
+  const remAp = getRemAp(op);
+
+  if (isTeamTurnLocked(teamKey)) {
+    return {
+      shortReason: '상대 차례 잠금',
+      title: '상대 차례 — 명령 변경 불가',
+      msg: `[${op.name}]의 팀 차례가 아니므로 명령을 바꿀 수 없습니다.\n킬팀 규칙상 자신의 차례에 해당 요원이 운용을 시작하는 순간(행동 0회)에만 교전/은폐를 선택할 수 있습니다.`,
+      hardLock: false
+    };
+  }
+  if (op.counteracting) {
+    return {
+      shortReason: '대응(Counteract) 중 잠금',
+      title: '대응 중 — 명령 변경 불가',
+      msg: `[${op.name}]은(는) 현재 대응(Counteract) 중입니다.\n대응은 이미 소진된 교전 요원이 1 AP 추가 행동을 수행하는 규칙이므로, 대응 도중에는 명령을 바꿀 수 없습니다.`,
+      hardLock: false
+    };
+  }
+  if (!op.ready) {
+    return {
+      shortReason: '턴 종료(소진) 확정',
+      title: '운용 완료 — 명령 변경 불가',
+      msg: `[${op.name}]은(는) 이미 이번 전환점(TP ${state.tp}) 운용을 마쳐 명령이 [${curLabel}]으로 확정되었습니다.\n다음 전환점(TP ${state.tp + 1})에 이 요원이 다시 운용을 시작할 때까지 명령을 바꿀 수 없습니다.`,
+      hardLock: false
+    };
+  }
+  if (used.length > 0 || remAp < maxAp) {
+    const usedSummary = used.length ? used.join(' · ') : `AP ${maxAp - remAp} 소모`;
+    return {
+      shortReason: '운용 시작 후 확정',
+      title: '행동 시작 후 — 명령 변경 불가',
+      msg: `[${op.name}]은(는) 이미 이번 운용에서 행동(${usedSummary})을 시작해 명령이 [${curLabel}]으로 확정되었습니다.\n킬팀 규칙상 명령은 요원 운용을 시작하는 맨 처음(행동 0회) 시점에만 1회 선택할 수 있습니다.`,
+      hardLock: false
+    };
+  }
+  return null;
+}
+
+function applyOrderChangeForce(id, nextOrder, teamKey = state.activeTeam, reasonTag = '') {
+  const o = getOp(id, teamKey);
+  if (!o || o.currentWounds <= 0) return;
+  if (o.order === nextOrder) return;
+  const nextLabel = nextOrder === 'engage' ? '교전' : '은폐';
+  if (typeof pushUndo === 'function') pushUndo(`${o.name} 명령 예외 변경(${nextLabel})`);
+  o.order = nextOrder;
+  saveState();
+  renderOperatives();
+  if (opControlCtx && opControlCtx.opId === o.id && opControlCtx.teamKey === teamKey) {
+    renderOpControlModal();
+  }
+  if (typeof addBattleLog === 'function') {
+    addBattleLog(`[명령 예외 변경] ${o.name} → ${nextLabel}${reasonTag ? ` (${reasonTag})` : ''}`);
+  }
+  toast(`[예외 적용] ${o.name} 명령 → ${nextLabel}`);
+}
+
+function requestOrderChange(id, targetOrder = null, teamKey = state.activeTeam) {
+  const o = getOp(id, teamKey);
+  if (!o || o.currentWounds <= 0) return;
+  const nextOrder = targetOrder || (o.order === 'engage' ? 'conceal' : 'engage');
+  if (o.order === nextOrder) return;
+
+  const nextLabel = nextOrder === 'engage' ? '교전' : '은폐';
+  const block = getOrderChangeBlockInfo(o, teamKey);
+  if (!block) {
+    o.order = nextOrder;
+    saveState();
+    renderOperatives();
+    if (opControlCtx && opControlCtx.opId === o.id && opControlCtx.teamKey === teamKey) {
+      renderOpControlModal();
+    }
+    toast(`${o.name} 명령 → ${nextLabel}`);
+    return;
+  }
+
+  if (block.hardLock) {
+    toastWarn(block.msg);
+    return;
+  }
+
+  openChoiceModal(
+    block.title,
+    `${block.msg}\n\n특수 플로이·요원 능력 효과이거나 단순 오클릭 수정이 필요한 경우에만 아래 예외 버튼을 사용하세요.`,
+    [
+      { label: '규칙 유지 (변경 안 함)', cls: 'btn-cyan', onClick: () => {} },
+      {
+        label: `특수 룰 / 오클릭 예외: ${nextLabel}으로 변경`,
+        cls: 'btn-ghost-orange',
+        onClick: () => applyOrderChangeForce(id, nextOrder, teamKey, block.shortReason)
+      }
+    ]
+  );
+}
+
+function toggleOrder(id, teamKey = state.activeTeam) {
+  requestOrderChange(id, null, teamKey);
+}
 function toggleReady(id, teamKey = state.activeTeam) { const o = getOp(id, teamKey); if (o && o.currentWounds>0) { o.ready = !o.ready; o.remAp = o.ready ? getMaxAp(o) : 0; saveState(); renderOperatives(); } }
 function toggleDropped(id, teamKey = state.activeTeam) { const o = getOp(id, teamKey); if (o) { o.dropped = !o.dropped; saveState(); renderOperatives(); } }
 function toggleInspiring(id, teamKey = state.activeTeam) { const o = getOp(id, teamKey); if (o) { o.inspiring = !o.inspiring; saveState(); renderOperatives(); } }
