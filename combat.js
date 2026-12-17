@@ -1836,8 +1836,14 @@ function openCombat(attackerId, mode, prefProfileName = '', teamKey = state.acti
   if (titleEl) titleEl.textContent = `${mode === 'ranged' ? '사격' : '근접'} · ${attacker.name}`;
   modalEl.style.zIndex = '74';
   modalEl.classList.remove('hidden');
+  if (mode === 'ranged' && opts && opts.openBeforeRoll) {
+    combat.rangedPopupOpen = true;
+  }
   try {
     renderCombat();
+    if (combat && combat.mode === 'ranged' && combat.rangedPopupOpen && typeof renderRangedFocusModal === 'function') {
+      renderRangedFocusModal();
+    }
   } catch (err) {
     console.error('[renderCombat]', err);
     if (typeof toastWarn === 'function') toastWarn(`전투 해결기 표시 오류: ${err && err.message ? err.message : err}`);
@@ -2394,10 +2400,7 @@ function renderCombat() {
 function renderRangedFocusModal() {
   if (!combat || combat.mode !== 'ranged') return;
   const rf = document.getElementById('modal-ranged-focus');
-  if (!Array.isArray(combat.atkDice) || !combat.atkDice.length) {
-    if (rf) rf.classList.add('hidden');
-    return;
-  }
+  if (!rf) return;
 
   const attacker = getOp(combat.attackerId, combat.atkTeam);
   const target = combat.targetId ? getOp(combat.targetId, combat.defTeam) : null;
@@ -2420,7 +2423,8 @@ function renderRangedFocusModal() {
   const rollAtkCount = Math.max(0, effAtkCount - accInfo.total);
   const accTagTxt = accInfo.total > 0 ? ` + 자동${accInfo.total}` : '';
 
-  const activeAtk = combat.atkDice.filter(d => !d.discarded);
+  const hasAtkDice = Array.isArray(combat.atkDice) && combat.atkDice.length > 0;
+  const activeAtk = hasAtkDice ? combat.atkDice.filter(d => !d.discarded) : [];
   const atkCrits = activeAtk.filter(d => d.res === 'crit').length;
   const atkHits = activeAtk.filter(d => d.res === 'hit').length;
   const atkMisses = activeAtk.filter(d => d.res === 'miss').length;
@@ -2432,43 +2436,65 @@ function renderRangedFocusModal() {
     titleEl.textContent = `${attacker.name} → ${target ? target.name : '대상 미선택'} (${prof.name})`;
   }
 
-  let defSectionHtml = '';
+  // 좌측 박스: 공격자 주사위
+  const atkDiceBoxHtml = `
+    <div class="card space-y-2" style="padding:10px;border-color:rgba(245,158,11,0.45);">
+      <div class="flex items-center justify-between gap-1" style="flex-wrap:wrap;">
+        <span style="font-weight:900;font-size:12.5px;color:#fff;">공격자 주사위</span>
+        <span class="mono" style="font-size:10.5px;color:var(--orange);font-weight:800;">${rollAtkCount}D6${accTagTxt} · ${effHit}+</span>
+      </div>
+      ${hasAtkDice ? `
+        <div class="dice-row" style="gap:5px;margin:4px 0;">
+          ${combat.atkDice.map((d, i) => `
+            <div class="die ${d.auto?'die-auto':('die-'+d.res)} ${d.rerolled?'die-rerolled':''} die-anim" style="${d.discarded?'opacity:0.32;text-decoration:line-through;':''}" onclick="${d.auto?'':`rerollAttackDie(${i})`}">
+              <span>${d.auto?'✓':d.val}</span>
+              <span class="die-tag">${d.discarded?'제거':(d.auto?'보전':(d.autoKeywordPromoted==='punishing'?'맹공':(d.res==='crit'?'결정':(d.res==='hit'?'성공':'실패'))))}</span>
+            </div>
+          `).join('')}
+        </div>
+        <div style="font-size:10.5px;color:#cbd5e1;text-align:center;">
+          결정 <b>${atkCrits}</b> · 성공 <b>${atkHits}</b> · 실패 <b>${atkMisses}</b>
+        </div>
+        <div class="flex justify-center gap-1 mt-1" style="flex-wrap:wrap;">
+          ${(wr.balanced || combat.extraBalanced) ? `<button type="button" class="btn btn-xs btn-ghost-emerald" style="min-height:24px;padding:1px 6px;font-size:10px;" ${combat.balancedUsed?'disabled':''} onclick="rerollBalanced()">↻균형${combat.balancedUsed?'✓':''}</button>` : ''}
+          ${(wr.ceaseless || combat.extraCeaseless) ? `<button type="button" class="btn btn-xs btn-ghost-cyan" style="min-height:24px;padding:1px 6px;font-size:10px;" ${combat.ceaselessUsed?'disabled':''} onclick="rerollCeaseless()">↻집요${combat.ceaselessUsed?'✓':''}</button>` : ''}
+          ${(wr.relentless || combat.extraRelentless) ? `<button type="button" class="btn btn-xs btn-ghost-emerald" style="min-height:24px;padding:1px 6px;font-size:10px;" ${combat.relentlessUsed?'disabled':''} onclick="rerollRelentless()">↻혹독${combat.relentlessUsed?'✓':''}</button>` : ''}
+          <button type="button" class="btn btn-xs btn-ghost-orange" style="min-height:24px;padding:1px 6px;font-size:10px;" onclick="cpRerollAttack()">↻지휘(-1CP)</button>
+        </div>
+      ` : `
+        <div class="text-center" style="padding:14px 4px;font-size:11.5px;color:var(--dim);">
+          아래 <b>주사위 굴리기</b> 버튼을 눌러 공격 주사위를 굴리세요.
+        </div>
+      `}
+    </div>`;
+
+  // 우측 박스: 방어자 주사위
+  let defDiceBoxHtml = '';
   if (!target) {
-    defSectionHtml = `
-      <div class="card text-center" style="padding:12px;font-size:12px;color:var(--muted);">
-        선택된 방어 대상이 없습니다. [설정 창]에서 대상을 먼저 선택해 주세요.
+    defDiceBoxHtml = `
+      <div class="card space-y-2" style="padding:10px;border-color:rgba(6,182,212,0.35);">
+        <div class="flex items-center justify-between gap-1">
+          <span style="font-weight:900;font-size:12.5px;color:#fff;">방어자 주사위</span>
+          <span class="mono" style="font-size:10.5px;color:var(--muted);">대상 없음</span>
+        </div>
+        <div class="text-center" style="padding:14px 4px;font-size:11.5px;color:var(--dim);">[설정 창]에서 대상을 선택하세요.</div>
       </div>`;
   } else {
     const defStats = getShootingDefenseStats(target, prof, wr);
     const { coverAutoNorm, coverAutoCrit, defCount, effSv } = defStats;
-    const covLabel = (coverAutoCrit > 0 ? `결정적 엄폐${coverAutoCrit}` : '') + (coverAutoNorm > 0 ? `${coverAutoCrit>0?'+':''}엄폐${coverAutoNorm}` : '');
+    const covLabel = (coverAutoCrit > 0 ? `결정엄폐${coverAutoCrit}` : '') + (coverAutoNorm > 0 ? `${coverAutoCrit>0?'+':''}엄폐${coverAutoNorm}` : '');
+    const defCritCnt = (combat.defDice || []).filter(d => !d.discarded && d.res === 'crit').length + coverAutoCrit;
+    const defHitCnt = (combat.defDice || []).filter(d => !d.discarded && d.res === 'hit').length + coverAutoNorm;
 
-    if (!combat.defRolled) {
-      defSectionHtml = `
-        <div class="card space-y-2" style="padding:12px;">
-          <div class="flex items-center justify-between gap-1">
-            <span style="font-weight:900;font-size:13px;color:#fff;">2. 방어 굴림 대기 (${defCount}D6${covLabel?` + ${covLabel}`:''} · SV ${effSv}+)</span>
-            <button type="button" class="btn btn-xs btn-ghost-cyan" onclick="manualCheckCombatAbilities('defense')">방어 특성</button>
-          </div>
-          <div class="rule-alert" style="font-size:12px;line-height:1.5;">
-            <div>• <b>공격 유효 성공:</b> 결정적 성공 <b style="color:var(--orange);">${atkCrits}</b> · 일반 성공 <b style="color:var(--cyan);">${atkHits}</b> · 실패 ${atkMisses}${devDamage ? ` · <b style="color:#fca5a5;">모탈 ${devDamage}</b>` : ''}</div>
-            <div>• 아래 <b>방어 주사위 굴리기</b> 버튼을 누르면 방어 주사위와 최종 데미지가 즉시 계산됩니다.</div>
-          </div>
-        </div>`;
-    } else {
-      const defCritCnt = (combat.defDice || []).filter(d => !d.discarded && d.res === 'crit').length + coverAutoCrit;
-      const defHitCnt = (combat.defDice || []).filter(d => !d.discarded && d.res === 'hit').length + coverAutoNorm;
-      defSectionHtml = `
-        <div class="card space-y-2" style="padding:12px;">
-          <div class="flex items-center justify-between gap-1 mb-1">
-            <span style="font-weight:900;font-size:13px;color:#fff;">2. 방어 굴림 (${defCount}D6${covLabel?` + ${covLabel}`:''} · SV ${effSv}+)</span>
-            <div class="flex gap-1">
-              <button type="button" class="btn btn-xs btn-ghost-cyan" onclick="manualCheckCombatAbilities('defense')">방어 특성</button>
-              <button type="button" class="btn btn-xs" onclick="triggerCombatDefense(${isNpoDef?'true':'false'})" title="방어 주사위 새로 굴리기">↻ 재굴림</button>
-            </div>
-          </div>
-          <div class="dice-row">
-            ${Array.from({length:coverAutoCrit}).map(() => `<div class="die die-crit"><span>✓</span><span class="die-tag">결정적 엄폐</span></div>`).join('')}
+    defDiceBoxHtml = `
+      <div class="card space-y-2" style="padding:10px;border-color:rgba(6,182,212,0.45);">
+        <div class="flex items-center justify-between gap-1" style="flex-wrap:wrap;">
+          <span style="font-weight:900;font-size:12.5px;color:#fff;">방어자 주사위</span>
+          <span class="mono" style="font-size:10.5px;color:var(--cyan);font-weight:800;">${defCount}D6${covLabel?`+${covLabel}`:''} · SV${effSv}+</span>
+        </div>
+        ${combat.defRolled ? `
+          <div class="dice-row" style="gap:5px;margin:4px 0;">
+            ${Array.from({length:coverAutoCrit}).map(() => `<div class="die die-crit"><span>✓</span><span class="die-tag">결정엄폐</span></div>`).join('')}
             ${Array.from({length:coverAutoNorm}).map(() => `<div class="die die-auto"><span>✓</span><span class="die-tag">엄폐</span></div>`).join('')}
             ${combat.defDice.map((d, i) => `
               <div class="die die-${d.res} ${d.rerolled?'die-rerolled':''} die-anim" onclick="rerollDefenseDie(${i})">
@@ -2477,83 +2503,89 @@ function renderRangedFocusModal() {
               </div>
             `).join('')}
           </div>
-          <div class="text-center" style="font-size:11px;color:var(--muted);">방어 성공: 결정적 ${defCritCnt} · 방호 ${defHitCnt} (주사위 탭 시 개별 재굴림)</div>
-          <div class="flex justify-center gap-2 mt-1" style="flex-wrap:wrap;">
-            ${((combat.defFreeReroll || 0) + (combat.ployDefFreeReroll || 0)) > 0 ? `<button type="button" class="btn btn-xs btn-ghost-emerald tut-pulse" onclick="freeRerollDefense()">무료 방어 재굴림 (남음 ${(combat.defFreeReroll || 0) + (combat.ployDefFreeReroll || 0)} · 0 CP)</button>` : ''}
-            ${(combat.aodIndomitusAvail && !combat.aodIndomitusUsedThisCombat && combat.defDice.filter(d => !d.discarded && d.res === 'miss').length >= 2) ? `<button type="button" class="btn btn-xs btn-ghost-cyan tut-pulse" onclick="useAodIndomitusInCombat()">인도미투스 (실패2→방어1)</button>` : ''}
-            ${(combat.legFickleDefAvail && !combat.legFickleUsedThisCombat && combat.defDice.some(d => !d.discarded && d.res === 'crit') && combat.defDice.some(d => !d.discarded && d.res === 'miss')) ? `<button type="button" class="btn btn-xs btn-ghost-cyan tut-pulse" onclick="useLegFickleDefInCombat()">변덕스러운 운명 (실패1→방어1)</button>` : ''}
-            ${!isNpoDef ? `<button type="button" class="btn btn-xs btn-ghost-orange" onclick="cpRerollDefense()">↻ 방어자 지휘 재굴림 (-1 CP)</button>` : ''}
+          <div style="font-size:10.5px;color:#cbd5e1;text-align:center;">
+            방어 성공: 결정 <b>${defCritCnt}</b> · 방호 <b>${defHitCnt}</b>
           </div>
-        </div>
+          ${!isNpoDef ? `<div class="flex justify-center mt-1"><button type="button" class="btn btn-xs btn-ghost-orange" style="min-height:24px;padding:1px 6px;font-size:10px;" onclick="cpRerollDefense()">↻지휘(-1CP)</button></div>` : ''}
+        ` : `
+          <div class="text-center" style="padding:14px 4px;font-size:11.5px;color:var(--dim);">
+            ${hasAtkDice ? '공격 주사위 확인 후 아래 버튼으로 방어 주사위를 굴리세요.' : '공격 주사위 굴림 후 방어 주사위를 굴립니다.'}
+          </div>
+        `}
+      </div>`;
+  }
 
-        <div class="rule-alert-cyan text-center" style="padding:12px;">
-          <div style="font-size:11.5px;color:var(--muted);">3. 최종 관통 데미지 · ${esc(target.name)} (${target.currentWounds}/${target.maxWounds}W · 모탈 ${devDamage} 포함${combat.toxicBonus?' · Toxic +1/+1':''})</div>
-          <div class="mono" style="font-size:28px;font-weight:900;color:var(--red);margin:4px 0;">${combat.finalDamage} DMG</div>
-          <div style="font-size:11px;color:#cbd5e1;">적용 후 예상 체력: <b style="color:${Math.max(0, target.currentWounds - combat.finalDamage) === 0 ? '#fca5a5' : '#6ee7b7'};">${Math.max(0, target.currentWounds - combat.finalDamage)} / ${target.maxWounds}W</b></div>
-          ${(combat.cancelLines && combat.cancelLines.length) ? `<div class="cb-cancel-box mt-2">${combat.cancelLines.map(ln => `<div>• ${esc(ln)}</div>`).join('')}</div>` : ''}
-          ${combat.npoDefNote ? `<div class="npo-reason-box mt-2 text-left" style="font-size:11px;">${combat.npoDefNote}</div>` : ''}
-        </div>`;
-    }
+  // 하단 통합 박스: 데미지 총합
+  let dmgSummaryHtml = '';
+  if (!target) {
+    dmgSummaryHtml = `
+      <div class="rule-alert text-center" style="padding:12px;">
+        <div style="font-weight:900;font-size:13px;color:var(--orange);">데미지 총합</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:4px;">방어 대상이 선택되지 않았습니다.</div>
+      </div>`;
+  } else if (!hasAtkDice) {
+    dmgSummaryHtml = `
+      <div class="rule-alert text-center" style="padding:12px;">
+        <div style="font-weight:900;font-size:13px;color:var(--orange);">데미지 총합</div>
+        <div style="font-size:12px;color:#cbd5e1;margin-top:4px;">무기 <b>${esc(prof.name)}</b> (${prof.atk}A · ${effHit}+ · ${esc(prof.dmg)}) → <b>${esc(target.name)}</b> (${target.currentWounds}/${target.maxWounds}W)</div>
+      </div>`;
+  } else if (!combat.defRolled) {
+    dmgSummaryHtml = `
+      <div class="rule-alert text-center" style="padding:12px;">
+        <div style="font-weight:900;font-size:13px;color:var(--orange);">데미지 총합 (방어 대기 중)</div>
+        <div style="font-size:12px;color:#e2e8f0;margin-top:4px;">공격 성공: 결정 <b>${atkCrits}</b> · 일반 <b>${atkHits}</b>${devDamage ? ` · 모탈 <b>${devDamage}</b>` : ''} → 방어 굴림 후 확정</div>
+      </div>`;
+  } else {
+    const nextHp = Math.max(0, target.currentWounds - combat.finalDamage);
+    dmgSummaryHtml = `
+      <div class="rule-alert-cyan text-center" style="padding:12px;">
+        <div style="font-size:11px;color:var(--muted);font-weight:800;">데미지 총합 · ${esc(target.name)} (${target.currentWounds}/${target.maxWounds}W → <b style="color:${nextHp===0?'#fca5a5':'#6ee7b7'};">${nextHp}W</b>)</div>
+        <div class="mono" style="font-size:28px;font-weight:900;color:var(--red);margin:4px 0;">${combat.finalDamage} DMG</div>
+        ${devDamage ? `<div style="font-size:11px;color:#fde68a;">모탈 운드 ${devDamage} 포함</div>` : ''}
+        ${(combat.cancelLines && combat.cancelLines.length) ? `<div class="cb-cancel-box mt-2">${combat.cancelLines.map(ln => `<div>• ${esc(ln)}</div>`).join('')}</div>` : ''}
+        ${combat.npoDefNote ? `<div class="npo-reason-box mt-2 text-left" style="font-size:10.5px;">${combat.npoDefNote}</div>` : ''}
+      </div>`;
   }
 
   const bodyEl = document.getElementById('rf-body');
   if (bodyEl) {
     bodyEl.innerHTML = `
-      <div class="flex items-center justify-between gap-2" style="background:rgba(15,23,42,0.75);border:1px solid var(--border);border-radius:10px;padding:7px 10px;font-size:11px;color:#cbd5e1;flex-wrap:wrap;">
-        <span>• <b>엄폐:</b> ${combat.cover ? (combat.coverType === 'heavy' ? '고밀도(중)' : '저밀도(경)') : 'OFF'} · <b>차폐:</b> ${(combat.obscured || combat.inSmoke || combat.ployObscured) ? 'ON' : 'OFF'} · <b>고지:</b> ${(combat.vantageLevel || 0) > 0 ? `${combat.vantageLevel}"+` : '동일'}</span>
-        <button type="button" class="btn btn-xs" style="min-height:24px;padding:1px 7px;" onclick="closeRangedFocusModal()">엄폐·고지 변경</button>
+      <div class="flex items-center justify-between gap-2" style="background:rgba(15,23,42,0.75);border:1px solid var(--border);border-radius:10px;padding:6px 10px;font-size:11px;color:#cbd5e1;flex-wrap:wrap;">
+        <span>엄폐: <b>${combat.cover ? (combat.coverType === 'heavy' ? '고밀도' : '저밀도') : 'OFF'}</b> · 차폐: <b>${(combat.obscured || combat.inSmoke || combat.ployObscured) ? 'ON' : 'OFF'}</b> · 고지: <b>${(combat.vantageLevel || 0) > 0 ? `${combat.vantageLevel}"+` : '동일'}</b></span>
+        <button type="button" class="btn btn-xs" style="min-height:24px;padding:1px 7px;" onclick="closeRangedFocusModal()">설정 변경</button>
       </div>
-
-      <div class="card" style="padding:12px;">
-        <div class="flex items-center justify-between gap-1 mb-2">
-          <span style="font-weight:900;font-size:13px;color:#fff;">1. 공격 굴림 (${rollAtkCount}D6${accTagTxt} · ${effHit}+)</span>
-          <div class="flex gap-1">
-            <button type="button" class="btn btn-xs btn-ghost-orange" onclick="manualCheckCombatAbilities('attack')">공격 특성</button>
-            <button type="button" class="btn btn-xs" onclick="rollCombatAttack()" title="공격 주사위 새로 굴리기">↻ 재굴림</button>
-          </div>
-        </div>
-        <div class="dice-row">
-          ${combat.atkDice.map((d, i) => `
-            <div class="die ${d.auto?'die-auto':('die-'+d.res)} ${d.rerolled?'die-rerolled':''} die-anim" style="${d.discarded?'opacity:0.32;text-decoration:line-through;':''}" onclick="${d.auto?'':`rerollAttackDie(${i})`}">
-              <span>${d.auto?'✓':d.val}</span>
-              <span class="die-tag">${d.discarded?'제거':(d.auto?'보전':(d.autoKeywordPromoted==='punishing'?'맹공':(d.res==='crit'?'결정':(d.res==='hit'?'성공':'실패'))))}</span>
-            </div>
-          `).join('')}
-        </div>
-        <div class="text-center mt-1" style="font-size:11px;color:var(--muted);">공격 성공: 결정적 ${atkCrits} · 일반 ${atkHits} · 실패 ${atkMisses} (주사위 탭 시 개별 재굴림)</div>
-        <div class="flex justify-center gap-2 mt-2" style="flex-wrap:wrap;">
-          ${(wr.balanced || combat.extraBalanced) ? `<button type="button" class="btn btn-xs btn-ghost-emerald" ${combat.balancedUsed?'disabled':''} onclick="rerollBalanced()">↻ Balanced ${combat.balancedUsed?'(사용됨)':'(무료 1개)'}</button>` : ''}
-          ${(wr.ceaseless || combat.extraCeaseless) ? `<button type="button" class="btn btn-xs btn-ghost-cyan" ${combat.ceaselessUsed?'disabled':''} onclick="rerollCeaseless()">↻ Ceaseless ${combat.ceaselessUsed?'(사용됨)':'(실패 눈 일괄)'}</button>` : ''}
-          ${(wr.relentless || combat.extraRelentless) ? `<button type="button" class="btn btn-xs btn-ghost-emerald" ${combat.relentlessUsed?'disabled':''} onclick="rerollRelentless()">↻ Relentless ${combat.relentlessUsed?'(사용됨)':'(실패 전부)'}</button>` : ''}
-          ${(combat.aodPuritySealAvail && !combat.aodPuritySealUsedThisCombat && combat.atkDice.filter(d => !d.auto && !d.discarded && !d.used && d.res === 'miss').length >= 2) ? `<button type="button" class="btn btn-xs btn-ghost-emerald tut-pulse" onclick="usePuritySealInCombat()">순결의 인장 (실패2→성공1)</button>` : ''}${(combat.ksRelicAvail && !combat.ksRelicUsedThisCombat && combat.atkDice.filter(d => !d.auto && !d.discarded && !d.used && d.res === 'miss').length >= 2) ? `<button type="button" class="btn btn-xs btn-ghost-emerald tut-pulse" onclick="useKasrkinRelicInCombat()">카디아 성유물 (실패2→성공1)</button>` : ''}${(combat.legChaosTalismanAvail && !combat.legChaosTalismanUsedThisCombat && combat.atkDice.filter(d => !d.auto && !d.discarded && !d.used && d.res === 'miss').length >= 2) ? `<button type="button" class="btn btn-xs btn-ghost-orange tut-pulse" onclick="useChaosTalismanInCombat()">카오스 부적 (자해D3·성공1)</button>` : ''}
-          <button type="button" class="btn btn-xs btn-ghost-orange" onclick="cpRerollAttack()">↻ 지휘 재굴림 (-1 CP)</button>
-        </div>
+      <div class="rf-dual-grid">
+        ${atkDiceBoxHtml}
+        ${defDiceBoxHtml}
       </div>
-
-      ${defSectionHtml}
+      ${dmgSummaryHtml}
     `;
   }
 
+  // 하단 고정 단일 버튼: 같은 손가락 위치에서 단계별 전환
   const footEl = document.getElementById('rf-foot');
-  if (footEl && target) {
-    const ds = getShootingDefenseStats(target, prof, wr);
-    if (!combat.defRolled) {
+  if (footEl) {
+    if (!hasAtkDice) {
+      const costSuffix = (combat.fromControl && !combat.apCommitted)
+        ? (combat.isFreeOverride ? ' (무료)' : (combat.usedGuard ? ' (엄호)' : ' (-1 AP)'))
+        : '';
+      footEl.innerHTML = `<button type="button" class="btn btn-orange w-full tut-pulse" style="min-height:48px;font-size:14.5px;font-weight:900;" onclick="rollCombatAttack()">주사위 굴리기 · 공격${costSuffix}</button>`;
+    } else if (target && !combat.defRolled) {
+      const ds = getShootingDefenseStats(target, prof, wr);
       footEl.innerHTML = isNpoDef
-        ? `<button type="button" class="btn btn-cyan w-full tut-pulse" style="min-height:46px;font-size:14px;" onclick="triggerCombatDefense(true)">NPO 자동 방어 굴리기 (${ds.defCount}D6 · SV ${ds.effSv}+)</button>`
-        : `<button type="button" class="btn btn-emerald w-full tut-pulse" style="min-height:46px;font-size:14px;" onclick="triggerCombatDefense(false)">방어 주사위 굴리기 (${ds.defCount}D6 · SV ${ds.effSv}+)</button>`;
+        ? `<button type="button" class="btn btn-cyan w-full tut-pulse" style="min-height:48px;font-size:14.5px;font-weight:900;" onclick="triggerCombatDefense(true)">주사위 굴리기 · NPO 방어 (${ds.defCount}D6)</button>`
+        : `<button type="button" class="btn btn-emerald w-full tut-pulse" style="min-height:48px;font-size:14.5px;font-weight:900;" onclick="triggerCombatDefense(false)">주사위 굴리기 · 방어 (${ds.defCount}D6)</button>`;
+    } else if (target && combat.defRolled) {
+      footEl.innerHTML = `<button type="button" class="btn btn-red w-full tut-pulse" style="min-height:48px;font-size:14.5px;font-weight:900;" onclick="applyCombatDamage()">피해 적용 · 나가기 (${combat.finalDamage} DMG)</button>`;
     } else {
-      footEl.innerHTML = `<button type="button" class="btn btn-red w-full tut-pulse" style="min-height:46px;font-size:14px;" onclick="applyCombatDamage()">${esc(target.name)}에게 ${combat.finalDamage} 피해 적용 완료</button>`;
+      footEl.innerHTML = `<button type="button" class="btn w-full" style="min-height:48px;font-size:14px;" onclick="closeRangedFocusModal()">설정 창으로 돌아가기</button>`;
     }
-  } else if (footEl) {
-    footEl.innerHTML = `<button type="button" class="btn w-full" style="min-height:44px;" onclick="closeRangedFocusModal()">설정 창으로 돌아가기</button>`;
+    footEl.classList.remove('hidden');
   }
 
-  if (rf) {
-    rf.style.zIndex = '75';
-    rf.classList.remove('hidden');
-  }
+  rf.style.zIndex = '75';
+  rf.classList.remove('hidden');
 }
-
 function getActiveMeleeDieIndex() {
   if (!combat || combat.mode !== 'melee') return -1;
   const myDice = combat.meleeTurn === 'atk' ? combat.atkDice : combat.defMeleeDice;

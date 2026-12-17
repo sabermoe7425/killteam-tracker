@@ -1127,7 +1127,8 @@ function launchAttackFromControl(opId, mode, profileName, teamKey, isFreeOverrid
       fromControl: true,
       isFreeOverride: !!isFreeOverride,
       usedGuard,
-      guardInterruptOutOfTurn
+      guardInterruptOutOfTurn,
+      openBeforeRoll: mode === 'ranged'
     });
     const cbModal = document.getElementById('modal-combat');
     if (opened !== false && cbModal && !cbModal.classList.contains('hidden')) {
