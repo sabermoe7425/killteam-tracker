@@ -2562,23 +2562,23 @@ function renderRangedFocusModal() {
     `;
   }
 
-  // 하단 고정 단일 버튼: 같은 손가락 위치에서 단계별 전환
+  // 하단 고정 단일 버튼: 팝업 고정 높이 하단에 1px도 움직이지 않도록 고정
   const footEl = document.getElementById('rf-foot');
   if (footEl) {
     if (!hasAtkDice) {
       const costSuffix = (combat.fromControl && !combat.apCommitted)
         ? (combat.isFreeOverride ? ' (무료)' : (combat.usedGuard ? ' (엄호)' : ' (-1 AP)'))
         : '';
-      footEl.innerHTML = `<button type="button" class="btn btn-orange w-full tut-pulse" style="min-height:48px;font-size:14.5px;font-weight:900;" onclick="rollCombatAttack()">주사위 굴리기 · 공격${costSuffix}</button>`;
+      footEl.innerHTML = `<button type="button" class="btn btn-orange w-full tut-pulse" style="height:50px;min-height:50px;font-size:14.5px;font-weight:900;" onclick="rollCombatAttack()">주사위 굴리기 · 공격${costSuffix}</button>`;
     } else if (target && !combat.defRolled) {
       const ds = getShootingDefenseStats(target, prof, wr);
       footEl.innerHTML = isNpoDef
-        ? `<button type="button" class="btn btn-cyan w-full tut-pulse" style="min-height:48px;font-size:14.5px;font-weight:900;" onclick="triggerCombatDefense(true)">주사위 굴리기 · NPO 방어 (${ds.defCount}D6)</button>`
-        : `<button type="button" class="btn btn-emerald w-full tut-pulse" style="min-height:48px;font-size:14.5px;font-weight:900;" onclick="triggerCombatDefense(false)">주사위 굴리기 · 방어 (${ds.defCount}D6)</button>`;
+        ? `<button type="button" class="btn btn-cyan w-full tut-pulse" style="height:50px;min-height:50px;font-size:14.5px;font-weight:900;" onclick="triggerCombatDefense(true)">주사위 굴리기 · NPO 방어 (${ds.defCount}D6)</button>`
+        : `<button type="button" class="btn btn-emerald w-full tut-pulse" style="height:50px;min-height:50px;font-size:14.5px;font-weight:900;" onclick="triggerCombatDefense(false)">주사위 굴리기 · 방어 (${ds.defCount}D6)</button>`;
     } else if (target && combat.defRolled) {
-      footEl.innerHTML = `<button type="button" class="btn btn-red w-full tut-pulse" style="min-height:48px;font-size:14.5px;font-weight:900;" onclick="applyCombatDamage()">피해 적용 · 나가기 (${combat.finalDamage} DMG)</button>`;
+      footEl.innerHTML = `<button type="button" class="btn btn-red w-full tut-pulse" style="height:50px;min-height:50px;font-size:14.5px;font-weight:900;" onclick="applyCombatDamage()">피해 적용 · 나가기 (${combat.finalDamage} DMG)</button>`;
     } else {
-      footEl.innerHTML = `<button type="button" class="btn w-full" style="min-height:48px;font-size:14px;" onclick="closeRangedFocusModal()">설정 창으로 돌아가기</button>`;
+      footEl.innerHTML = `<button type="button" class="btn w-full" style="height:50px;min-height:50px;font-size:14px;" onclick="closeRangedFocusModal()">설정 창으로 돌아가기</button>`;
     }
     footEl.classList.remove('hidden');
   }
