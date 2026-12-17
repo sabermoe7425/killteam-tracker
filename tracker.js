@@ -302,8 +302,17 @@ function buildFactionBannerHtml(team, teamKey) {
         </div>
       </div>`;
   } else if (team.factionId === 'tempestus_aquilons') {
-    const airCnt = (team.operatives || []).filter(o => o.currentWounds > 0 && !o.dropped).length;
-    return `<button type="button" class="badge badge-cyan w-full" style="justify-content:space-between;padding:6px 10px;cursor:pointer;" onclick="openRulePopup('trait','강하 투입',event)"><span style="display:inline-flex;align-items:center;gap:5px;">${ktFactionTokenSvg('aq_drop', 16)}<span>강하 투입 · 공중 대기 ${airCnt}명</span></span><span style="opacity:0.85;">설명 ?</span></button>`;
+    const aq = getAquilonDropStats(team);
+    const tpWarn = (state.tp === 1 && aq.tp1NeedMore > 0)
+      ? `TP1 +${aq.tp1NeedMore}명 착지 필요`
+      : ((state.tp === 2 && aq.airAlive > 0)
+        ? `TP2 전원 착지 필수`
+        : (aq.airAlive === 0 ? '전원 지상 전개' : `마커 ${aq.markersNow}개`));
+    return `
+      <div class="flex items-center justify-between gap-2" style="background:rgba(6,182,212,0.12);border:1px solid ${((state.tp===2 && aq.airAlive>0) || (state.tp===1 && aq.tp1NeedMore>0)) ? 'rgba(245,158,11,0.65)' : 'rgba(6,182,212,0.5)'};border-radius:10px;padding:5px 8px;">
+        <button type="button" class="rule-pill rule-pill-cyan" style="display:inline-flex;align-items:center;gap:4px;min-width:0;" onclick="openRulePopup('trait','강하 투입',event)">${ktFactionTokenSvg('aq_drop', 15)}<span class="truncate">지상 ${aq.groundAlive} · 공중 ${aq.airAlive} · ${tpWarn}</span></button>
+        <button type="button" class="btn btn-xs btn-cyan shrink-0" style="min-height:26px;padding:2px 8px;" onclick="openAquilonDeployModal('${teamKey}')">배치 설정</button>
+      </div>`;
   } else if (team.factionId === 'legionaries') {
     const cnts = {};
     (team.operatives || []).forEach(o => { if (o.chaosMark) cnts[o.chaosMark] = (cnts[o.chaosMark] || 0) + 1; });
@@ -421,6 +430,9 @@ function buildOperativeCardHtml(op, team, teamKey) {
   if (team.factionId === 'tempestus_aquilons') {
     const lbl = op.dropped ? '강하 완료' : '공중 대기';
     livePills.push(`<button type="button" class="rule-pill pill-live-status ${op.dropped ? 'rule-pill-cyan' : ''}" onclick="openRulePopup('trait','${op.dropped ? '강하 완료' : '공중 대기'}',event)">${ktFactionTokenSvg('aq_drop', 15)}<span>${lbl}</span></button>`);
+    if (op.dropped && op.dropObscuredTp === state.tp) {
+      livePills.push(`<button type="button" class="status-tok status-tok-purple" style="cursor:pointer;" onclick="openRulePopup('trait','강하 투입',event)"><span>착지 차폐</span></button>`);
+    }
   }
   if (op.chaosMark && typeof getChaosMarkInfo === 'function') {
     const mk = getChaosMarkInfo(op.chaosMark);
@@ -645,6 +657,8 @@ function captureOpActivationSnapshot(op) {
       lastShotWasBolt: !!op.lastShotWasBolt,
       shotBoltLog: clone(op.shotBoltLog || []),
       order: op.order,
+      dropped: !!op.dropped,
+      dropObscuredTp: op.dropObscuredTp || 0,
       wasCounteracting: !!op.counteracting
     };
   }
@@ -683,6 +697,8 @@ function cancelOpActivationAndClose(teamKey, opId) {
       op.shotBoltLog = Array.isArray(snap.shotBoltLog) ? clone(snap.shotBoltLog) : [];
       op.lastShotWasBolt = op.shotBoltLog.length ? op.shotBoltLog.some(Boolean) : !!snap.lastShotWasBolt;
       if (snap.order) op.order = snap.order;
+      if (typeof snap.dropped === 'boolean') op.dropped = snap.dropped;
+      op.dropObscuredTp = snap.dropObscuredTp || 0;
       if (op.currentWounds > 0) op.ready = true;
     } else {
       op.remAp = getMaxAp(op);
@@ -965,6 +981,10 @@ function undoLastAction() {
     const apCap = op.counteracting ? 1 : getMaxAp(op);
     op.remAp = Math.min(apCap, getRemAp(op) + refund);
     if ((last === '엄호' || last === '엄호') && op.statusTags) op.statusTags.guard = false;
+    if (poppedHist && poppedHist.isDropLand) {
+      op.dropped = false;
+      op.dropObscuredTp = 0;
+    }
     if (last === '사격') {
       if (op.shotBoltLog.length > 0) op.shotBoltLog.pop();
       op.lastShotWasBolt = op.shotBoltLog.some(Boolean);
@@ -1348,6 +1368,7 @@ function finishCounteractActivation(teamKey, opId) {
   op.endRemAp = getRemAp(op);
   op.counteracting = false;
   op.counteracted = true;
+  op.dropObscuredTp = 0;
   op.remAp = 0;
   op.heavyShotType = '';
   op.lastShotWasBolt = false;
@@ -1462,6 +1483,9 @@ function renderOpControlModal() {
   if (op.statusTags && op.statusTags.stunned) ocStatusTokens.push(`<button type="button" class="kt-common-tok kt-tok-stun" style="cursor:pointer;" onclick="openRulePopup('trait','혼미',event)">${ktTokenSvg('stun', 18)}<span>혼미 -1AP</span></button>`);
   if (op.statusTags && op.statusTags.carrying) ocStatusTokens.push(`<button type="button" class="kt-common-tok kt-tok-carry" style="cursor:pointer;" onclick="openRulePopup('trait','마커 운반',event)">${ktTokenSvg('carry', 18)}<span>운반</span></button>`);
   if (op.counteracted) ocStatusTokens.push(`<button type="button" class="kt-common-tok kt-tok-counteract" style="cursor:pointer;" onclick="openRulePopup('trait','대응 완료',event)">${ktTokenSvg('counteract', 18)}<span>대응 완료</span></button>`);
+  if (team.factionId === 'tempestus_aquilons' && op.dropped && op.dropObscuredTp === state.tp) {
+    ocStatusTokens.push(`<button type="button" class="status-tok status-tok-purple" style="cursor:pointer;" onclick="openRulePopup('trait','강하 투입',event)"><span>착지 차폐 (TP ${state.tp})</span></button>`);
+  }
 
   const orderBlock = dead ? { shortReason: '무력화 상태' } : getOrderChangeBlockInfo(op, teamKey);
   document.getElementById('oc-ap-strip').innerHTML = `
@@ -1533,10 +1557,11 @@ function renderOpControlModal() {
     const heavyBlocksFall = !!hShot;
     const canStealthCharge = (tr.tags || []).some(t => t.includes('은폐 돌격')) || (op.silentKillersTp === state.tp);
     const concealBlocksCharge = (op.order === 'conceal' && !canStealthCharge);
-    const repBlocked = isImmobileOp || readOnlyTurn || usedRep || usedCharge || usedFall || heavyBlocksRep;
-    const dashBlocked = isImmobileOp || readOnlyTurn || usedDash || usedCharge || heavyBlocksDash;
-    const chargeBlocked = isImmobileOp || readOnlyTurn || usedRep || usedDash || usedCharge || usedFall || heavyBlocksCharge || concealBlocksCharge;
-    const fallBlocked = isImmobileOp || readOnlyTurn || usedRep || usedCharge || usedFall || heavyBlocksFall;
+    const isAirborneOp = (team.factionId === 'tempestus_aquilons' && !op.dropped && !dead);
+    const repBlocked = isAirborneOp || isImmobileOp || readOnlyTurn || usedRep || usedCharge || usedFall || heavyBlocksRep;
+    const dashBlocked = isAirborneOp || isImmobileOp || readOnlyTurn || usedDash || usedCharge || heavyBlocksDash;
+    const chargeBlocked = isAirborneOp || isImmobileOp || readOnlyTurn || usedRep || usedDash || usedCharge || usedFall || heavyBlocksCharge || concealBlocksCharge;
+    const fallBlocked = isAirborneOp || isImmobileOp || readOnlyTurn || usedRep || usedCharge || usedFall || heavyBlocksFall;
 
     let rtBlock = '';
     if (op.isRedTerror) {
@@ -1556,7 +1581,9 @@ function renderOpControlModal() {
         </div>`;
     }
 
+    const aqAirborneCardHtml = isAirborneOp ? buildAquilonAirbornePanelHtml(op, team, teamKey, readOnlyTurn, remAp) : '';
     body.innerHTML = `
+      ${aqAirborneCardHtml}
       ${isCt ? `
         <div class="cond-check-box" style="padding:8px 10px;">
           <div class="cond-check-title">대응 수행 중 · 무료 1 AP · 이동 최대 2" 제한 (엄호 불가 · 중화기 이동제한 동일)</div>
@@ -1701,18 +1728,21 @@ function renderOpControlModal() {
     const allowFree = !!(opControlCtx && opControlCtx.allowFreeAttack);
     const hasGuard = !!(op.statusTags && op.statusTags.guard);
 
-    const guardInterruptMode = !dead && readOnlyTurn && hasGuard;
+    const isAirborneOp = (team.factionId === 'tempestus_aquilons' && !op.dropped && !dead);
+    const guardInterruptMode = !dead && !isAirborneOp && readOnlyTurn && hasGuard;
     const wRows = [];
     ws.forEach(w => {
       (w.profiles || []).forEach(p => {
         const lim = getWeaponRemUses(op, p);
         const exhausted = lim && lim.rem <= 0;
         const pwr = parseWeaponRules(p.wr);
-        const ruleReason = allowFree
-          ? ''
-          : (guardInterruptMode
-            ? ((w.type === 'ranged' && op.order === 'conceal' && !pwr.silent) ? '은폐 중 비소음 불가' : '')
-            : getWeaponAttackBlockReason(op, team, w, p, used, movedAny));
+        const ruleReason = isAirborneOp
+          ? '공중 대기 중 (착지 필요)'
+          : (allowFree
+            ? ''
+            : (guardInterruptMode
+              ? ((w.type === 'ranged' && op.order === 'conceal' && !pwr.silent) ? '은폐 중 비소음 불가' : '')
+              : getWeaponAttackBlockReason(op, team, w, p, used, movedAny)));
         const apBlocked = !guardInterruptMode && (remAp < 1 && !hasGuard && !allowFree);
         const turnBlocked = readOnlyTurn && !guardInterruptMode;
         const concealOnlyBlocked = !dead && !turnBlocked && !exhausted && !apBlocked && (ruleReason === '은폐 중 비소음 불가');
@@ -1746,8 +1776,10 @@ function renderOpControlModal() {
       });
     });
 
+    const aqAirborneAtkHtml = isAirborneOp ? buildAquilonAirbornePanelHtml(op, team, teamKey, readOnlyTurn, remAp) : '';
     body.innerHTML = `
-      ${op.order === 'conceal' ? `
+      ${aqAirborneAtkHtml}
+      ${!isAirborneOp && op.order === 'conceal' ? `
         <div class="flex items-center justify-between gap-2 card" style="padding:8px 10px;border-color:rgba(6,182,212,0.55);background:rgba(6,182,212,0.08);">
           <span style="font-size:11px;color:var(--cyan);font-weight:800;display:inline-flex;align-items:center;gap:5px;">${ktTokenSvg('conceal', 17)}<span>은폐 명령 — 무성 무기만 사격 가능</span></span>
           <button class="btn btn-xs btn-orange shrink-0" style="display:inline-flex;align-items:center;gap:4px;${orderBlock&&!dead?'opacity:0.82;':''}" ${dead?'disabled':''} onclick="requestOrderChange('${op.id}','engage','${teamKey}')">${ktTokenSvg('engage', 16)}<span>교전 전환${orderBlock ? ' 🔒' : ''}</span></button>
@@ -1940,9 +1972,22 @@ function adjustRes(k, d, teamKey = state.activeTeam) {
 function handleNextRound() {
   const maxTp = (state.appMode === 'devlan' && state.devlan.missionId === 9) ? 5 : 4;
   const nextTp = state.tp >= maxTp ? 1 : state.tp + 1;
-  const msg = state.appMode === 'devlan'
+  const aqWarns = [];
+  ['my', 'enemy'].forEach(tk => {
+    const t = state.teams[tk];
+    if (!t || t.factionId !== 'tempestus_aquilons') return;
+    const who = tk === 'my' ? '내 팀' : '상대 팀';
+    const aq = getAquilonDropStats(t);
+    if (state.tp === 1 && nextTp === 2 && aq.tp1NeedMore > 0) {
+      aqWarns.push(`⚠️ [${who} 아퀼론 TP 1 규칙] 과반수(최소 ${aq.tp1MinGround}명) 지상 배치가 필요합니다 (현재 ${aq.groundTotal}/${aq.total}명 · ${aq.tp1NeedMore}명 부족).`);
+    } else if (state.tp === 2 && nextTp === 3 && aq.airAlive > 0) {
+      aqWarns.push(`⚠️ [${who} 아퀼론 TP 2 마감] 아직 공중 대기 중인 ${aq.airAlive}명은 TP 3 진입과 동시에 강하 마커 제거로 자동 무력화(0W) 처리됩니다!`);
+    }
+  });
+  let msg = state.appMode === 'devlan'
     ? `TP ${nextTp}로 넘어가고 플레이어 CP +1, 잔여 AP·특성·예지(D3) 초기화 및 NPO 덱 재셔플 후 전략 단계 팝업을 열까요?`
     : `TP ${nextTp}로 넘어가고 잔여 AP·준비 상태·TP 특성·비저너리 예지(D3)를 초기화한 뒤 전략 단계(주도권·CP 지급)를 열까요?`;
+  if (aqWarns.length) msg += `\n\n${aqWarns.join('\n')}`;
 
   openConfirm('다음 전환점으로 진행', msg, () => executeNextRound(true));
 }
@@ -1980,6 +2025,22 @@ function executeNextRound(openStrategy = true) {
       team.fieldcraft = 2 + (hasVox ? 1 : 0);
       prescNotes.push(`${k==='my'?'내 팀':'상대'} 야전술 ${team.fieldcraft}pt`);
     }
+    if (team.factionId === 'tempestus_aquilons') {
+      const who = k === 'my' ? '내 팀' : '상대';
+      const airOps = team.operatives.filter(o => o.currentWounds > 0 && !o.dropped);
+      if (nextTp === 2 && airOps.length > 0) {
+        prescNotes.push(`${who} 강하 마커 1개 제거 (TP 2 내 ${airOps.length}명 전원 착지 필수)`);
+        addBattleLog(`[${who} 강하 투입] TP 2 진입 — 강하 마커 1개 제거, 잔여 상공 요원 ${airOps.length}명 이번 TP 착지 필수`);
+      } else if (nextTp >= 3 && airOps.length > 0) {
+        airOps.forEach(o => {
+          o.currentWounds = 0;
+          o.ready = false;
+          o.remAp = 0;
+        });
+        prescNotes.push(`${who} 미착지 ${airOps.length}명 무력화`);
+        addBattleLog(`[${who} 강하 투입] TP 3 진입 — 마지막 강하 마커 제거, 미착지 상공 요원 ${airOps.length}명 자동 무력화`);
+      }
+    }
     team.operatives.forEach(o => {
       ensureOpStatusFields(o);
       o.aplMod = 0;
@@ -1994,6 +2055,7 @@ function executeNextRound(openStrategy = true) {
       o.counteracted = false;
       o.statusTags.guard = false;
       o.poisonCheckedTp = 0;
+      o.dropObscuredTp = 0;
       if (o.currentWounds > 0) {
         o.ready = true;
         o.remAp = getMaxAp(o);
@@ -2256,7 +2318,29 @@ function renderStrategyPhaseModal() {
     if (t.factionId === 'deathwatch') gambitNotes.push(`${who} 특수 탄약(SIA) 턴당 1회 준비`);
     if (t.factionId === 'spectre_squad') gambitNotes.push(`${who} 정예 야전술 포인트: <b>${t.fieldcraft || 0} pt</b> (적 운용 인터럽트)`);
     if (t.factionId === 'murderwing') gambitNotes.push(`${who} 카오스 로드 저주 포인트: <b>${t.damnationPts || 1} pt</b>`);
+    if (t.factionId === 'tempestus_aquilons' && state.tp <= 2) {
+      const aq = getAquilonDropStats(t);
+      if (state.tp === 1) {
+        gambitNotes.push(`${who} 아퀼론 강하 마커(${aq.markersNow}개) <b>수평 최대 4" 전진</b> (전략 포석 · 무료) · 지상 트루퍼 무료 재배치(드롭존 3" 내) · TP 1 종료 전 최소 <b>${aq.tp1MinGround}명</b> 지상 필수`);
+      } else if (state.tp === 2) {
+        gambitNotes.push(`${who} 아퀼론 잔여 강하 마커(${aq.markersNow}개) <b>수평 최대 4" 전진</b> · 이번 TP 2 종료 전 상공 잔류 <b>${aq.airAlive}명 전원 착지 필수</b> (미착지 시 TP 3 무력화)`);
+      }
+    }
   });
+  const aqDeployStratBlock = (state.tp <= 2) ? ['my', 'enemy'].map(tk => {
+    const t = state.teams[tk];
+    if (!t || t.factionId !== 'tempestus_aquilons') return '';
+    const aq = getAquilonDropStats(t);
+    const who = tk === 'my' ? '내 팀' : '상대 팀';
+    return `
+      <div class="flex items-center justify-between gap-2 card" style="padding:8px 10px;border-color:rgba(6,182,212,0.55);background:rgba(6,182,212,0.08);">
+        <div style="font-size:11px;color:#e2e8f0;line-height:1.45;">
+          <b style="color:var(--cyan);">${who} 아퀼론 강하 현황:</b> 지상 <b>${aq.groundAlive}명</b> · 공중 대기 <b>${aq.airAlive}명</b> · 강하 마커 <b>${aq.markersNow}개</b>
+          ${state.tp === 1 ? `<div style="font-size:10.5px;color:#fde68a;">전투 전 첫 1/3(${aq.minGroundInit}명+) 지상 배치를 먼저 지정해 두세요.</div>` : `<div style="font-size:10.5px;color:#fca5a5;">TP 2 마지막 강하 기회! 공중 대기 요원은 이번 TP 안에 모두 착지해야 합니다.</div>`}
+        </div>
+        <button type="button" class="btn btn-xs btn-cyan shrink-0" onclick="openAquilonDeployModal('${tk}')">${state.tp===1?'지상 배치 선택':'배치 현황'}</button>
+      </div>`;
+  }).filter(Boolean).join('') : '';
 
   const curPack = getActiveOpsPack();
   const curCrit = getActiveCritOp();
@@ -2316,7 +2400,8 @@ function renderStrategyPhaseModal() {
             : `• <b>현재 보유 CP:</b> 내 킬팀 <b class="mono" style="color:var(--cyan);">${myT.cp} CP</b>`}
         </div>
         ${devlanStratBox ? `${devlanStratBox}${devlanDiceTray}` : `<div style="font-size:11px;color:var(--dim);">• 이번 미션(M${dm ? dm.code : ''})은 별도 전략 단계 증원 굴림이 없습니다.</div>`}
-        ${gambitNotes.length ? `<div class="rule-alert-cyan space-y-1" style="font-size:11px;line-height:1.45;">${gambitNotes.map(n => `<div>• ${n}</div>`).join('')}</div>` : ''}
+        ${aqDeployStratBlock}
+      ${gambitNotes.length ? `<div class="rule-alert-cyan space-y-1" style="font-size:11px;line-height:1.45;">${gambitNotes.map(n => `<div>• ${n}</div>`).join('')}</div>` : ''}
         ${expSmokes > 0 ? `
           <div class="flex items-center justify-between gap-2 cond-check-box" style="padding:8px 10px;">
             <span style="font-size:11px;color:#fde68a;font-weight:800;">이전 턴 연막 구역 ${expSmokes}개 소멸 확인 필요</span>
@@ -2411,6 +2496,7 @@ function renderStrategyPhaseModal() {
         const tray = (box && typeof renderDevlanDiceTrayHtml === 'function') ? renderDevlanDiceTrayHtml(state.devlan.lastDiceRoll, true) : '';
         return box ? `${box}${tray}` : '';
       })() : ''}
+      ${aqDeployStratBlock}
       ${gambitNotes.length ? `<div class="rule-alert-cyan space-y-1" style="font-size:11px;line-height:1.45;">${gambitNotes.map(n => `<div>• ${n}</div>`).join('')}</div>` : ''}
       ${expSmokes > 0 ? `
         <div class="flex items-center justify-between gap-2 cond-check-box" style="padding:8px 10px;">
@@ -2546,7 +2632,302 @@ function toggleOrder(id, teamKey = state.activeTeam) {
   requestOrderChange(id, null, teamKey);
 }
 function toggleReady(id, teamKey = state.activeTeam) { const o = getOp(id, teamKey); if (o && o.currentWounds>0) { o.ready = !o.ready; o.remAp = o.ready ? getMaxAp(o) : 0; saveState(); renderOperatives(); } }
-function toggleDropped(id, teamKey = state.activeTeam) { const o = getOp(id, teamKey); if (o) { o.dropped = !o.dropped; saveState(); renderOperatives(); } }
+let aqDeployModalTeamKey = null;
+
+function getAquilonDropStats(team) {
+  const ops = (team && Array.isArray(team.operatives)) ? team.operatives : [];
+  const total = ops.length;
+  const minGroundInit = total > 0 ? Math.ceil(total / 3) : 0;
+  const maxAirInit = Math.max(0, total - minGroundInit);
+  const tp1MinGround = total > 0 ? (Math.floor(total / 2) + 1) : 0;
+  const alive = ops.filter(o => o.currentWounds > 0);
+  const groundTotal = ops.filter(o => !!o.dropped).length;
+  const groundAlive = alive.filter(o => !!o.dropped).length;
+  const airAlive = alive.filter(o => !o.dropped).length;
+  const tp1NeedMore = Math.max(0, tp1MinGround - groundTotal);
+  const inferredMarkers = airAlive <= 0 ? 0 : (airAlive <= Math.ceil(total / 3) ? 1 : 2);
+  const initMarkers = (team && typeof team.aqDropMarkersInit === 'number')
+    ? Math.max(0, Math.min(2, team.aqDropMarkersInit))
+    : inferredMarkers;
+  let markersNow = 0;
+  if (state.tp <= 1) markersNow = initMarkers;
+  else if (state.tp === 2) markersNow = Math.min(1, initMarkers);
+  else markersNow = 0;
+  return { total, minGroundInit, maxAirInit, tp1MinGround, groundTotal, groundAlive, airAlive, tp1NeedMore, initMarkers, markersNow };
+}
+
+function syncAquilonInitMarkers(team) {
+  if (!team || team.factionId !== 'tempestus_aquilons') return;
+  const ops = Array.isArray(team.operatives) ? team.operatives : [];
+  const total = ops.length;
+  const airCnt = ops.filter(o => o.currentWounds > 0 && !o.dropped).length;
+  if (airCnt <= 0) team.aqDropMarkersInit = 0;
+  else if (airCnt <= Math.ceil(total / 3)) team.aqDropMarkersInit = 1;
+  else team.aqDropMarkersInit = 2;
+}
+
+function buildAquilonAirbornePanelHtml(op, team, teamKey, readOnlyTurn, remAp) {
+  const aq = getAquilonDropStats(team);
+  const isTrooper = String(op.name || '').includes('트루퍼') || op.tplKey === 'aq_trooper';
+  const isPrecursor = String(op.name || '').includes('프리커서') || op.tplKey === 'aq_precursor';
+  const landRangeTxt = isTrooper ? '강하 마커 수평 4" 이내 (트루퍼 신속 강하)' : '강하 마커 수평 3" 이내';
+  const hasDropAugury = (typeof canUseTeamEquip === 'function' && canUseTeamEquip(team, 'aq_e3'));
+  const tpBlocked = state.tp >= 3;
+  const canAct = !readOnlyTurn && op.ready;
+
+  return `
+    <div class="card space-y-2" style="padding:12px;border:1.5px solid rgba(6,182,212,0.7);background:rgba(6,182,212,0.1);">
+      <div class="flex items-center justify-between gap-2" style="flex-wrap:wrap;">
+        <div style="font-weight:900;font-size:13.5px;color:#fff;display:inline-flex;align-items:center;gap:6px;">
+          ${ktFactionTokenSvg('aq_drop', 18)}
+          <span>공중 대기 중 — 착지 또는 소진 선택</span>
+        </div>
+        <span class="badge badge-cyan mono">TP ${state.tp} · 마커 ${aq.markersNow}개</span>
+      </div>
+
+      <div style="font-size:11.5px;color:#e2e8f0;line-height:1.5;">
+        <div>• <b>착지 위치:</b> ${landRangeTxt} 또는 내 드롭존 완전 내부 (좌표 보정 1CP 시 5" · 질주/공격 불가)</div>
+        <div>• <b>제약 조건:</b> ${isPrecursor ? '<b style="color:var(--emerald);">프리커서 예외: 적 장악 범위(1") 내 착지 가능</b>' : '적 장악 범위(1") 밖'} · 고지(Vantage) 아래 불가</div>
+        <div>• <b>착지 효과:</b> <b>재배치(-1 AP)</b>로 처리 + 이번 TP(또는 다음 운용 종료)까지 자동 <b>차폐(Obscured)</b> 적용</div>
+        ${state.tp === 1 && aq.tp1NeedMore > 0 ? `<div style="color:#fde68a;font-weight:800;margin-top:2px;">• TP 1 마감: 과반수(${aq.tp1MinGround}명) 지상 필수 — 현재 ${aq.tp1NeedMore}명 추가 착지 필요</div>` : ''}
+        ${state.tp === 2 ? `<div style="color:#fca5a5;font-weight:800;margin-top:2px;">• TP 2 마지막 강하 기회! 이번 TP 내 미착지 시 TP 3 진입과 함께 무력화됩니다.</div>` : ''}
+      </div>
+
+      ${hasDropAugury && canAct ? `
+        <button type="button" class="btn btn-xs btn-ghost-orange w-full" style="min-height:32px;" onclick="useAquilonDropAuguryFromControl('${teamKey}')">
+          강하 점술(전투당 1회): 착지·소진 전 강하 마커 1개 재이동
+        </button>` : ''}
+
+      ${tpBlocked ? `
+        <div class="cond-check-box danger" style="padding:8px 10px;font-size:11.5px;">
+          TP 3 이후에는 강하 마커가 모두 제거되어 정상 착지가 불가합니다. (예외 수정이 필요하면 [엄폐·은폐·특성] 탭에서 수동 전환하세요.)
+        </div>
+      ` : (canAct ? `
+        <div class="grid-2" style="gap:8px;">
+          <button type="button" class="btn btn-sm btn-orange" style="min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:5px;font-weight:900;" ${remAp<1?'disabled':''} onclick="performAquilonLand('${teamKey}','${op.id}','engage')">
+            ${ktTokenSvg('engage', 18)}<span>교전 착지 (-1 AP)</span>
+          </button>
+          <button type="button" class="btn btn-sm btn-cyan" style="min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:5px;font-weight:900;" ${remAp<1?'disabled':''} onclick="performAquilonLand('${teamKey}','${op.id}','conceal')">
+            ${ktTokenSvg('conceal', 18)}<span>은폐 착지 (-1 AP)</span>
+          </button>
+        </div>
+        <button type="button" class="btn btn-sm w-full" style="min-height:38px;font-size:12.5px;" onclick="performAquilonExpend('${teamKey}','${op.id}')">
+          소진 (상공 대기 유지 · 이번 턴 운용 종료)
+        </button>
+      ` : `
+        <div style="font-size:11px;color:var(--muted);text-align:center;padding:4px 0;">
+          ${readOnlyTurn ? '상대 차례에는 착지·소진을 수행할 수 없습니다.' : '이미 이번 TP 소진(운용 완료) 상태입니다.'}
+        </div>
+      `)}
+    </div>`;
+}
+
+function useAquilonDropAuguryFromControl(teamKey) {
+  if (typeof triggerAquilonDropAugury === 'function') {
+    triggerAquilonDropAugury(teamKey);
+    if (opControlCtx) renderOpControlModal();
+  }
+}
+
+function performAquilonLand(teamKey, opId, chosenOrder = 'engage') {
+  const op = getOp(opId, teamKey);
+  if (!op || op.currentWounds <= 0) return;
+  if (isTeamTurnLocked(teamKey)) {
+    toastWarn('현재 상대 차례입니다.');
+    return;
+  }
+  const rem = getRemAp(op);
+  if (rem < 1) {
+    toastWarn('착지(재배치)에 필요한 잔여 AP가 부족합니다.');
+    return;
+  }
+  ensureOpStatusFields(op);
+  captureOpActivationSnapshot(op);
+  pushUndo(`${op.name} 강하 착지(${chosenOrder === 'engage' ? '교전' : '은폐'})`);
+
+  op.dropped = true;
+  op.order = chosenOrder === 'conceal' ? 'conceal' : 'engage';
+  op.dropObscuredTp = state.tp;
+  op.remAp = rem - 1;
+  if (!Array.isArray(op.actionsUsed)) op.actionsUsed = [];
+  op.actionsUsed.push('재배치');
+  if (!Array.isArray(op.apHistory)) op.apHistory = [];
+  op.apHistory.push({ tp: state.tp, label: '강하 착지(재배치)', cost: 1, remAfter: op.remAp, isDropLand: true });
+  state.inProgressOp = { teamKey, opId: op.id };
+
+  const ordLabel = op.order === 'engage' ? '교전' : '은폐';
+  addBattleLog(`[${teamKey==='my'?'내 팀':'상대'}] ${op.name} 강하 착지 → ${ordLabel} (재배치 -1 AP · 착지 차폐 적용)`);
+  saveState();
+  renderTracker();
+  renderOpControlModal();
+  toast(`${op.name} ${ordLabel}으로 강하 착지! (-1 AP · 착지 차폐 자동 적용)`);
+}
+
+function performAquilonExpend(teamKey, opId) {
+  const op = getOp(opId, teamKey);
+  const team = state.teams[teamKey];
+  if (!op || !team || op.currentWounds <= 0) return;
+  if (isTeamTurnLocked(teamKey)) {
+    toastWarn('현재 상대 차례입니다.');
+    return;
+  }
+  const aq = getAquilonDropStats(team);
+  const doExpend = () => {
+    addBattleLog(`[${teamKey==='my'?'내 팀':'상대'}] ${op.name} 상공 소진(Expend) — 공중 대기 유지`);
+    finishOperativeActivation(teamKey, opId);
+    toast(`${op.name} 상공 소진 완료 (공중 대기 유지)`);
+  };
+
+  if (state.tp === 2) {
+    openChoiceModal(
+      'TP 2 상공 소진 경고',
+      `[${op.name}]을(를) TP 2에서 착지하지 않고 소진하면 TP 2 종료(TP 3 진입) 시 강하 마커 제거와 함께 자동 무력화(사망) 처리됩니다.\n\n정말 상공 소진하시겠습니까?`,
+      [
+        { label: '취소 (다시 선택)', cls: 'btn-cyan', onClick: () => {} },
+        { label: '상공 소진 확정', cls: 'btn-ghost-red', onClick: doExpend }
+      ]
+    );
+    return;
+  }
+
+  if (state.tp === 1) {
+    const otherReadyAir = (team.operatives || []).filter(o => o.id !== op.id && o.currentWounds > 0 && !o.dropped && o.ready).length;
+    if (aq.groundTotal + otherReadyAir < aq.tp1MinGround) {
+      openChoiceModal(
+        'TP 1 과반수 착지 규칙 주의',
+        `지금 [${op.name}]을(를) 상공 소진하면 TP 1 종료 전까지 과반수(최소 ${aq.tp1MinGround}명) 지상 배치 조건을 채울 수 없게 됩니다. (현재 지상 ${aq.groundTotal}명 · 남은 준비 상공 요원 ${otherReadyAir}명)\n\n그래도 상공 소진하시겠습니까?`,
+        [
+          { label: '취소 (착지 선택)', cls: 'btn-cyan', onClick: () => {} },
+          { label: '그래도 상공 소진', cls: 'btn-ghost-orange', onClick: doExpend }
+        ]
+      );
+      return;
+    }
+  }
+  doExpend();
+}
+
+function openAquilonDeployModal(teamKey = 'my') {
+  const team = state.teams[teamKey];
+  if (!team || team.factionId !== 'tempestus_aquilons') return;
+  aqDeployModalTeamKey = teamKey;
+  const modal = document.getElementById('modal-aq-deploy');
+  if (modal) modal.classList.remove('hidden');
+  renderAquilonDeployModal();
+}
+
+function closeAquilonDeployModal() {
+  const modal = document.getElementById('modal-aq-deploy');
+  if (modal) modal.classList.add('hidden');
+  aqDeployModalTeamKey = null;
+}
+
+function toggleAquilonInitGround(teamKey, opId) {
+  const team = state.teams[teamKey];
+  const op = getOp(opId, teamKey);
+  if (!team || !op) return;
+  op.dropped = !op.dropped;
+  if (!op.dropped) op.dropObscuredTp = 0;
+  syncAquilonInitMarkers(team);
+  saveState();
+  renderTracker();
+  if (strategyCtx) renderStrategyPhaseModal();
+  renderAquilonDeployModal();
+}
+
+function applyAquilonDeployPreset(teamKey, mode) {
+  const team = state.teams[teamKey];
+  if (!team) return;
+  const ops = (team.operatives || []).filter(o => o.currentWounds > 0);
+  const minG = Math.ceil(ops.length / 3);
+  if (mode === 'all') {
+    ops.forEach(o => { o.dropped = true; });
+  } else {
+    // 추천 1/3 지상 배치: 서보-센트리 + 마크스맨 + 트루퍼 우선 지상 배치, 핵심 화력/프리커서 상공 대기
+    const scoreOp = (o) => {
+      const nm = String(o.name || '');
+      if (nm.includes('트루퍼')) return 1;
+      if (nm.includes('마크스맨')) return 2;
+      if (nm.includes('센트리')) return 3;
+      if (nm.includes('그레네디어')) return 4;
+      if (nm.includes('템페스터')) return 5;
+      return 6;
+    };
+    const sorted = [...ops].sort((a, b) => scoreOp(a) - scoreOp(b));
+    const groundIds = new Set(sorted.slice(0, minG).map(o => o.id));
+    ops.forEach(o => {
+      o.dropped = groundIds.has(o.id);
+      if (!o.dropped) o.dropObscuredTp = 0;
+    });
+  }
+  syncAquilonInitMarkers(team);
+  saveState();
+  renderTracker();
+  if (strategyCtx) renderStrategyPhaseModal();
+  renderAquilonDeployModal();
+  toast(mode === 'all' ? '아퀼론 전원 지상 배치로 설정했습니다.' : `추천 1/3 (${minG}명 지상 · ${ops.length - minG}명 공중 대기) 배치 완료!`);
+}
+
+function renderAquilonDeployModal() {
+  if (!aqDeployModalTeamKey) return;
+  const teamKey = aqDeployModalTeamKey;
+  const team = state.teams[teamKey];
+  if (!team) return;
+  const aq = getAquilonDropStats(team);
+  const ops = (team.operatives || []).filter(o => o.currentWounds > 0);
+  const initOk = aq.groundTotal >= aq.minGroundInit;
+
+  const subEl = document.getElementById('aqd-sub');
+  const titleEl = document.getElementById('aqd-title');
+  const bodyEl = document.getElementById('aqd-body');
+  if (subEl) subEl.textContent = `${teamKey==='my'?'내 킬팀':'상대 팀'} · 템페스투스 아퀼론 (TP ${state.tp})`;
+  if (titleEl) titleEl.textContent = `지상 배치 ${aq.groundAlive}명 / 공중 대기 ${aq.airAlive}명`;
+  if (!bodyEl) return;
+
+  bodyEl.innerHTML = `
+    <div class="rule-alert-cyan space-y-1" style="font-size:11.5px;line-height:1.5;">
+      <div>• <b>초기 배치 규칙:</b> 최소 첫 1/3(<b>${aq.minGroundInit}명</b> 이상)은 지상 드롭존 배치, 최대 2/3(<b>${aq.maxAirInit}명</b>)까지 상공 대기 가능</div>
+      <div>• <b>강하 마커:</b> 상공 대기 1/3 묶음당 1개 (현재 예상 마커 <b style="color:var(--orange);">${aq.markersNow}개</b> · TP 1~2 전략 단계 4" 전진)</div>
+      <div>• <b>마감 규칙:</b> TP 1 종료 시 <b>${aq.tp1MinGround}명+</b> 지상 필수 · TP 2 종료 시 <b>전원 착지</b> 필수</div>
+    </div>
+
+    ${!initOk && state.tp === 1 ? `
+      <div class="cond-check-box danger" style="padding:8px 10px;font-size:11.5px;">
+        초기 지상 배치 인원이 1/3 최소 기준(${aq.minGroundInit}명)보다 적습니다. 먼저 지상에 깔아둘 요원을 선택해 주세요.
+      </div>` : ''}
+
+    <div class="grid-2" style="gap:8px;">
+      <button type="button" class="btn btn-xs btn-cyan" style="min-height:34px;" onclick="applyAquilonDeployPreset('${teamKey}','third')">추천 1/3 지상 배치 (${aq.minGroundInit}명)</button>
+      <button type="button" class="btn btn-xs" style="min-height:34px;" onclick="applyAquilonDeployPreset('${teamKey}','all')">전원 지상 배치</button>
+    </div>
+
+    <div class="space-y-1">
+      ${ops.map(o => `
+        <button type="button" class="action-card w-full text-left" style="padding:9px 11px;cursor:pointer;border-color:${o.dropped?'rgba(16,185,129,0.6)':'rgba(6,182,212,0.45)'};background:${o.dropped?'rgba(16,185,129,0.1)':'rgba(6,182,212,0.06)'};" onclick="toggleAquilonInitGround('${teamKey}','${o.id}')">
+          <div class="flex items-center justify-between gap-2">
+            <div style="min-width:0;">
+              <div style="font-weight:900;font-size:13px;color:#fff;">${esc(o.name)}</div>
+              <div class="mono" style="font-size:10.5px;color:var(--muted);">${esc(o.role || '')} · APL ${getMaxAp(o)} · ${o.currentWounds}/${o.maxWounds}W</div>
+            </div>
+            <span class="badge ${o.dropped ? 'badge-emerald' : 'badge-cyan'} shrink-0">${o.dropped ? '✓ 지상 배치' : '✈ 공중 대기'}</span>
+          </div>
+        </button>
+      `).join('')}
+    </div>
+  `;
+}
+
+function toggleDropped(id, teamKey = state.activeTeam) {
+  const o = getOp(id, teamKey);
+  const team = state.teams[teamKey];
+  if (o) {
+    o.dropped = !o.dropped;
+    if (!o.dropped) o.dropObscuredTp = 0;
+    if (team && state.tp === 1) syncAquilonInitMarkers(team);
+    saveState();
+    renderOperatives();
+  }
+}
 function toggleInspiring(id, teamKey = state.activeTeam) { const o = getOp(id, teamKey); if (o) { o.inspiring = !o.inspiring; saveState(); renderOperatives(); } }
 function toggleStatusTag(id, tag, teamKey = state.activeTeam) {
   const o = getOp(id, teamKey);

@@ -696,6 +696,10 @@ function applyActivePloysAndEquipToCombat() {
     }
   }
   if (defTeam && defTeam.factionId === 'tempestus_aquilons') {
+    if (isRanged && target && target.dropObscuredTp === state.tp) {
+      combat.ployObscured = true;
+      combat.ployNotes.push('[강하 투입] 착지 직후 차폐(Obscured): 이번 TP(또는 다음 운용 종료)까지 사격 시 자동 차폐 적용');
+    }
     if (defStrat.includes('aq_s3')) {
       const autoDet = !!(attacker && attacker.statusTags && attacker.statusTags.detected);
       const isDet = autoDet || !!combat.ployConds.aq_s3_det;
@@ -2551,7 +2555,7 @@ function renderRangedFocusModal() {
   if (bodyEl) {
     bodyEl.innerHTML = `
       <div class="flex items-center justify-between gap-2" style="background:rgba(15,23,42,0.75);border:1px solid var(--border);border-radius:10px;padding:6px 10px;font-size:11px;color:#cbd5e1;flex-wrap:wrap;">
-        <span>엄폐: <b>${combat.cover ? (combat.coverType === 'heavy' ? '고밀도' : '저밀도') : 'OFF'}</b> · 차폐: <b>${(combat.obscured || combat.inSmoke || combat.ployObscured) ? 'ON' : 'OFF'}</b> · 고지: <b>${(combat.vantageLevel || 0) > 0 ? `${combat.vantageLevel}"+` : '동일'}</b></span>
+        <span>엄폐: <b>${combat.cover ? (combat.coverType === 'heavy' ? '고밀도' : '저밀도') : 'OFF'}</b> · 차폐: <b>${(combat.obscured || combat.inSmoke || combat.midnightClad || combat.ployObscured) ? 'ON' : 'OFF'}</b> · 고지: <b>${(combat.vantageLevel || 0) > 0 ? `${combat.vantageLevel}"+` : '동일'}</b></span>
         <button type="button" class="btn btn-xs" style="min-height:24px;padding:1px 7px;" onclick="closeRangedFocusModal()">설정 변경</button>
       </div>
       <div class="rf-dual-grid">
