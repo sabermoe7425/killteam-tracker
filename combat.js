@@ -1913,7 +1913,7 @@ function closeRangedFocusModal() {
 }
 
 function openRangedFocusModal() {
-  if (!combat || combat.mode !== 'ranged' || !combat.atkDice || !combat.atkDice.length) return;
+  if (!combat || combat.mode !== 'ranged') return;
   combat.rangedPopupOpen = true;
   const rf = document.getElementById('modal-ranged-focus');
   if (rf) {
@@ -2395,7 +2395,7 @@ function renderCombat() {
   if (combat && combat.mode === 'melee' && combat.meleePopupOpen && combat.defMeleeDice.length > 0) {
     renderMeleeFocusModal();
   }
-  if (combat && combat.mode === 'ranged' && combat.rangedPopupOpen && Array.isArray(combat.atkDice) && combat.atkDice.length > 0) {
+  if (combat && combat.mode === 'ranged' && combat.rangedPopupOpen && typeof renderRangedFocusModal === 'function') {
     renderRangedFocusModal();
   }
 }
@@ -2551,6 +2551,33 @@ function renderRangedFocusModal() {
       </div>`;
   }
 
+  const defOpsAlive = ((state.teams[combat.defTeam] && state.teams[combat.defTeam].operatives) || []).filter(o => o.currentWounds > 0);
+  const vFxRf = getVantageEffects(target, wr);
+  const seekIgnoresCoverRf = wr.seek || wr.indirect || ((wr.seekLight || combat.extraSeekLight) && combat.coverType === 'light');
+  const rfTargetConcealWarn = !!(target && target.order === 'conceal' && combat.cover && !seekIgnoresCoverRf && !vFxRf.overridesConcealLight);
+  const rfTargetChipsHtml = defOpsAlive.length ? `
+    <div style="background:rgba(15,23,42,0.68);border:1px solid ${rfTargetConcealWarn?'rgba(239,68,68,0.65)':'var(--border)'};border-radius:10px;padding:6px 8px;">
+      <div class="flex items-center justify-between gap-2" style="margin-bottom:4px;flex-wrap:wrap;">
+        <span class="mono" style="font-size:9.5px;color:var(--muted);font-weight:800;">사격 대상 선택 (생존 ${defOpsAlive.length}명 · 0W 숨김)</span>
+        ${hasAtkDice ? `<span style="font-size:9.5px;color:#fde68a;font-weight:800;">대상 변경 시 주사위 초기화</span>` : ''}
+      </div>
+      <div class="flex gap-1" style="flex-wrap:wrap;">
+        ${defOpsAlive.map(o => {
+          const isSel = combat.targetId === o.id;
+          const ordTxt = o.order === 'engage' ? '교전' : '은폐';
+          const ordClr = o.order === 'engage' ? '#fb923c' : '#22d3ee';
+          const hasCov = !!(o.statusTags && o.statusTags.cover);
+          return `<button type="button" class="btn btn-xs ${isSel ? 'btn-orange' : ''}" style="min-height:28px;padding:2px 8px;display:inline-flex;align-items:center;gap:4px;font-size:10.5px;border-color:${isSel?'var(--orange)':'rgba(148,163,184,0.35)'};" onclick="onCombatTargetChange('${o.id}')">
+            <span style="font-weight:800;">${esc(o.name)}</span>
+            <span class="mono" style="font-size:9.5px;opacity:0.9;">${o.currentWounds}/${o.maxWounds}W</span>
+            <span style="font-size:9px;font-weight:900;color:${isSel?'#0f172a':ordClr};">[${ordTxt}]</span>
+            ${hasCov ? `<span style="font-size:9px;font-weight:800;color:${isSel?'#0f172a':'#67e8f9'};">엄폐</span>` : ''}
+          </button>`;
+        }).join('')}
+      </div>
+      ${rfTargetConcealWarn ? `<div style="margin-top:5px;font-size:10.5px;color:#fca5a5;font-weight:800;">⚠ 선택한 [${esc(target.name)}]은(는) 은폐 + 엄폐 상태입니다 (2" 이내 예외 또는 Seek/고지 저밀도 엄폐 확인).</div>` : ''}
+    </div>` : '';
+
   const bodyEl = document.getElementById('rf-body');
   if (bodyEl) {
     bodyEl.innerHTML = `
@@ -2558,6 +2585,7 @@ function renderRangedFocusModal() {
         <span>엄폐: <b>${combat.cover ? (combat.coverType === 'heavy' ? '고밀도' : '저밀도') : 'OFF'}</b> · 차폐: <b>${(combat.obscured || combat.inSmoke || combat.midnightClad || combat.ployObscured) ? 'ON' : 'OFF'}</b> · 고지: <b>${(combat.vantageLevel || 0) > 0 ? `${combat.vantageLevel}"+` : '동일'}</b></span>
         <button type="button" class="btn btn-xs" style="min-height:24px;padding:1px 7px;" onclick="closeRangedFocusModal()">설정 변경</button>
       </div>
+      ${rfTargetChipsHtml}
       <div class="rf-dual-grid">
         ${atkDiceBoxHtml}
         ${defDiceBoxHtml}

@@ -2807,12 +2807,55 @@ function performAquilonExpend(teamKey, opId) {
   doExpend();
 }
 
+function getAquilonQuotaOptions(total) {
+  const q1 = Math.ceil(total / 3);
+  const q2 = Math.min(total, q1 * 2);
+  const q3 = total;
+  return { q1, q2, q3 };
+}
+
+function getAquilonSelectedQuota(team, total) {
+  const { q1, q2, q3 } = getAquilonQuotaOptions(total);
+  const cur = team && typeof team.aqGroundQuota === 'number' ? team.aqGroundQuota : null;
+  if (cur === q1 || cur === q2 || cur === q3) return cur;
+  const gNow = (team && team.operatives || []).filter(o => o.currentWounds > 0 && o.dropped).length;
+  if (gNow >= q3) return q3;
+  if (gNow > q1) return q2;
+  return q1;
+}
+
+function setAquilonGroundQuota(teamKey, quota) {
+  const team = state.teams[teamKey];
+  if (!team) return;
+  const ops = (team.operatives || []).filter(o => o.currentWounds > 0);
+  const total = ops.length;
+  const q = Math.max(0, Math.min(total, Number(quota) || 0));
+  team.aqGroundQuota = q;
+
+  if (q === total) {
+    ops.forEach(o => { o.dropped = true; });
+  } else {
+    const currentlyGround = ops.filter(o => o.dropped);
+    if (currentlyGround.length > q) {
+      currentlyGround.slice(q).forEach(o => { o.dropped = false; o.dropObscuredTp = 0; });
+    }
+  }
+  syncAquilonInitMarkers(team);
+  saveState();
+  renderTracker();
+  if (strategyCtx) renderStrategyPhaseModal();
+  renderAquilonDeployModal();
+}
+
 function openAquilonDeployModal(teamKey = 'my') {
   const team = state.teams[teamKey];
   if (!team || team.factionId !== 'tempestus_aquilons') return;
   aqDeployModalTeamKey = teamKey;
   const modal = document.getElementById('modal-aq-deploy');
-  if (modal) modal.classList.remove('hidden');
+  if (modal) {
+    modal.style.zIndex = '86';
+    modal.classList.remove('hidden');
+  }
   renderAquilonDeployModal();
 }
 
@@ -2820,15 +2863,27 @@ function closeAquilonDeployModal() {
   const modal = document.getElementById('modal-aq-deploy');
   if (modal) modal.classList.add('hidden');
   aqDeployModalTeamKey = null;
+  if (strategyCtx) renderStrategyPhaseModal();
 }
 
 function toggleAquilonInitGround(teamKey, opId) {
   const team = state.teams[teamKey];
   const op = getOp(opId, teamKey);
   if (!team || !op) return;
+  const ops = (team.operatives || []).filter(o => o.currentWounds > 0);
+  const isTp1QuotaMode = state.tp <= 1;
+  if (isTp1QuotaMode) {
+    const quota = getAquilonSelectedQuota(team, ops.length);
+    const groundCnt = ops.filter(o => o.dropped).length;
+    if (!op.dropped && groundCnt >= quota) {
+      toastWarn(`지상 정원(${quota}명)이 모두 찼습니다. 다른 요원을 먼저 해제하거나 상단 정원을 변경하세요.`);
+      return;
+    }
+  }
+
   op.dropped = !op.dropped;
   if (!op.dropped) op.dropObscuredTp = 0;
-  syncAquilonInitMarkers(team);
+  if (isTp1QuotaMode) syncAquilonInitMarkers(team);
   saveState();
   renderTracker();
   if (strategyCtx) renderStrategyPhaseModal();
@@ -2839,11 +2894,13 @@ function applyAquilonDeployPreset(teamKey, mode) {
   const team = state.teams[teamKey];
   if (!team) return;
   const ops = (team.operatives || []).filter(o => o.currentWounds > 0);
-  const minG = Math.ceil(ops.length / 3);
+  const { q1, q2, q3 } = getAquilonQuotaOptions(ops.length);
   if (mode === 'all') {
+    team.aqGroundQuota = q3;
     ops.forEach(o => { o.dropped = true; });
   } else {
-    // 추천 1/3 지상 배치: 서보-센트리 + 마크스맨 + 트루퍼 우선 지상 배치, 핵심 화력/프리커서 상공 대기
+    const targetQ = (mode === 'two') ? q2 : q1;
+    team.aqGroundQuota = targetQ;
     const scoreOp = (o) => {
       const nm = String(o.name || '');
       if (nm.includes('트루퍼')) return 1;
@@ -2854,7 +2911,7 @@ function applyAquilonDeployPreset(teamKey, mode) {
       return 6;
     };
     const sorted = [...ops].sort((a, b) => scoreOp(a) - scoreOp(b));
-    const groundIds = new Set(sorted.slice(0, minG).map(o => o.id));
+    const groundIds = new Set(sorted.slice(0, targetQ).map(o => o.id));
     ops.forEach(o => {
       o.dropped = groundIds.has(o.id);
       if (!o.dropped) o.dropObscuredTp = 0;
@@ -2865,7 +2922,8 @@ function applyAquilonDeployPreset(teamKey, mode) {
   renderTracker();
   if (strategyCtx) renderStrategyPhaseModal();
   renderAquilonDeployModal();
-  toast(mode === 'all' ? '아퀼론 전원 지상 배치로 설정했습니다.' : `추천 1/3 (${minG}명 지상 · ${ops.length - minG}명 공중 대기) 배치 완료!`);
+  const label = mode === 'all' ? '전원 지상 배치' : (mode === 'two' ? `추천 1·2조 (${q2}명 지상)` : `추천 1조 (${q1}명 지상 · 마커 2개)`);
+  toast(`아퀼론 ${label} 완료!`);
 }
 
 function renderAquilonDeployModal() {
@@ -2875,44 +2933,70 @@ function renderAquilonDeployModal() {
   if (!team) return;
   const aq = getAquilonDropStats(team);
   const ops = (team.operatives || []).filter(o => o.currentWounds > 0);
-  const initOk = aq.groundTotal >= aq.minGroundInit;
+  const { q1, q2, q3 } = getAquilonQuotaOptions(ops.length);
+  const isTp1QuotaMode = state.tp <= 1;
+  const quota = getAquilonSelectedQuota(team, ops.length);
+  const groundCnt = ops.filter(o => o.dropped).length;
+  const isQuotaFull = isTp1QuotaMode && groundCnt >= quota;
+  const isExact = isTp1QuotaMode && groundCnt === quota;
 
   const subEl = document.getElementById('aqd-sub');
   const titleEl = document.getElementById('aqd-title');
   const bodyEl = document.getElementById('aqd-body');
   if (subEl) subEl.textContent = `${teamKey==='my'?'내 킬팀':'상대 팀'} · 템페스투스 아퀼론 (TP ${state.tp})`;
-  if (titleEl) titleEl.textContent = `지상 배치 ${aq.groundAlive}명 / 공중 대기 ${aq.airAlive}명`;
+  if (titleEl) {
+    titleEl.textContent = isTp1QuotaMode
+      ? `지상 배치 ${groundCnt}/${quota}명 · 공중 대기 ${ops.length - groundCnt}명`
+      : `지상 전개 ${groundCnt}명 · 공중 대기 ${ops.length - groundCnt}명`;
+  }
   if (!bodyEl) return;
 
   bodyEl.innerHTML = `
     <div class="rule-alert-cyan space-y-1" style="font-size:11.5px;line-height:1.5;">
-      <div>• <b>초기 배치 규칙:</b> 최소 첫 1/3(<b>${aq.minGroundInit}명</b> 이상)은 지상 드롭존 배치, 최대 2/3(<b>${aq.maxAirInit}명</b>)까지 상공 대기 가능</div>
-      <div>• <b>강하 마커:</b> 상공 대기 1/3 묶음당 1개 (현재 예상 마커 <b style="color:var(--orange);">${aq.markersNow}개</b> · TP 1~2 전략 단계 4" 전진)</div>
-      <div>• <b>마감 규칙:</b> TP 1 종료 시 <b>${aq.tp1MinGround}명+</b> 지상 필수 · TP 2 종료 시 <b>전원 착지</b> 필수</div>
+      ${isTp1QuotaMode ? `
+        <div>• <b>1단계 — 지상 정원 선택:</b> 1조(<b>${q1}명</b>) · 1·2조(<b>${q2}명</b>) · 전원(<b>${q3}명</b>) 중 선택하세요. 정원이 차면 나머지는 자동 잠금됩니다.</div>
+        <div>• <b>강하 마커:</b> 예상 마커 <b style="color:var(--orange);">${aq.markersNow}개</b> · TP 1 종료 전 <b>${aq.tp1MinGround}명+</b> 지상 / TP 2 종료 전 <b>전원 착지</b> 필수</div>
+      ` : `
+        <div>• <b>TP ${state.tp} 강하 현황:</b> 실제 착지는 공중 대기 요원 운용 창에서 <b>교전/은폐 착지(-1 AP)</b>로 진행하세요.</div>
+        <div>• <b>마감 규칙:</b> 잔여 강하 마커 <b style="color:var(--orange);">${aq.markersNow}개</b> · TP 2 종료 전 <b>전원 착지</b> 필수 (미착지 시 TP 3 자동 무력화)</div>
+      `}
     </div>
 
-    ${!initOk && state.tp === 1 ? `
-      <div class="cond-check-box danger" style="padding:8px 10px;font-size:11.5px;">
-        초기 지상 배치 인원이 1/3 최소 기준(${aq.minGroundInit}명)보다 적습니다. 먼저 지상에 깔아둘 요원을 선택해 주세요.
-      </div>` : ''}
+    ${isTp1QuotaMode ? `
+      <div class="grid-3" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;">
+        <button type="button" class="btn btn-xs ${quota===q1?'btn-cyan':'btn-ghost-cyan'}" style="min-height:36px;line-height:1.25;" onclick="setAquilonGroundQuota('${teamKey}',${q1})">1조 정석<br><b>${q1}명 지상</b></button>
+        <button type="button" class="btn btn-xs ${quota===q2?'btn-cyan':'btn-ghost-cyan'}" style="min-height:36px;line-height:1.25;" onclick="setAquilonGroundQuota('${teamKey}',${q2})">1·2조<br><b>${q2}명 지상</b></button>
+        <button type="button" class="btn btn-xs ${quota===q3?'btn-emerald':'btn-ghost-emerald'}" style="min-height:36px;line-height:1.25;" onclick="setAquilonGroundQuota('${teamKey}',${q3})">전원<br><b>${q3}명 지상</b></button>
+      </div>
 
-    <div class="grid-2" style="gap:8px;">
-      <button type="button" class="btn btn-xs btn-cyan" style="min-height:34px;" onclick="applyAquilonDeployPreset('${teamKey}','third')">추천 1/3 지상 배치 (${aq.minGroundInit}명)</button>
-      <button type="button" class="btn btn-xs" style="min-height:34px;" onclick="applyAquilonDeployPreset('${teamKey}','all')">전원 지상 배치</button>
-    </div>
+      <div class="grid-2" style="gap:8px;">
+        <button type="button" class="btn btn-xs btn-ghost-cyan" style="min-height:30px;" onclick="applyAquilonDeployPreset('${teamKey}','third')">추천 1조 자동 (${q1}명)</button>
+        <button type="button" class="btn btn-xs btn-ghost-emerald" style="min-height:30px;" onclick="applyAquilonDeployPreset('${teamKey}','all')">전원 지상 자동</button>
+      </div>
+
+      <div style="font-size:11px;font-weight:800;color:${isExact?'var(--emerald)':'#fde68a'};text-align:center;padding:2px 0;">
+        ${isExact ? `✓ 정원 완료 (${groundCnt}/${quota}명) — 교체하려면 기존 요원 1명을 해제하세요.` : `현재 ${groundCnt}/${quota}명 선택됨 — ${quota - groundCnt}명을 더 선택해 주세요.`}
+      </div>
+    ` : `
+      <div style="font-size:11px;font-weight:800;color:#fde68a;text-align:center;padding:2px 0;">
+        수동 상태 보정이 필요한 요원만 터치해 지상/공중 상태를 보정하세요.
+      </div>
+    `}
 
     <div class="space-y-1">
-      ${ops.map(o => `
-        <button type="button" class="action-card w-full text-left" style="padding:9px 11px;cursor:pointer;border-color:${o.dropped?'rgba(16,185,129,0.6)':'rgba(6,182,212,0.45)'};background:${o.dropped?'rgba(16,185,129,0.1)':'rgba(6,182,212,0.06)'};" onclick="toggleAquilonInitGround('${teamKey}','${o.id}')">
+      ${ops.map(o => {
+        const lockedByQuota = !o.dropped && isQuotaFull;
+        return `
+        <button type="button" class="action-card w-full text-left" ${lockedByQuota?'disabled':''} style="padding:9px 11px;cursor:${lockedByQuota?'not-allowed':'pointer'};opacity:${lockedByQuota?'0.45':'1'};border-color:${o.dropped?'rgba(16,185,129,0.65)':'rgba(6,182,212,0.4)'};background:${o.dropped?'rgba(16,185,129,0.12)':'rgba(6,182,212,0.05)'};" onclick="toggleAquilonInitGround('${teamKey}','${o.id}')">
           <div class="flex items-center justify-between gap-2">
             <div style="min-width:0;">
               <div style="font-weight:900;font-size:13px;color:#fff;">${esc(o.name)}</div>
               <div class="mono" style="font-size:10.5px;color:var(--muted);">${esc(o.role || '')} · APL ${getMaxAp(o)} · ${o.currentWounds}/${o.maxWounds}W</div>
             </div>
-            <span class="badge ${o.dropped ? 'badge-emerald' : 'badge-cyan'} shrink-0">${o.dropped ? '✓ 지상 배치' : '✈ 공중 대기'}</span>
+            <span class="badge ${o.dropped ? 'badge-emerald' : (lockedByQuota ? '' : 'badge-cyan')} shrink-0">${o.dropped ? '✓ 지상 배치' : (lockedByQuota ? '🔒 정원 참' : '✈ 공중 대기')}</span>
           </div>
-        </button>
-      `).join('')}
+        </button>`;
+      }).join('')}
     </div>
   `;
 }
