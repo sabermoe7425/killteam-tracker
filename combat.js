@@ -1802,13 +1802,30 @@ function openCombat(attackerId, mode, prefProfileName = '', teamKey = state.acti
     activeFirefightPloys: [], ployConds: {}, firstMeleeHitReduced: false, tiltingShieldApplied: false, ployDefFreeRerollUsed: false, aodPuritySealUsedThisCombat: false, dkRosaryUsedThisCombat: false, aqHotshotCapUsedThisCombat: false, dwDigitalWeaponUsedThisCombat: false, dwSanctifiedAmmoUsedThisCombat: false, dwSanctifiedSealUsedThisCombat: false, ciRosariusUsedThisCombat: false, ciDivineFlipped: false, mwViciousUsedThisCombat: false, mwDarkPactSelfPaid: false, meleePreRollBonusDmg: 0, atkFirstMeleeStruck: false, spThermalScopeUsedThisCombat: false, ksCapPackUsedThisCombat: false, ksCadiaFlipped: false, legTaintedRoundsUsedThisCombat: false, legWardedArmourUsedThisCombat: false, exStrobeUsedThisCombat: false, exExecShellUsedThisCombat: false, aodAuspexUsedThisCombat: false, aodTiltingUsedThisCombat: false, exSpecialShellMode: ''
   };
 
-  if (mode === 'melee' && firstTarget) loadDefMeleeProfiles(firstTarget);
-  applyActivePloysAndEquipToCombat();
+  try {
+    if (mode === 'melee' && firstTarget) loadDefMeleeProfiles(firstTarget);
+    applyActivePloysAndEquipToCombat();
+  } catch (err) {
+    console.error('[openCombat applyPloys]', err);
+    if (typeof toastWarn === 'function') toastWarn(`플로이 계산 중 오류: ${err && err.message ? err.message : err}`);
+  }
 
-  document.getElementById('cb-subtitle').textContent = mode === 'ranged' ? '사격 전투 해결기' : '근접 전투 해결기';
-  document.getElementById('cb-title').textContent = `${mode === 'ranged' ? '사격' : '근접'} · ${attacker.name}`;
-  document.getElementById('modal-combat').classList.remove('hidden');
-  renderCombat();
+  const subEl = document.getElementById('cb-subtitle');
+  const titleEl = document.getElementById('cb-title');
+  const modalEl = document.getElementById('modal-combat');
+  if (subEl) subEl.textContent = mode === 'ranged' ? '사격 전투 해결기' : '근접 전투 해결기';
+  if (titleEl) titleEl.textContent = `${mode === 'ranged' ? '사격' : '근접'} · ${attacker.name}`;
+  if (modalEl) modalEl.classList.remove('hidden');
+  try {
+    renderCombat();
+  } catch (err) {
+    console.error('[renderCombat]', err);
+    if (typeof toastWarn === 'function') toastWarn(`전투 해결기 표시 오류: ${err && err.message ? err.message : err}`);
+    const bodyEl = document.getElementById('cb-body');
+    if (bodyEl) {
+      bodyEl.innerHTML = `<div class="cond-check-box danger"><div class="cond-check-title">전투 해결기 오류</div><div style="font-size:12px;color:#fecaca;">${esc(err && err.message ? err.message : String(err))}</div></div>`;
+    }
+  }
 }
 
 function loadDefMeleeProfiles(target) {
@@ -4184,11 +4201,20 @@ function showMedicPopup(teamKey, fallenId, medicId) {
   const safeFallenName = jsStr(op.name);
   document.getElementById('tr-title').textContent = '메딕! (Medic!) 구출 체크';
   document.getElementById('tr-body').innerHTML = `
-    <div style="font-size:13px;line-height:1.5;"><b>${esc(op.name)}</b>이(가) 무력화(0W)이 되었습니다!<br><b>${esc(medic.name)}</b>의 턴당 1회 구출 능력으로 <b>1W</b>로 살릴 수 있습니다. (양쪽 APL -1)</div>
-    <div class="cond-check-box"><div class="cond-check-title">현장 조건 체크</div><div style="color:#fde68a;">• 메딕과 아군이 <b>3" 이내</b> &amp; <b>시야 확보</b> 상태인가요?<br>• 양쪽 모두 <b>적 장악 범위(1") 밖</b>인가요?</div></div>
+    <div style="font-size:13px;line-height:1.5;"><b>${esc(op.name)}</b>이(가) 무력화(0W) 상태가 되었습니다!<br><b>${esc(medic.name)}</b>의 턴당 1회 구출 능력으로 <b>1W</b>로 살릴 수 있습니다. (무료 질주 후 1" 내 이동 · 양쪽 APL -1)</div>
+    <div class="cond-check-box">
+      <div class="cond-check-title">필수 현장 조건 확인</div>
+      <div style="color:#fde68a;line-height:1.5;">
+        • <b>${esc(medic.name)}</b>이(가) <b>${esc(op.name)}의 3" 이내 &amp; 시야 내</b>에 있습니까?<br>
+        • 두 모델 모두 <b>적 장악 범위(1") 밖</b>에 있습니까?
+      </div>
+    </div>
+    <div class="text-center" style="font-size:13px;font-weight:900;color:var(--orange);line-height:1.45;">
+      ${esc(medic.name)}이(가) 3" 이내(시야 내 · 적 장악 범위 밖)에 있습니까?<br>메딕 구출을 사용하시겠습니까?
+    </div>
     <div class="grid-2">
-      <button class="btn" onclick="closeTriggerModal();${teamKey==='my'?`checkDevlanPredatorLurk('${safeFallenName}')`:''}">조건 미달 (사망)</button>
-      <button class="btn btn-emerald" onclick="execMedicSave('${teamKey}','${op.id}','${medic.id}')">구출 실행 (1W 부활)</button>
+      <button class="btn" onclick="closeTriggerModal();${teamKey==='my'?`checkDevlanPredatorLurk('${safeFallenName}')`:''}">조건 미달 · 안 함 (사망)</button>
+      <button class="btn btn-emerald" onclick="execMedicSave('${teamKey}','${op.id}','${medic.id}')">예 · 구출 사용 (1W 부활)</button>
     </div>`;
   document.getElementById('modal-trigger').classList.remove('hidden');
 }
@@ -4228,8 +4254,12 @@ function showMartyrdomPopup(fallenName, teamKey = '') {
       <div>• <b>회복(Restoration)</b>: 체력 D3+2 회복</div>
       <div>• <b>긴급(Exigence)</b>: 순교자 방향으로 즉시 무료 질주 또는 3" 돌격</div>
     </div>
+    <div class="cond-check-box">
+      <div class="cond-check-title">필수 현장 조건 확인</div>
+      <div style="color:#fde68a;">• 순교한 <b>${esc(fallenName)}</b>의 <b>6" 이내 또는 시야 내</b>에 축복을 받을 생존 아군이 있습니까?</div>
+    </div>
     ${hasVocifera ? `<button class="btn btn-cyan w-full" onclick="recordTeamEquipUse('${teamKey}','ci_e4','[${jsStr(fallenName)}] 순교 축복 전장 전체 적용');closeTriggerModal();">보시페라 모르티스 사용 (6"·시야 무시 · 전투당 1회)</button>` : ''}
-    <button class="btn btn-orange w-full" onclick="closeTriggerModal()">✓ 축복 적용 확인</button>`;
+    <button class="btn btn-orange w-full" onclick="closeTriggerModal()">✓ 조건 확인 및 축복 적용 완료</button>`;
   document.getElementById('modal-trigger').classList.remove('hidden');
 }
 

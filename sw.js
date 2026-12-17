@@ -1,8 +1,8 @@
 /* ============================================================================
-   KILL TEAM TACTICAL TRACKER v6.53 - Offline PWA Service Worker (sw.js)
-   와이파이/데이터 연결 없이 완전 오프라인 실행 지원 (GitHub Pages HTTPS 호환)
+   KILL TEAM TACTICAL TRACKER v6.54 - Offline PWA Service Worker (sw.js)
+   네트워크 우선(JS/HTML 최신 반영) + 오프라인 폴백 지원 (GitHub Pages HTTPS 호환)
    ============================================================================ */
-const CACHE_NAME = 'kt-tracker-v6.53';
+const CACHE_NAME = 'kt-tracker-v6.54';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -18,15 +18,15 @@ const CORE_ASSETS = [
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
-  './icon-maskable-512.png',
-  './icon.svg',
-  './hero.jpg'
+  './icon-maskable-512.png'
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(CORE_ASSETS))
+      .then((cache) => Promise.all(
+        CORE_ASSETS.map((asset) => cache.add(asset).catch(() => null))
+      ))
       .then(() => self.skipWaiting())
   );
 });
@@ -52,19 +52,12 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  event.respondWith(
-    caches.match(req, { ignoreSearch: true }).then((cached) => {
-      if (cached) {
-        // 백그라운드에서 조용히 최신 캐시 갱신 시도 (오프라인 시 무시)
-        fetch(req).then((netRes) => {
-          if (netRes && netRes.status === 200 && netRes.type === 'basic') {
-            const copy = netRes.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
-          }
-        }).catch(() => {});
-        return cached;
-      }
-      return fetch(req)
+  const isCodeOrDoc = req.mode === 'navigate' || /\.(?:html|js|json|css)$/i.test(url.pathname) || url.pathname.endsWith('/');
+
+  if (isCodeOrDoc) {
+    // 코드·HTML·매니페스트는 항상 최신 버전을 우선 로드하고 오프라인일 때만 캐시 사용
+    event.respondWith(
+      fetch(req)
         .then((netRes) => {
           if (netRes && netRes.status === 200 && netRes.type === 'basic') {
             const copy = netRes.clone();
@@ -72,12 +65,26 @@ self.addEventListener('fetch', (event) => {
           }
           return netRes;
         })
-        .catch(() => {
-          if (req.mode === 'navigate') {
-            return caches.match('./index.html', { ignoreSearch: true });
-          }
+        .catch(() => caches.match(req, { ignoreSearch: true }).then((cached) => {
+          if (cached) return cached;
+          if (req.mode === 'navigate') return caches.match('./index.html', { ignoreSearch: true });
           return new Response('', { status: 503, statusText: 'Offline' });
-        });
+        }))
+    );
+    return;
+  }
+
+  // 아이콘 등 정적 이미지는 캐시 우선
+  event.respondWith(
+    caches.match(req, { ignoreSearch: true }).then((cached) => {
+      if (cached) return cached;
+      return fetch(req).then((netRes) => {
+        if (netRes && netRes.status === 200 && netRes.type === 'basic') {
+          const copy = netRes.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+        }
+        return netRes;
+      }).catch(() => new Response('', { status: 503, statusText: 'Offline' }));
     })
   );
 });

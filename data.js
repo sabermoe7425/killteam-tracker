@@ -1,5 +1,5 @@
 /* ============================================================================
-   KILL TEAM 3RD (KT24) v6.53 - 데이터 모듈 (data.js)
+   KILL TEAM 3RD (KT24) v6.54 - 데이터 모듈 (data.js)
    무기 / 팩션 / SVG 엠블럼 / 데블란 미션 01~09 / 특성·무기 사전 / 9개 킬팀 전투 특성
    ============================================================================ */
 
@@ -1310,7 +1310,7 @@ const TRAIT_GLOSSARY = {
   '바리케이드': '엄폐 구조물: 저밀도(×2)·고밀도(드롭존 4" 내 ×1)·휴대용(밀착 엄폐 시 보호 SV +1 최대 2+, 안쪽 밀착 시 1 AP 이동력 -2" 동반 이동)으로 구분됩니다.',
   '사다리': '고지 상층 이동 보조 장비: 등반 시 수직 1" 취급(액션당 1회 · 장악 범위 1" 이탈 시 남은 구간 할인 해제 [26.10]). 위→아래는 2"↑/4"↑, 아래→위는 동일 높이(표적 1" 내 Heavy 난간은 Heavy 엄폐 인정).',
 
-  // v6.53 전체 요원 고유 특성·기능 100% 보완 (미등록 및 오매칭 전수 해결)
+  // v6.54 전체 요원 고유 특성·기능 100% 보완 (미등록 및 오매칭 전수 해결)
   '경계 중': '엄호/경계 대기 상태: 적 행동 종료 시 무료 사격 또는 근접 인터럽트를 수행할 수 있습니다. (대응 중에는 엄호 불가, 엄호 인터럽트 수행 요원은 같은 전환점 대응 불가)',
   '화력 집중 (중상)': '카스킨 무술 숙련: 사격 공격에서 결정적 성공이 없을 때 일반 성공 1개를 결정적 성공(중상)으로 자동 보전합니다.',
   'Bring it Down!(Punishing)': '워치마스터 고유 지휘: 이번 전환점에 사격으로 적에게 피해를 준 표적을 다른 아군이 다시 사격할 때 응징(Punishing: 결정적 성공 보전 시 실패 1개→일반 성공) 효과를 부여합니다.',
@@ -1475,6 +1475,7 @@ const FACTION_COMBAT_ABILITIES = [
     name: '어둠의 장막',
     effect: '사격 방어 시 차폐를 즉시 적용해 공격 결정적 성공을 일반 성공으로 강등하고 일반 성공 1개를 제거합니다.',
     restriction: '공격자와 8" 초과 거리 & 고밀도 엄폐 1" 이내(또는 고지 아래) 조건 (26년 10월 에라타 반영)',
+    confirmQuestion: '공격자와 8" 초과 거리이며 고밀도 엄폐 1" 이내(또는 고지 아래)에 있습니까? 어둠의 장막을 발동하시겠습니까?',
     maxPerTp: null,
     match: (ctx) => combat && !combat.midnightClad && !combat.obscured,
     apply: () => {
@@ -1490,6 +1491,7 @@ const FACTION_COMBAT_ABILITIES = [
     name: '스크리처: 피의 광란',
     effect: '부상 상태인 적을 근접 공격할 때 실패 주사위 1개를 무료로 재굴림합니다.',
     restriction: '스크리처 본인 · 대상 모델이 부상(체력 절반 미만) 상태일 때 조건부 상시',
+    confirmQuestion: '대상 적이 부상(체력 절반 미만) 상태입니까? 피의 광란을 발동하시겠습니까?',
     maxPerTp: null,
     match: (ctx) => ctx.op && ctx.op.name.includes('스크리처') && ctx.target && ctx.target.currentWounds < (ctx.target.maxWounds / 2),
     apply: () => {
@@ -1505,6 +1507,7 @@ const FACTION_COMBAT_ABILITIES = [
     name: '근위병 명령: 조준!',
     effect: '사격 공격 굴림에서 눈이 1이 나온 주사위를 모두 무료 재굴림(집요)합니다.',
     restriction: '워치마스터(또는 승계 컨피던트) 생존 & 명령 범위 내 아군 · 이번 TP 조준 명령 활성 시',
+    confirmQuestion: '이 아군이 워치마스터(또는 복스) 명령 범위 내에 있습니까? 조준 명령을 적용하시겠습니까?',
     maxPerTp: null,
     match: (ctx) => (!ctx.team.ruleOption || ctx.team.ruleOption.includes('조준')) && combat && combat.atkDice.some(d => !d.auto && d.val === 1),
     apply: (ctx) => {
@@ -1518,6 +1521,7 @@ const FACTION_COMBAT_ABILITIES = [
     name: '근위병 명령: 돌격!',
     effect: '근접 공격 굴림의 명중 수치를 1 향상(최소 2+)시켜 실패 주사위를 재판정합니다.',
     restriction: '워치마스터(또는 컨피던트) 명령 범위 내 · 돌격 명령 활성 시 조건부 상시',
+    confirmQuestion: '이 아군이 워치마스터(또는 복스) 명령 범위 내에 있습니까? 돌격 명령을 적용하시겠습니까?',
     maxPerTp: null,
     match: (ctx) => (!ctx.team.ruleOption || ctx.team.ruleOption.includes('돌격')),
     apply: (ctx) => {
@@ -1537,6 +1541,7 @@ const FACTION_COMBAT_ABILITIES = [
     name: '근위병 명령: 엄폐 (방어 재굴림)',
     effect: '엄폐 상태일 때 사격 방어 주사위 1개를 무료로 재굴림합니다. (전략 플로이 [엄폐하라 SV+1]과 별도 적용)',
     restriction: '대상 모델이 엄폐 상태 & 엄폐 명령 활성 시 조건부 상시',
+    confirmQuestion: '이 요원이 엄폐 상태이며 명령 범위 내에 있습니까? 엄폐 명령(방어 재굴림)을 적용하시겠습니까?',
     maxPerTp: null,
     match: (ctx) => combat && combat.cover && ctx.team.ruleOption && ctx.team.ruleOption.includes('엄폐'),
     apply: (ctx) => {
@@ -1581,6 +1586,7 @@ const FACTION_COMBAT_ABILITIES = [
     name: '엘리미네이터: 카멜레올린 망토',
     effect: '엄폐 상태일 때 추가 일반 방어 성공 1개를 자동 보전합니다 (총 2개 자동 방어).',
     restriction: '엘리미네이터 스나이퍼 본인 · 엄폐 상태일 때 조건부 상시',
+    confirmQuestion: '엘리미네이터가 엄폐 상태입니까? 카멜레올린 망토(자동 방호 +1)를 발동하시겠습니까?',
     maxPerTp: null,
     match: (ctx) => ctx.op && ctx.op.name.includes('엘리미네이터') && combat && combat.cover,
     apply: () => {
@@ -1670,6 +1676,7 @@ const FACTION_COMBAT_ABILITIES = [
     name: '워프 탈론: 워프 장막 (3" 밖 차폐)',
     effect: '공격자가 3" 초과 거리에 있다면 차폐를 적용합니다.',
     restriction: '워프 탈론 본인 · 공격자와 3" 초과 거리일 때 조건부 상시',
+    confirmQuestion: '공격자가 워프 탈론으로부터 3" 초과 거리에 있습니까? 워프 장막(차폐)을 발동하시겠습니까?',
     maxPerTp: null,
     match: (ctx) => ctx.op && ctx.op.name.includes('워프 탈론') && combat && !combat.obscured,
     apply: () => {
@@ -1702,6 +1709,7 @@ const FACTION_COMBAT_ABILITIES = [
     name: '앱주러: 신성한 수호자 (2" 대신 맞기)',
     effect: '2" 이내 시야 확보된 아군 대신 앱주러(SV 2+)가 이번 공격을 대신 받아냅니다.',
     restriction: '앱주러 생존 & 2" 이내 시야 확보 · 폭발/격류 제외 · 턴당 1회',
+    confirmQuestion: '앱주러가 피격 아군의 2" 이내·시야 내에 있습니까? (폭발/격류 제외) 대신 맞기를 발동하시겠습니까?',
     maxPerTp: 1,
     match: (ctx) => {
       if (!ctx.op || ctx.op.name.includes('앱주러')) return false;
@@ -1738,6 +1746,7 @@ const FACTION_COMBAT_ABILITIES = [
     name: '스펙터: 위장 망토',
     effect: '엄폐 상태일 때 추가 일반 방어 성공 1개를 자동 보전합니다 (고지 강화 엄폐와 중첩 불가).',
     restriction: '비콘 제외 스펙터 모델 · 엄폐 상태 & 고지 강화 엄폐 미적용 시',
+    confirmQuestion: '이 스펙터 요원이 엄폐 상태(고지 강화 엄폐 미적용)입니까? 위장 망토를 발동하시겠습니까?',
     maxPerTp: null,
     match: (ctx) => {
       if (!ctx.op || ctx.op.name.includes('비콘') || !combat || !combat.cover) return false;
@@ -1755,6 +1764,7 @@ const FACTION_COMBAT_ABILITIES = [
     name: '로더: 사격 지원 (재굴림 1)',
     effect: '로더의 지원으로 실패한 공격 주사위 1개를 무료 재굴림합니다.',
     restriction: '로더 생존 & 2" 이내 아군 사격 시 · 턴당 1회',
+    confirmQuestion: '로더가 사격 아군의 2" 이내에 있습니까? 사격 지원(실패 1개 재굴림)을 발동하시겠습니까?',
     maxPerTp: 1,
     match: (ctx) => ctx.team.operatives.some(o => o.currentWounds > 0 && o.name.includes('로더')) && combat && combat.atkDice.some(d => !d.auto && d.res === 'miss'),
     apply: (ctx) => {
@@ -1769,6 +1779,7 @@ const FACTION_COMBAT_ABILITIES = [
     name: '스터브-거너: 3" 제압 사격',
     effect: '제압 중인 적이 사격 시 적 공격 성공 주사위 1개를 약화(제거)합니다.',
     restriction: '스터브-거너 교전 명령 & 시야 내 3" 이내 적 공격 시 조건부 상시',
+    confirmQuestion: '스터브-거너가 교전 명령이며 공격 적이 3" 이내·시야 내에 있습니까? 제압 사격을 발동하시겠습니까?',
     maxPerTp: null,
     match: (ctx) => ctx.team.operatives.some(o => o.currentWounds > 0 && o.order === 'engage' && o.name.includes('스터브-거너')),
     apply: () => {
@@ -1796,6 +1807,7 @@ const FACTION_COMBAT_ABILITIES = [
     name: '데모-트루퍼: 폭발 방호',
     effect: '폭발 또는 격류 사격 피격 시 방어 주사위 1개를 무료 재굴림(또는 자동 방어 +1)합니다.',
     restriction: '데모-트루퍼 본인 · 폭발/격류 무기 피격 시 조건부 상시',
+    confirmQuestion: '폭발 또는 격류 무기에 피격 중입니까? 폭발 방호를 발동하시겠습니까?',
     maxPerTp: null,
     match: (ctx) => ctx.op && ctx.op.name.includes('데모-트루퍼'),
     apply: () => {
@@ -1808,6 +1820,7 @@ const FACTION_COMBAT_ABILITIES = [
     name: '카스킨 샤프슈터: 위장 망토',
     effect: '상대의 포화(엄폐 무시)를 무효화하고 엄폐 방어 보너스(+1)를 확보합니다.',
     restriction: '카스킨 샤프슈터 본인 · 엄폐 상태 시 조건부 상시',
+    confirmQuestion: '샤프슈터가 엄폐 상태입니까? 위장 망토를 발동하시겠습니까?',
     maxPerTp: null,
     match: (ctx) => ctx.op && ctx.op.name.includes('샤프슈터') && combat && combat.cover,
     apply: () => {
@@ -1861,6 +1874,7 @@ const FACTION_COMBAT_ABILITIES = [
     name: '언디바이디드: 잔혹한 약탈자 (집요)',
     effect: '6" 이내 사격 또는 근접전 공격 시 집요(Ceaseless · 실패한 특정 눈 일괄 재굴림)를 적용합니다.',
     restriction: '언디바이디드 낙인 지정 리저너리 · 6" 이내 사격 또는 근접 공격 시',
+    confirmQuestion: '대상이 6" 이내(또는 근접전)에 있습니까? 언디바이디드 집요(Ceaseless)를 발동하시겠습니까?',
     maxPerTp: null,
     match: (ctx) => ctx.op && ctx.op.chaosMark === 'undivided' && combat && (combat.mode === 'melee' || combat.closeRange) && combat.atkDice.some(d => !d.auto && d.res === 'miss') && !combat.ceaselessUsed,
     apply: () => {
@@ -2622,7 +2636,7 @@ const DEVLAN_ALT_LAYOUTS = {
 
 
 // ============================================================================
-// 9. 킬팀 가이드: 전체 요원별 팀 내 역할 및 실전 운용 팁 (v6.53)
+// 9. 킬팀 가이드: 전체 요원별 팀 내 역할 및 실전 운용 팁 (v6.54)
 // ============================================================================
 const OPERATIVE_ROLE_GUIDES = {
   "nc_visionary": {
