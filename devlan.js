@@ -1,5 +1,5 @@
 /* ============================================================================
-   KILL TEAM 3RD (KT24) v6.51 - 테러 온 데블란 PvE 전용 모듈 (devlan.js)
+   KILL TEAM 3RD (KT24) v6.53 - 테러 온 데블란 PvE 전용 모듈 (devlan.js)
    미션 01~09 공식 규칙 교정 / 전투 상단 전체 지도 & NPO 자동 배치 / 1~13 덱 / 미션 전용 시스템
    * 선행 로드 필수: data.js, app.js *
    ============================================================================ */
@@ -628,7 +628,7 @@ function renderDevlanLiveOverlaySvg(missionId) {
     out += `<rect x="${hb.x - 2}" y="${hb.y - 2}" width="${hb.w + 4}" height="${hb.h + 4}" rx="4" fill="rgba(250,204,21,0.14)" stroke="#fde047" stroke-width="1.8" stroke-dasharray="4 2"/>`;
   }
 
-  // 살아 있는 아군 요원(도주 제외) 상단 지도 토큰 표시 (v6.51)
+  // 살아 있는 아군 요원(도주 제외) 상단 지도 토큰 표시 (v6.53)
   const myOps = (state.teams && state.teams.my && state.teams.my.operatives) || [];
   let allyDispIdx = 0;
   myOps.forEach((op) => {
@@ -911,16 +911,9 @@ function renderDevlanTopMapPanelHtml() {
       </div>
       ${open ? `
         ${renderDevlanMapSvg(m.id, true)}
-        ${m.id === 6 ? `
-          <div class="grid-2" style="gap:6px;">
-            <button type="button" class="btn btn-xs btn-ghost-cyan w-full" onclick="rollDevlanAlliesOnMap()">M06 아군 구역 주사위 (1~4구역)</button>
-            <button type="button" class="btn btn-xs btn-ghost-orange w-full" onclick="rollDevlanTermagantZoneDice()">터마건트 배치 주사위 (1~${m.dropZones})</button>
-          </div>
-        ` : `
-          <button type="button" class="btn btn-xs btn-ghost-orange w-full" onclick="rollDevlanTermagantZoneDice()">터마건트 배치 주사위 (1~${m.dropZones})</button>
-        `}
+        ${m.id === 6 ? `<button type="button" class="btn btn-xs btn-ghost-cyan w-full" onclick="rollDevlanAlliesOnMap()">M06 아군 구역 주사위 (1~4구역)</button>` : ''}
         ${diceTrayHtml}
-        ${dv.branchOutcome ? `<div class="rule-alert-cyan flex items-center justify-between gap-2" style="padding:7px 9px;border-color:${dv.branchOutcome==='win'?'var(--emerald)':'var(--red)'};"><div style="font-size:11.5px;font-weight:900;color:#fff;">${dv.branchOutcome==='win'?'미션 승리 달성!':'미션 패배 기록'}${dv.nextMissionId ? ` → M${getDevlanMission(dv.nextMissionId).code}: ${esc(getDevlanMission(dv.nextMissionId).name)}` : ''}</div><button class="btn btn-xs ${dv.branchOutcome==='win'?'btn-emerald':'btn-orange'} shrink-0" onclick="openDevlanOutcomePopup()">다음 미션 시작</button></div>` : ''}${buildDevlanMissionLiveControlsHtml(m, dv)}
+        ${dv.branchOutcome ? `<div class="rule-alert-cyan flex items-center justify-between gap-2" style="padding:7px 9px;border-color:${dv.branchOutcome==='win'?'var(--emerald)':'var(--red)'};"><div style="font-size:11.5px;font-weight:900;color:#fff;">${dv.branchOutcome==='win'?'미션 승리 달성!':'미션 패배 기록'}${dv.nextMissionId ? ` → M${getDevlanMission(dv.nextMissionId).code}: ${esc(getDevlanMission(dv.nextMissionId).name)}` : ''}</div><button class="btn btn-xs ${dv.branchOutcome==='win'?'btn-emerald':'btn-orange'} shrink-0" onclick="openDevlanOutcomePopup()">다음 미션 시작</button></div>` : ''}${buildDevlanMissionLiveControlsHtml(m, dv, { includeStratReinforce: false })}
       ` : ''}
     </div>`;
 }

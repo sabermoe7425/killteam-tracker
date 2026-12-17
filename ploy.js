@@ -2213,17 +2213,18 @@ function buildActivePloysStripHtml(teamKey) {
 }
 
 function buildStrategyPhasePloysHtml() {
-  const tk = strategyPloyTabTeam || 'my';
+  const isDevlan = (state && state.appMode === 'devlan');
+  const tk = isDevlan ? 'my' : (strategyPloyTabTeam || 'my');
   const team = state.teams[tk];
   ensureTeamPloyFields(team);
   const fPack = getFactionPloyPack(team.factionId);
   const list = fPack.strategy || [];
   return `
     <div class="space-y-2">
-      <div class="seg-control">
+      ${!isDevlan ? `<div class="seg-control">
         <button type="button" class="seg-btn ${tk==='my'?'active-cyan':''}" style="min-height:32px;font-size:11px;" onclick="strategyPloyTabTeam='my';renderStrategyPhaseModal();">내 팀 (CP ${state.teams.my.cp})</button>
         <button type="button" class="seg-btn ${tk==='enemy'?'active-orange':''}" style="min-height:32px;font-size:11px;" onclick="strategyPloyTabTeam='enemy';renderStrategyPhaseModal();">상대 (CP ${state.teams.enemy.cp})</button>
-      </div>
+      </div>` : ''}
       ${list.length ? `<div class="space-y-1">${list.map(p => {
         const active = team.activeStratPloys.includes(p.id);
         return `<div class="ploy-mini-row ${active ? 'active-strat' : ''}"><div class="flex-1" style="min-width:0;"><div style="font-weight:800;font-size:11.5px;color:#fff;">${active ? '' : ''}${esc(p.name)}</div><div style="font-size:10px;color:#cbd5e1;line-height:1.35;">${esc(p.desc)}</div></div><button type="button" class="btn btn-xs ${active ? 'btn-emerald' : 'btn-ghost-orange'} shrink-0" style="min-height:28px;" onclick="useStrategyPloy('${tk}','${p.id}')">${active ? '✓ 활성' : ('-1 CP')}</button></div>`;

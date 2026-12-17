@@ -1,5 +1,5 @@
 /* ============================================================================
-   KILL TEAM 3RD (KT24) v6.51 - 코어 애플리케이션 모듈 (app.js)
+   KILL TEAM 3RD (KT24) v6.53 - 코어 애플리케이션 모듈 (app.js)
    유틸리티 / 상태 관리 / 사진(IndexedDB) / 홈·가이드·로스터 / 설정·슬롯·로그·뒤로가기 차단
    * 분리 모듈: tracker.js · combat.js · ops.js · devlan.js · tutorial.js *
    ============================================================================ */
@@ -755,7 +755,7 @@ function registerOfflineServiceWorker() {
     updateOfflinePillUi();
     return;
   }
-  navigator.serviceWorker.register('./sw.js?v=6.51')
+  navigator.serviceWorker.register('./sw.js?v=6.53')
     .then((reg) => {
       swRegistration = reg;
       updateOfflinePillUi();
@@ -3207,7 +3207,7 @@ async function copyBattleSummary() {
 
 
 // ============================================================================
-// 13-E. 안드로이드 제스처/TWA 뒤로가기 이탈 완전 방지 · 자동 저장 (v6.51)
+// 13-E. 안드로이드 제스처/TWA 뒤로가기 이탈 완전 방지 · 자동 저장 (v6.53)
 //   - 초기 로드 시 무작위 pushState 금지 (크롬 History Manipulation Intervention 회피)
 //   - pointerdown/touchstart 제거 -> 실제 사용자 활성화(click/keydown/change) 시점에만 고유 해시 기록
 //   - 팝업 닫기 -> 상위 화면 복귀 -> 앱 메인 홈 고정 (뒤로가기로 폰 홈 화면 이탈 차단)

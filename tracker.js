@@ -1784,7 +1784,7 @@ function handleNextRound() {
   const maxTp = (state.appMode === 'devlan' && state.devlan.missionId === 9) ? 5 : 4;
   const nextTp = state.tp >= maxTp ? 1 : state.tp + 1;
   const msg = state.appMode === 'devlan'
-    ? `TP ${nextTp}로 넘어가고 플레이어 CP +1, 잔여 AP·특성·예지(D3) 초기화 및 NPO 덱을 다시 셔플할까요?`
+    ? `TP ${nextTp}로 넘어가고 플레이어 CP +1, 잔여 AP·특성·예지(D3) 초기화 및 NPO 덱 재셔플 후 전략 단계 팝업을 열까요?`
     : `TP ${nextTp}로 넘어가고 잔여 AP·준비 상태·TP 특성·비저너리 예지(D3)를 초기화한 뒤 전략 단계(주도권·CP 지급)를 열까요?`;
 
   openConfirm('다음 전환점으로 진행', msg, () => executeNextRound(true));
@@ -1856,9 +1856,11 @@ function executeNextRound(openStrategy = true) {
     syncSingleViewActiveTeam('my');
     saveState();
     renderTracker();
-    toast(`TP ${state.tp} 시작! 덱 셔플 & 특성 초기화${prescStr}`);
+    toast(`TP ${state.tp} 시작! 덱 셔플 & 전략 단계 진입${prescStr}`);
     if (!(typeof checkDevlanAutoOutcome === 'function' && checkDevlanAutoOutcome('tp_start'))) {
-      openDevlanDeckModal(false);
+      if (openStrategy) {
+        openStrategyPhaseModal(true, { cpAlreadyGranted: true });
+      }
     }
   } else {
     saveState();
@@ -1875,18 +1877,23 @@ let strategyCtx = null;
 
 function openStrategyPhaseModal(isNewTp = false, opts = {}) {
   const isTp1Start = !!(opts && opts.isTp1Start);
+  const cpAlreadyGranted = !!(opts && opts.cpAlreadyGranted);
   strategyCtx = {
     isNewTp: !!isNewTp,
     isTp1Start,
+    cpAlreadyGranted,
     initMy: null,
     initEn: null,
     winner: null,
-    selectedFirst: state.npoMode ? 'my' : (isTp1Start ? null : (state.turnOwner === 'my' || state.turnOwner === 'enemy' ? state.turnOwner : null)),
-    cpGranted: !isNewTp || isTp1Start,
-    grantedFirst: null
+    selectedFirst: (state.npoMode || state.appMode === 'devlan') ? 'my' : (isTp1Start ? null : (state.turnOwner === 'my' || state.turnOwner === 'enemy' ? state.turnOwner : null)),
+    cpGranted: !isNewTp || isTp1Start || cpAlreadyGranted,
+    grantedFirst: cpAlreadyGranted ? 'my' : null
   };
-  // NPO 모드에서 새 TP 진입 시 플레이어 선공 자동 지정 + CP 지급(TP2+ 기준: 선공 +1 / NPO +1)
-  if (isNewTp && state.npoMode) {
+  if (state.appMode === 'devlan' && typeof strategyPloyTabTeam !== 'undefined') {
+    strategyPloyTabTeam = 'my';
+  }
+  // 일반 NPO 모드에서 새 TP 진입 시 플레이어 선공 자동 지정 + CP 지급(데블란 모드는 executeNextRound에서 이미 +1 CP 지급 완료)
+  if (isNewTp && state.npoMode && !cpAlreadyGranted) {
     applyStrategyInitPick('my', true);
   }
   document.getElementById('modal-strategy').classList.remove('hidden');
@@ -2058,8 +2065,13 @@ function renderStrategyPhaseModal() {
   const isTp2Plus = state.tp >= 2;
   const expSmokes = (state.board && state.board.smokes || []).filter(s => s.tpPlaced < state.tp).length;
 
-  document.getElementById('st-sub').textContent = strategyCtx.isTp1Start ? '전투 시작 // 전환점 1 주도권' : `전환점 ${state.tp} // 전략 단계`;
-  document.getElementById('st-title').textContent = strategyCtx.isTp1Start ? 'TP 1 전투 시작 · 주도권 결정' : `TP ${state.tp} 전략 단계 3단계 체크`;
+  const isDevlanMode = (state.appMode === 'devlan' && !!state.devlan);
+  document.getElementById('st-sub').textContent = isDevlanMode
+    ? `데블란 전환점 ${state.tp} // 전략 단계`
+    : (strategyCtx.isTp1Start ? '전투 시작 // 전환점 1 주도권' : `전환점 ${state.tp} // 전략 단계`);
+  document.getElementById('st-title').textContent = isDevlanMode
+    ? `TP ${state.tp} 데블란 전략 단계 체크`
+    : (strategyCtx.isTp1Start ? 'TP 1 전투 시작 · 주도권 결정' : `TP ${state.tp} 전략 단계 3단계 체크`);
 
   let winMsg = '';
   if (strategyCtx.initMy !== null) {
@@ -2123,6 +2135,53 @@ function renderStrategyPhaseModal() {
         <div>• <b>주요 작전 (TP 1 전 비공개 잠금):</b> 내 팀 ${myPrimLocked?'잠금 완료':'미잠금'} / 상대 ${enPrimLocked?'잠금 완료':'미잠금'}</div>
       </div>
     </div>` : '';
+
+  if (isDevlanMode) {
+    const dm = typeof getDevlanMission === 'function' ? getDevlanMission() : null;
+    const devlanStratBox = (dm && typeof buildDevlanStratReinforceHtml === 'function') ? buildDevlanStratReinforceHtml(dm, state.devlan) : '';
+    const devlanDiceTray = (devlanStratBox && typeof renderDevlanDiceTrayHtml === 'function') ? renderDevlanDiceTrayHtml(state.devlan.lastDiceRoll, true) : '';
+    const deckReshuffleNote = (dm && dm.id === 1 && !state.devlan.card1Drawn)
+      ? 'M01: 1번 카드 미등장 상태 (덱 재셔플 보류)'
+      : 'NPO 덱 자동 재셔플 완료';
+    document.getElementById('st-body').innerHTML = `
+      <div class="rule-alert-cyan" style="font-size:11px;line-height:1.45;">
+        <b>데블란 전략 단계:</b> 플레이어(내 킬팀) 선공 고정 · ${deckReshuffleNote}
+      </div>
+
+      <!-- STEP 1: 데블란 CP · 전략 단계 증원 · 포석 체크 -->
+      <div class="strategy-step space-y-2">
+        <div class="flex items-center" style="font-weight:900;font-size:13px;color:#fff;">
+          <span class="strategy-step-num">1</span>CP 지급 · 미션 전략 증원 &amp; 포석 체크
+        </div>
+        <div style="font-size:11.5px;color:var(--muted);line-height:1.45;">
+          ${strategyCtx.isNewTp
+            ? `• <b>TP ${state.tp} CP 지급:</b> 내 킬팀 <b style="color:var(--cyan);">+1 CP</b> (현재 <b class="mono" style="color:#fff;">${myT.cp} CP</b>) <span class="badge badge-emerald">지급 완료</span>`
+            : `• <b>현재 보유 CP:</b> 내 킬팀 <b class="mono" style="color:var(--cyan);">${myT.cp} CP</b>`}
+        </div>
+        ${devlanStratBox ? `${devlanStratBox}${devlanDiceTray}` : `<div style="font-size:11px;color:var(--dim);">• 이번 미션(M${dm ? dm.code : ''})은 별도 전략 단계 증원 굴림이 없습니다.</div>`}
+        ${gambitNotes.length ? `<div class="rule-alert-cyan space-y-1" style="font-size:11px;line-height:1.45;">${gambitNotes.map(n => `<div>• ${n}</div>`).join('')}</div>` : ''}
+        ${expSmokes > 0 ? `
+          <div class="flex items-center justify-between gap-2 cond-check-box" style="padding:8px 10px;">
+            <span style="font-size:11px;color:#fde68a;font-weight:800;">이전 턴 연막 구역 ${expSmokes}개 소멸 확인 필요</span>
+            <button class="btn btn-xs btn-orange shrink-0" onclick="clearExpiredSmokesFromStrategy()">소멸 정리</button>
+          </div>` : ''}
+      </div>
+
+      <!-- STEP 2: 내 킬팀 전략 플로이 선언 -->
+      <div class="strategy-step space-y-2">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center" style="font-weight:900;font-size:13px;color:#fff;">
+            <span class="strategy-step-num">2</span>내 킬팀 전략 플로이 선언 (CP ${myT.cp})
+          </div>
+          <button class="btn btn-xs" onclick="closeStrategyPhaseModal();openDiceTray('free');">주사위 트레이</button>
+        </div>
+        ${typeof buildStrategyPhasePloysHtml === 'function' ? buildStrategyPhasePloysHtml() : `<button class="btn btn-sm btn-ghost-cyan w-full" onclick="spendStrategyPloyCp('my')">내 팀 플로이 (-1 CP · 현 ${myT.cp})</button>`}
+      </div>
+    `;
+    document.getElementById('st-foot').innerHTML = `
+      <button class="btn btn-emerald w-full" style="min-height:46px;font-size:14px;" onclick="finishStrategyPhase()">TP ${state.tp} 총력전 단계 시작 (내 킬팀 선공) →</button>`;
+    return;
+  }
 
   document.getElementById('st-body').innerHTML = `
     ${preGameOpsBlock}
