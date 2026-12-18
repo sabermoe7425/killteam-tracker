@@ -2336,13 +2336,13 @@ function renderCombat() {
     ${combat.atkDice.length ? `
       <div class="dice-row">
         ${combat.atkDice.map((d, i) => `
-          <div class="die ${d.auto?'die-auto':('die-'+d.res)} ${d.rerolled?'die-rerolled':''} die-anim" style="${d.discarded?'opacity:0.32;text-decoration:line-through;':''}" onclick="${d.auto?'':`rerollAttackDie(${i})`}">
+          <div class="die ${d.auto?'die-auto':('die-'+d.res)} ${d.rerolled?'die-rerolled':''} die-anim" style="${d.discarded?'opacity:0.32;text-decoration:line-through;':''}" onclick="${d.auto?'':`onCombatAttackDieTap(${i})`}">
             <span>${d.auto?'✓':d.val}</span>
             <span class="die-tag">${d.discarded?'제거':(d.auto?'보전':(d.autoKeywordPromoted==='punishing'?'맹공':(d.res==='crit'?'결정':(d.res==='hit'?'성공':'실패'))))}</span>
           </div>
         `).join('')}
       </div>
-      <div class="text-center" style="font-size:11px;color:var(--muted);">주사위 탭: 개별 재굴림 · 무료 특성 재굴림은 아래 버튼 사용</div>
+      <div class="text-center" style="font-size:11px;color:var(--muted);">주사위 탭: 지정 재굴림 확인(균형·지휘 -1 CP) · 중복 재굴림 불가</div>
       <div class="flex justify-center gap-2 mt-2" style="flex-wrap:wrap;">
         ${(wr.balanced || combat.extraBalanced) ? `<button class="btn btn-xs btn-ghost-emerald" ${combat.balancedUsed?'disabled':''} onclick="rerollBalanced()">↻ Balanced ${combat.balancedUsed?'(사용됨)':'(무료 1개)'}</button>` : ''}
         ${(wr.ceaseless || combat.extraCeaseless) ? `<button class="btn btn-xs btn-ghost-cyan" ${combat.ceaselessUsed?'disabled':''} onclick="rerollCeaseless()">↻ Ceaseless ${combat.ceaselessUsed?'(사용됨)':'(실패 눈 일괄)'}</button>` : ''}
@@ -2379,7 +2379,7 @@ function renderCombat() {
             ${Array.from({length:coverAutoCrit}).map(() => `<div class="die die-crit"><span>✓</span><span class="die-tag">결정적 엄폐</span></div>`).join('')}
             ${Array.from({length:coverAutoNorm}).map(() => `<div class="die die-auto"><span>✓</span><span class="die-tag">엄폐</span></div>`).join('')}
             ${combat.defDice.map((d, i) => `
-              <div class="die die-${d.res} ${d.rerolled?'die-rerolled':''} die-anim" onclick="rerollDefenseDie(${i})">
+              <div class="die die-${d.res} ${d.rerolled?'die-rerolled':''} die-anim" onclick="onCombatDefenseDieTap(${i})">
                 <span>${d.val}</span>
                 <span class="die-tag">${d.res==='crit'?'결정':(d.res==='hit'?'방호':'실패')}</span>
               </div>
@@ -2508,7 +2508,7 @@ function renderRangedFocusModal() {
       ${hasAtkDice ? `
         <div class="dice-row" style="gap:5px;margin:4px 0;">
           ${combat.atkDice.map((d, i) => `
-            <div class="die ${d.auto?'die-auto':('die-'+d.res)} ${d.rerolled?'die-rerolled':''} die-anim" style="${d.discarded?'opacity:0.32;text-decoration:line-through;':''}" onclick="${d.auto?'':`rerollAttackDie(${i})`}">
+            <div class="die ${d.auto?'die-auto':('die-'+d.res)} ${d.rerolled?'die-rerolled':''} die-anim" style="${d.discarded?'opacity:0.32;text-decoration:line-through;':''}" onclick="${d.auto?'':`onCombatAttackDieTap(${i})`}">
               <span>${d.auto?'✓':d.val}</span>
               <span class="die-tag">${d.discarded?'제거':(d.auto?'보전':(d.autoKeywordPromoted==='punishing'?'맹공':(d.res==='crit'?'결정':(d.res==='hit'?'성공':'실패'))))}</span>
             </div>
@@ -2568,7 +2568,7 @@ function renderRangedFocusModal() {
             ${Array.from({length:coverAutoCrit}).map(() => `<div class="die die-crit"><span>✓</span><span class="die-tag">결정엄폐</span></div>`).join('')}
             ${Array.from({length:coverAutoNorm}).map(() => `<div class="die die-auto"><span>✓</span><span class="die-tag">엄폐</span></div>`).join('')}
             ${combat.defDice.map((d, i) => `
-              <div class="die die-${d.res} ${d.rerolled?'die-rerolled':''} die-anim" onclick="rerollDefenseDie(${i})">
+              <div class="die die-${d.res} ${d.rerolled?'die-rerolled':''} die-anim" onclick="onCombatDefenseDieTap(${i})">
                 <span>${d.val}</span>
                 <span class="die-tag">${d.res==='crit'?'결정':(d.res==='hit'?'방호':'실패')}</span>
               </div>
@@ -2578,7 +2578,7 @@ function renderRangedFocusModal() {
             방어 성공: 결정 <b>${defCritCnt}</b> · 방호 <b>${defHitCnt}</b>
           </div>
           <div class="flex justify-center gap-1 mt-1" style="flex-wrap:wrap;">
-            ${(rfDefFreeCnt > 0 && rfDefMissCnt > 0) ? `<button type="button" class="btn btn-xs btn-ghost-emerald tut-pulse" style="min-height:24px;padding:1px 6px;font-size:10px;" onclick="freeRerollDefense()">무료 재굴림(${rfDefFreeCnt})</button>` : ''}
+            ${(rfDefFreeCnt > 0 && (combat.defDice || []).some(d => !d.discarded && !d.rerolled && d.res === 'miss')) ? `<button type="button" class="btn btn-xs btn-ghost-emerald tut-pulse" style="min-height:24px;padding:1px 6px;font-size:10px;" onclick="freeRerollDefense()">무료 재굴림(${rfDefFreeCnt})</button>` : ''}
             ${(combat.aodIndomitusAvail && !combat.aodIndomitusUsedThisCombat && rfDefMissCnt >= 2) ? `<button type="button" class="btn btn-xs btn-ghost-cyan tut-pulse" style="min-height:24px;padding:1px 6px;font-size:10px;" onclick="useAodIndomitusInCombat()">인도미투스</button>` : ''}
             ${(combat.legFickleDefAvail && !combat.legFickleUsedThisCombat && rfDefHasCritRoll && rfDefMissCnt >= 1) ? `<button type="button" class="btn btn-xs btn-ghost-cyan tut-pulse" style="min-height:24px;padding:1px 6px;font-size:10px;" onclick="useLegFickleDefInCombat()">변덕스러운 운명</button>` : ''}
             ${(combat.dkRosaryAvail && !combat.dkRosaryUsedThisCombat && rfDefMissCnt >= 1) ? `<button type="button" class="btn btn-xs btn-ghost-cyan tut-pulse" style="min-height:24px;padding:1px 6px;font-size:10px;" onclick="useRosaryInCombat()">교단 묵주</button>` : ''}
@@ -3143,8 +3143,67 @@ function rollCombatAttack() {
   }
 }
 
+function onCombatAttackDieTap(idx) {
+  if (!combat || !combat.atkDice[idx]) return;
+  const d = combat.atkDice[idx];
+  if (d.auto) { toast('자동 보전(✓) 주사위는 재굴림 대상이 아닙니다.'); return; }
+  if (d.used) { toastWarn('이미 해결에 사용된 주사위는 재굴림할 수 없습니다.'); return; }
+  if (d.rerolled) { toastWarn('공식 규칙: 이미 재굴림한 주사위는 다시 굴릴 수 없습니다.'); return; }
+  if (combat.blockRerollOnes && d.val === 1) {
+    toastWarn('플레이드 스킨 효과로 주사위 눈 1은 재굴림할 수 없습니다.');
+    return;
+  }
+  const prof = combat.profiles[combat.selProfIdx] || combat.profiles[0] || { wr: '' };
+  const wr = parseWeaponRules(prof.wr);
+  const atkTeam = state.teams[combat.atkTeam];
+  const canBal = !!((wr.balanced || combat.extraBalanced) && !combat.balancedUsed);
+  const canCp = !!(atkTeam && atkTeam.cp > 0);
+  const opts = [];
+  if (canBal) {
+    opts.push({
+      label: `↻ 균형 무료 재굴림 (이 주사위 [${d.val}] 1개 · 0 CP)`,
+      cls: 'btn-emerald',
+      onClick: () => {
+        if (!combat || !combat.atkDice[idx] || combat.atkDice[idx].rerolled || combat.balancedUsed) return;
+        combat.balancedUsed = true;
+        rerollAttackDie(idx);
+        toast('↻ 균형 무료 재굴림 (지정 주사위 1개) 적용');
+      }
+    });
+  }
+  if (canCp) {
+    opts.push({
+      label: `↻ 지휘 재굴림 (-1 CP · 이 주사위 [${d.val}] · 보유 ${atkTeam.cp} CP)`,
+      cls: 'btn-orange',
+      onClick: () => {
+        if (!combat || !combat.atkDice[idx] || combat.atkDice[idx].rerolled || !atkTeam || atkTeam.cp <= 0) return;
+        atkTeam.cp -= 1;
+        saveState();
+        renderTracker();
+        rerollAttackDie(idx);
+        toast('↻ 지휘 재굴림 (-1 CP · 지정 주사위) 적용');
+      }
+    });
+  }
+  if (!opts.length) {
+    toastWarn('사용 가능한 재굴림(균형 · 보유 CP 1+)이 없습니다. 오클릭 무료 재굴림이 차단되었습니다.');
+    return;
+  }
+  opts.push({ label: '취소 (재굴림 안 함)', cls: '', onClick: () => {} });
+  const resLbl = d.res === 'crit' ? '결정' : (d.res === 'hit' ? '성공' : '실패');
+  openChoiceModal(
+    `공격 주사위 [${d.val} · ${resLbl}] 지정 재굴림`,
+    '주사위를 직접 터치하셨습니다. 실수 방지를 위해 적용할 재굴림 수단을 선택해 주세요. (1개 주사위는 최대 1회만 재굴림 가능)',
+    opts
+  );
+}
+
 function rerollAttackDie(idx, silentRender = false) {
-  if (!combat || (combat.atkDice[idx] && combat.atkDice[idx].auto)) return;
+  if (!combat || !combat.atkDice[idx] || combat.atkDice[idx].auto) return;
+  if (combat.atkDice[idx].rerolled) {
+    if (!silentRender) toastWarn('공식 규칙: 이미 재굴림한 주사위는 다시 굴릴 수 없습니다.');
+    return;
+  }
   if (combat.blockRerollOnes && combat.atkDice[idx] && combat.atkDice[idx].val === 1) {
     if (!silentRender) toastWarn('플레이드 스킨 효과로 주사위 눈 1은 재굴림할 수 없습니다.');
     return;
@@ -3223,10 +3282,13 @@ function rerollRelentless() {
 
 function cpRerollAttack() {
   const team = state.teams[combat.atkTeam];
-  if (team.cp <= 0) { toast('CP가 부족합니다.'); return; }
-  const idx = combat.atkDice.findIndex(d => !d.auto && d.res === 'miss' && !(combat.blockRerollOnes && d.val === 1));
+  if (team.cp <= 0) { toastWarn('CP가 부족합니다.'); return; }
+  const idx = combat.atkDice.findIndex(d => !d.auto && !d.rerolled && !d.used && d.res === 'miss' && !(combat.blockRerollOnes && d.val === 1));
   if (idx < 0) {
-    toastWarn(combat.blockRerollOnes ? '재굴림 가능한 실패 주사위가 없습니다 (눈 1 재굴림 차단 적용 중).' : '재굴림할 실패 주사위가 없습니다.');
+    const hasAlreadyRerolledMiss = combat.atkDice.some(d => !d.auto && d.rerolled && !d.used && d.res === 'miss');
+    toastWarn(hasAlreadyRerolledMiss
+      ? '남은 실패 주사위는 이미 재굴림되어 다시 굴릴 수 없습니다.'
+      : (combat.blockRerollOnes ? '재굴림 가능한 실패 주사위가 없습니다 (눈 1 재굴림 차단 적용 중).' : '재굴림할 실패 주사위가 없습니다.'));
     return;
   }
   team.cp -= 1; saveState(); renderTracker(); rerollAttackDie(idx);
@@ -3328,7 +3390,72 @@ function rollCombatDefense(isNpo) {
   if (isNpo) toast('NPO 자동 방어 완료 (자동/수동 내역 표시됨)');
 }
 
+function onCombatDefenseDieTap(idx) {
+  if (!combat || !combat.defDice[idx]) return;
+  const d = combat.defDice[idx];
+  if (d.rerolled) {
+    toastWarn('공식 규칙: 이미 재굴림한 방어 주사위는 다시 굴릴 수 없습니다.');
+    return;
+  }
+  const isNpoDef = (combat.defTeam === 'enemy' && state.npoMode);
+  const defTeam = state.teams[combat.defTeam];
+  const freeRem = (combat.defFreeReroll || 0) + (combat.ployDefFreeReroll || 0);
+  const canCp = !isNpoDef && !!(defTeam && defTeam.cp > 0);
+  const opts = [];
+  if (freeRem > 0) {
+    opts.push({
+      label: `↻ 무료 방어 재굴림 (0 CP · 이 주사위 [${d.val}] · 남음 ${freeRem}회)`,
+      cls: 'btn-emerald',
+      onClick: () => {
+        if (!combat || !combat.defDice[idx] || combat.defDice[idx].rerolled) return;
+        if ((combat.defFreeReroll || 0) > 0) {
+          combat.defFreeReroll -= 1;
+        } else if ((combat.ployDefFreeReroll || 0) > 0) {
+          combat.ployDefFreeRerollUsed = true;
+          combat.ployDefFreeReroll = Math.max(0, combat.ployDefFreeReroll - 1);
+        } else {
+          return;
+        }
+        rerollDefenseDie(idx, true);
+        toast(`무료 방어 재굴림 (0 CP) 적용 (남음 ${(combat.defFreeReroll || 0) + (combat.ployDefFreeReroll || 0)}회)`);
+      }
+    });
+  }
+  if (canCp) {
+    opts.push({
+      label: `↻ 방어자 지휘 재굴림 (-1 CP · 이 주사위 [${d.val}] · 보유 ${defTeam.cp} CP)`,
+      cls: 'btn-orange',
+      onClick: () => {
+        if (!combat || !combat.defDice[idx] || combat.defDice[idx].rerolled || !defTeam || defTeam.cp <= 0) return;
+        defTeam.cp -= 1;
+        saveState();
+        renderTracker();
+        rerollDefenseDie(idx, true);
+        toast('방어자 지휘 재굴림 (-1 CP · 지정 주사위) 적용!');
+      }
+    });
+  }
+  if (!opts.length) {
+    toastWarn(isNpoDef
+      ? 'NPO 방어 주사위는 수동 재굴림할 수 없습니다.'
+      : '사용 가능한 방어 재굴림(무료 재굴림 · 보유 CP 1+)이 없습니다.');
+    return;
+  }
+  opts.push({ label: '취소 (재굴림 안 함)', cls: '', onClick: () => {} });
+  const resLbl = d.res === 'crit' ? '결정' : (d.res === 'hit' ? '방호' : '실패');
+  openChoiceModal(
+    `방어 주사위 [${d.val} · ${resLbl}] 지정 재굴림`,
+    '주사위를 직접 터치하셨습니다. 실수 방지를 위해 적용할 재굴림 수단을 선택해 주세요. (1개 주사위는 최대 1회만 재굴림 가능)',
+    opts
+  );
+}
+
 function rerollDefenseDie(idx, fromFreeBtn = false) {
+  if (!combat || !combat.defDice[idx]) return;
+  if (combat.defDice[idx].rerolled) {
+    toastWarn('공식 규칙: 이미 재굴림한 방어 주사위는 다시 굴릴 수 없습니다.');
+    return;
+  }
   const target = getOp(combat.targetId, combat.defTeam);
   const prof = combat.profiles[combat.selProfIdx];
   const wr = parseWeaponRules(prof.wr);
@@ -3351,9 +3478,13 @@ function rerollDefenseDie(idx, fromFreeBtn = false) {
 
 function freeRerollDefense() {
   const totalFree = (combat && ((combat.defFreeReroll || 0) + (combat.ployDefFreeReroll || 0))) || 0;
-  if (!combat || totalFree <= 0) { toast('남은 무료 방어 재굴림이 없습니다.'); return; }
-  const idx = combat.defDice.findIndex(d => d.res === 'miss');
-  if (idx < 0) { toast('재굴림할 방어 실패 주사위가 없습니다.'); return; }
+  if (!combat || totalFree <= 0) { toastWarn('남은 무료 방어 재굴림이 없습니다.'); return; }
+  const idx = combat.defDice.findIndex(d => !d.rerolled && d.res === 'miss');
+  if (idx < 0) {
+    const hasAlreadyRerolledMiss = combat.defDice.some(d => d.rerolled && d.res === 'miss');
+    toastWarn(hasAlreadyRerolledMiss ? '남은 방어 실패 주사위는 이미 재굴림되어 다시 굴릴 수 없습니다.' : '재굴림할 방어 실패 주사위가 없습니다.');
+    return;
+  }
   if ((combat.defFreeReroll || 0) > 0) {
     combat.defFreeReroll -= 1;
   } else if ((combat.ployDefFreeReroll || 0) > 0) {
@@ -3366,9 +3497,13 @@ function freeRerollDefense() {
 
 function cpRerollDefense() {
   const team = state.teams[combat.defTeam];
-  if (team.cp <= 0) { toast('방어자 CP가 부족합니다.'); return; }
-  const idx = combat.defDice.findIndex(d => d.res === 'miss');
-  if (idx < 0) { toast('재굴림할 방어 실패 주사위가 없습니다.'); return; }
+  if (team.cp <= 0) { toastWarn('방어자 CP가 부족합니다.'); return; }
+  const idx = combat.defDice.findIndex(d => !d.rerolled && d.res === 'miss');
+  if (idx < 0) {
+    const hasAlreadyRerolledMiss = combat.defDice.some(d => d.rerolled && d.res === 'miss');
+    toastWarn(hasAlreadyRerolledMiss ? '남은 방어 실패 주사위는 이미 재굴림되어 다시 굴릴 수 없습니다.' : '재굴림할 방어 실패 주사위가 없습니다.');
+    return;
+  }
   team.cp -= 1; saveState(); renderTracker(); rerollDefenseDie(idx, true);
   toast('방어자 지휘 재굴림(-1 CP) 적용!');
 }
@@ -3892,7 +4027,7 @@ function renderMeleeFocusModal() {
         ${hasAtkDice ? `
           <div class="dice-row" style="gap:5px;margin:4px 0;">
             ${combat.atkDice.map((d, i) => `
-              <div class="die ${d.auto?'die-auto':('die-'+d.res)} ${d.rerolled?'die-rerolled':''} die-anim" style="${d.discarded?'opacity:0.32;text-decoration:line-through;':''}" onclick="${d.auto?'':`rerollAttackDie(${i})`}">
+              <div class="die ${d.auto?'die-auto':('die-'+d.res)} ${d.rerolled?'die-rerolled':''} die-anim" style="${d.discarded?'opacity:0.32;text-decoration:line-through;':''}" onclick="${d.auto?'':`onCombatAttackDieTap(${i})`}">
                 <span>${d.auto?'✓':d.val}</span>
                 <span class="die-tag">${d.discarded?'제거':(d.auto?'보전':(d.autoKeywordPromoted==='punishing'?'맹공':(d.res==='crit'?'결정':(d.res==='hit'?'성공':'실패'))))}</span>
               </div>
@@ -4178,6 +4313,10 @@ function applyAutoMeleeDefPromotions(dWr) {
 
 function rerollMeleeDefDie(idx, silentRender = false) {
   if (!combat || !combat.defMeleeDice[idx] || combat.defMeleeDice[idx].used) return;
+  if (combat.defMeleeDice[idx].rerolled) {
+    if (!silentRender) toastWarn('공식 규칙: 이미 재굴림한 방어 반격 주사위는 다시 굴릴 수 없습니다.');
+    return;
+  }
   const target = getOp(combat.targetId, combat.defTeam);
   const dProf = combat.defProfiles[combat.defProfIdx] || combat.defProfiles[0];
   const dWr = parseWeaponRules(dProf.wr);
@@ -4235,8 +4374,12 @@ function rerollMeleeDefRelentless() {
 function cpRerollMeleeDef() {
   const team = state.teams[combat.defTeam];
   if (!team || team.cp <= 0) { toastWarn('방어자 CP가 부족합니다.'); return; }
-  const idx = combat.defMeleeDice.findIndex(d => !d.used && d.res === 'miss');
-  if (idx < 0) { toast('재굴림할 방어 실패 주사위가 없습니다.'); return; }
+  const idx = combat.defMeleeDice.findIndex(d => !d.used && !d.rerolled && d.res === 'miss');
+  if (idx < 0) {
+    const hasAlreadyRerolledMiss = combat.defMeleeDice.some(d => !d.used && d.rerolled && d.res === 'miss');
+    toastWarn(hasAlreadyRerolledMiss ? '남은 방어 실패 주사위는 이미 재굴림되어 다시 굴릴 수 없습니다.' : '재굴림할 방어 실패 주사위가 없습니다.');
+    return;
+  }
   team.cp -= 1; saveState(); renderTracker();
   rerollMeleeDefDie(idx);
   toast('↻ 방어자 지휘 재굴림 (-1 CP) 적용!');

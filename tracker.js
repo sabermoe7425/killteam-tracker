@@ -742,9 +742,19 @@ function getWeaponAttackBlockReason(op, team, w, prof, used, movedAny) {
   const usedDash = used.includes('질주');
   const usedCharge = used.includes('돌격');
   const usedFall = used.includes('후퇴');
+  const shootCount = used.filter(u => u === '사격').length;
+  const fightCount = used.filter(u => u === '근접').length;
+  const hasAodMobile = !!(team && team.factionId === 'angels_of_death' && typeof hasAodTactic === 'function' && hasAodTactic(team, '기동성'));
+  const hasRuthlessShoot = !!(team && team.factionId === 'exaction_squad');
 
   if (w.type === 'ranged' && op.order === 'conceal' && !pwr.silent) {
     return '은폐 중 비소음 불가';
+  }
+  if (w.type === 'ranged' && usedFall && !hasAodMobile) {
+    return '후퇴 후 사격 불가';
+  }
+  if (w.type === 'ranged' && usedCharge && fightCount === 0 && !hasRuthlessShoot) {
+    return '돌격 후 근접 전 사격 불가';
   }
   if (w.type === 'ranged' && pwr.heavyType) {
     // 2025 공식 에라타: Heavy 이동 제한 조건은 일반 활성화와 대응(Counteraction)에 동일하게 적용 (미이동 시 대응 사격 가능)
@@ -753,15 +763,13 @@ function getWeaponAttackBlockReason(op, team, w, prof, used, movedAny) {
     if (pwr.heavyType === 'reposition_only' && (usedDash || usedCharge || usedFall)) return '재배치 외 이동 후 불가';
   }
   if (w.type === 'melee') {
-    if (usedFall) return '후퇴 후 근접 불가';
+    if (usedFall && !hasAodMobile) return '후퇴 후 근접 불가';
     if (usedRep && usedDash) return '이동 후 근접 불가';
     if (usedRep && !isPrecursorDropLandOnly(op, team, used)) return '재배치 후 근접 불가';
     if (usedDash) return '질주 후 근접 불가';
   }
 
   // KT24 1활성화 1회 액션 제한 (사격·근접 중복 방지 + 팩션 예외 허용)
-  const shootCount = used.filter(u => u === '사격').length;
-  const fightCount = used.filter(u => u === '근접').length;
   const hasAstartes = tags.some(t => t.includes('아스타르테스'));
   const isKasrkinHotshot = (team && team.factionId === 'kasrkin') && (
     tags.some(t => t.includes('핫샷')) || String(prof.name || '').includes('핫샷')
@@ -939,8 +947,35 @@ function resetOpActivationAp() {
 
 function spendActionAp(actionKey, actionLabel, cost) {
   if (!opControlCtx) return;
+  const team = state && state.teams && state.teams[opControlCtx.teamKey];
   const op = getOp(opControlCtx.opId, opControlCtx.teamKey);
   if (!op) return;
+  ensureOpStatusFields(op);
+  const isAirborne = !!(team && team.factionId === 'tempestus_aquilons' && !op.dropped);
+  if (actionKey === 'guard') {
+    if (isAirborne) { toastWarn('공중 대기 중에는 엄호(Guard)를 수행할 수 없습니다.'); return; }
+    if (op.counteracting) { toastWarn('대응(Counteract) 중에는 엄호(Guard)를 수행할 수 없습니다.'); return; }
+    if (op.order !== 'engage') { toastWarn('엄호(Guard)는 교전(Engage) 명령 상태에서만 수행할 수 있습니다.'); return; }
+    if ((op.statusTags && op.statusTags.guard) || (Array.isArray(op.actionsUsed) && op.actionsUsed.includes('엄호'))) {
+      toastWarn('이미 엄호(Guard) 태세 중입니다 (1운용 1회 제한).');
+      return;
+    }
+  }
+  if (actionKey === 'mission') {
+    if (isAirborne) { toastWarn('공중 대기 중에는 미션 행동을 수행할 수 없습니다.'); return; }
+    if (Array.isArray(op.apHistory) && op.apHistory.some(h => h && h.isMissionAction)) {
+      toastWarn('미션 행동은 요원 1운용당 1회만 수행할 수 있습니다.');
+      return;
+    }
+    if (state.appMode === 'killteam') {
+      const critOpChk = getActiveCritOp();
+      const maxTpM = (critOpChk && critOpChk.missionAction && critOpChk.missionAction.maxPerTp) ? critOpChk.missionAction.maxPerTp : 0;
+      if (maxTpM > 0 && typeof getTeamMissionActionCount === 'function' && getTeamMissionActionCount(opControlCtx.teamKey, state.tp) >= maxTpM) {
+        toastWarn(`이 미션 행동은 TP당 최대 ${maxTpM}회까지만 수행할 수 있습니다.`);
+        return;
+      }
+    }
+  }
   const rem = getRemAp(op);
   if (rem < cost) {
     toast(`잔여 AP가 부족합니다! (필요 ${cost} AP / 남음 ${rem} AP)`);
@@ -960,7 +995,7 @@ function spendActionAp(actionKey, actionLabel, cost) {
   if (!Array.isArray(op.actionsUsed)) op.actionsUsed = [];
   op.actionsUsed.push(actionLabel);
   if (!Array.isArray(op.apHistory)) op.apHistory = [];
-  op.apHistory.push({ tp: state.tp, label: actionLabel, cost, remAfter: op.remAp });
+  op.apHistory.push({ tp: state.tp, label: actionLabel, cost, remAfter: op.remAp, isMissionAction: actionKey === 'mission' });
   if (actionKey === 'guard') {
     ensureOpStatusFields(op);
     op.statusTags.guard = true;
@@ -996,7 +1031,11 @@ function undoLastAction() {
     const refund = (poppedHist && typeof poppedHist.cost === 'number') ? poppedHist.cost : (last.includes('후퇴') ? 2 : 1);
     const apCap = op.counteracting ? 1 : getMaxAp(op);
     op.remAp = Math.min(apCap, getRemAp(op) + refund);
-    if ((last === '엄호' || last === '엄호') && op.statusTags) op.statusTags.guard = false;
+    if (last === '엄호' && op.statusTags) op.statusTags.guard = false;
+    if (poppedHist && poppedHist.isMissionAction && state.appMode === 'killteam' && state.mission && state.mission.critActionCounts && state.mission.critActionCounts[opControlCtx.teamKey]) {
+      const tpK = String(state.tp);
+      state.mission.critActionCounts[opControlCtx.teamKey][tpK] = Math.max(0, (state.mission.critActionCounts[opControlCtx.teamKey][tpK] || 0) - 1);
+    }
     if (poppedHist && poppedHist.isDropLand) {
       op.dropped = false;
       op.dropObscuredTp = 0;
@@ -1692,19 +1731,28 @@ function renderOpControlModal() {
       })()}
 
       ${(() => {
+        const alreadyGuarded = !!(op.statusTags && op.statusTags.guard) || used.includes('엄호');
+        const guardBlocked = dead || readOnlyTurn || isCt || isAirborneOp || op.order !== 'engage' || alreadyGuarded || remAp < 1;
+        const guardLabel = isCt
+          ? '대응 중 엄호 불가'
+          : (isAirborneOp
+            ? '착지 후 엄호 가능'
+            : (alreadyGuarded
+              ? '엄호 적용 중'
+              : (op.order !== 'engage' ? '은폐 중 엄호 불가' : '엄호 (-1 AP)')));
         if (state.appMode === 'devlan' && teamKey === 'my' && state.devlan) {
           const mid = state.devlan.missionId;
           let dvBtn = `<button class="btn btn-sm btn-ghost-orange" onclick="closeOpControlModal();openDevlanDeckModal(false);">데블란 미션 관리</button>`;
           if (mid === 1) {
             const isEsc = Array.isArray(state.devlan.escapedAllyIds) && state.devlan.escapedAllyIds.includes(op.id);
-            dvBtn = `<button class="btn btn-sm ${isEsc?'btn-emerald':'btn-ghost-emerald'}" onclick="toggleDevlanAllyEscaped('${op.id}');renderOpControlModal();">${isEsc?'도주 기록됨 (취소)':'탈출선 도주 기록'}</button>`;
+            dvBtn = `<button class="btn btn-sm ${isEsc?'btn-emerald':'btn-ghost-emerald'}" ${isAirborneOp?'disabled':''} onclick="toggleDevlanAllyEscaped('${op.id}');renderOpControlModal();">${isAirborneOp?'착지 후 탈출 가능':(isEsc?'도주 기록됨 (취소)':'탈출선 도주 기록')}</button>`;
           } else if (mid === 2) {
             const intact = (state.devlan.m2Tunnels || []).find(t => !t.destroyed);
-            dvBtn = `<button class="btn btn-sm btn-ghost-orange" ${state.tp<2||!intact||dead||readOnlyTurn||remAp<1?'disabled':''} onclick="closeOpControlModal();openM2DestroyTunnelModal(${intact?intact.id:1});">터널 파괴 (1AP · TP2+)</button>`;
+            dvBtn = `<button class="btn btn-sm btn-ghost-orange" ${state.tp<2||!intact||dead||readOnlyTurn||isAirborneOp||remAp<1?'disabled':''} onclick="closeOpControlModal();openM2DestroyTunnelModal(${intact?intact.id:1});">터널 파괴 (1AP · TP2+)</button>`;
           } else if (mid === 3) {
-            dvBtn = `<button class="btn btn-sm btn-ghost-cyan" ${dead||readOnlyTurn||remAp<1?'disabled':''} onclick="closeOpControlModal();openM3ScanModal();">SCAN 행동 (1AP)</button>`;
+            dvBtn = `<button class="btn btn-sm btn-ghost-cyan" ${dead||readOnlyTurn||isAirborneOp||remAp<1?'disabled':''} onclick="closeOpControlModal();openM3ScanModal();">SCAN 행동 (1AP)</button>`;
           } else if (mid === 4) {
-            dvBtn = `<button class="btn btn-sm btn-ghost-cyan" ${dead||readOnlyTurn||remAp<1?'disabled':''} onclick="closeOpControlModal();openM4SearchModal();">수색 덱 뽑기 (1AP)</button>`;
+            dvBtn = `<button class="btn btn-sm btn-ghost-cyan" ${dead||readOnlyTurn||isAirborneOp||remAp<1?'disabled':''} onclick="closeOpControlModal();openM4SearchModal();">수색 덱 뽑기 (1AP)</button>`;
           } else if (mid === 5) {
             dvBtn = `<button class="btn btn-sm btn-ghost-orange" onclick="closeOpControlModal();openDevlanDeckModal(false);">매복 구역 확인</button>`;
           } else if (mid === 6) {
@@ -1712,13 +1760,13 @@ function renderOpControlModal() {
           } else if (mid === 7 && !state.devlan.quarrySighted) {
             dvBtn = `<button class="btn btn-sm btn-ghost-red" onclick="closeOpControlModal();triggerM7QuarrySighted();">구역4 포착 발동</button>`;
           } else if (mid === 8) {
-            dvBtn = `<button class="btn btn-sm btn-ghost-orange" ${dead||readOnlyTurn||remAp<1?'disabled':''} onclick="closeOpControlModal();openM8PlantBeaconModal();">비콘 설치 (1AP)</button>`;
+            dvBtn = `<button class="btn btn-sm btn-ghost-orange" ${dead||readOnlyTurn||isAirborneOp||remAp<1?'disabled':''} onclick="closeOpControlModal();openM8PlantBeaconModal();">비콘 설치 (1AP)</button>`;
           } else if (mid === 9) {
             dvBtn = `<button class="btn btn-sm btn-ghost-orange" onclick="closeOpControlModal();openM9HeroicDefianceModal();">영웅적 저항</button>`;
           }
           return `<div class="grid-2">
             ${dvBtn}
-            <button class="btn btn-sm" ${dead||readOnlyTurn||isCt||remAp<1?'disabled':''} onclick="spendActionAp('guard','엄호',1)">${isCt?'대응 중 엄호 불가':'엄호 (-1 AP)'}</button>
+            <button class="btn btn-sm" ${guardBlocked?'disabled':''} onclick="spendActionAp('guard','엄호',1)">${guardLabel}</button>
           </div>`;
         }
         const curCrit = getActiveCritOp();
@@ -1726,9 +1774,18 @@ function renderOpControlModal() {
         const aqExemp = (team.factionId === 'tempestus_aquilons' && Array.isArray(team.usedFirefightPloys) && team.usedFirefightPloys.includes('aq_f3') && (op.apl || 2) <= 2 && !String(op.name || '').includes('센트리'));
         const baseMCost = (curCrit && curCrit.missionAction) ? (curCrit.missionAction.ap || 1) : 1;
         const mActCost = Math.max(0, baseMCost - (aqExemp ? 1 : 0));
+        const usedMissionThisAct = used.includes(mActName) || (Array.isArray(op.apHistory) && op.apHistory.some(h => h && h.isMissionAction));
+        const maxTpMission = (curCrit && curCrit.missionAction && curCrit.missionAction.maxPerTp) ? curCrit.missionAction.maxPerTp : 0;
+        const tpMissionFull = maxTpMission > 0 && typeof getTeamMissionActionCount === 'function' && getTeamMissionActionCount(teamKey, state.tp) >= maxTpMission;
+        const missionBlocked = dead || readOnlyTurn || isAirborneOp || usedMissionThisAct || tpMissionFull || remAp < mActCost;
+        const missionLabel = isAirborneOp
+          ? '착지 후 미션 가능'
+          : (usedMissionThisAct
+            ? `${esc(mActName)} 완료`
+            : (tpMissionFull ? `TP ${state.tp} 한도 도달` : `${esc(mActName)} (-${mActCost} AP)`));
         return `<div class="grid-2">
-          <button class="btn btn-sm ${curCrit&&curCrit.missionAction?'btn-ghost-emerald':''}" ${dead||readOnlyTurn||remAp<mActCost?'disabled':''} onclick="spendActionAp('mission','${jsStr(mActName)}',${mActCost})">${esc(mActName)} (-${mActCost} AP)</button>
-          <button class="btn btn-sm" ${dead||readOnlyTurn||isCt||remAp<1?'disabled':''} onclick="spendActionAp('guard','엄호',1)">${isCt?'대응 중 엄호 불가':'엄호 (-1 AP)'}</button>
+          <button class="btn btn-sm ${curCrit&&curCrit.missionAction&&!missionBlocked?'btn-ghost-emerald':''}" ${missionBlocked?'disabled':''} onclick="spendActionAp('mission','${jsStr(mActName)}',${mActCost})">${missionLabel}</button>
+          <button class="btn btn-sm" ${guardBlocked?'disabled':''} onclick="spendActionAp('guard','엄호',1)">${guardLabel}</button>
         </div>`;
       })()}
     `;
@@ -1806,7 +1863,7 @@ function renderOpControlModal() {
         </div>` : ''}
       ${!dead && ((remAp < 1 && !hasGuard) || used.includes('사격') || used.includes('근접') || hasRuleBlockedWeapon || allowFree) ? `
         <div class="flex items-center justify-between gap-2 card" style="padding:8px 10px;border-color:${allowFree?'var(--emerald)':'rgba(239,68,68,0.5)'};">
-          <span style="font-size:11px;color:${allowFree?'var(--emerald)':'#fca5a5'};font-weight:800;">${allowFree ? '특수 룰 예외 허용됨 (AP·이동·횟수 제한 해제)' : ((usedRep || usedDash || usedFall) && remAp >= 1 && !used.includes('사격') && !used.includes('근접') ? '이동 후 근접·중화기 제한 적용 중 (문 너머 근접·인터럽트 시 예외 허용)' : 'KT24 1운용 1회 행동 · 이동·AP 제한 적용 중')}</span>
+          <span style="font-size:11px;color:${allowFree?'var(--emerald)':'#fca5a5'};font-weight:800;">${allowFree ? '특수 룰 예외 허용됨 (AP·이동·횟수 제한 해제)' : (movedAny && remAp >= 1 && !used.includes('사격') && !used.includes('근접') ? '이동 후 사격·근접·중화기 제한 적용 중 (특수 상황 시 예외 허용)' : 'KT24 1운용 1회 행동 · 이동·AP 제한 적용 중')}</span>
           <button class="btn btn-xs ${allowFree?'btn-ghost-emerald':'btn-ghost-orange'} shrink-0" onclick="toggleAllowFreeAttack()">${allowFree?'제한 복구':'예외 허용'}</button>
         </div>` : ''}
       <div class="rule-alert" style="font-size:11px;line-height:1.45;">
