@@ -724,23 +724,39 @@ function isBoltWeaponName(name) {
   return /볼트|bolt|스토커|stalker|헬스톰|hellstorm/i.test(String(name || ''));
 }
 
+function isPrecursorDropLandOnly(op, team, used) {
+  if (!op || !team || team.factionId !== 'tempestus_aquilons') return false;
+  const isPrecursor = op.tplKey === 'aq_precursor' || String(op.name || '').includes('프리커서');
+  if (!isPrecursor) return false;
+  const list = Array.isArray(used) ? used : [];
+  const repCnt = list.filter(u => u === '재배치').length;
+  const hasDropLand = Array.isArray(op.apHistory) && op.apHistory.some(h => h && h.isDropLand);
+  return hasDropLand && repCnt <= 1 && !list.includes('질주') && !list.includes('후퇴');
+}
+
 function getWeaponAttackBlockReason(op, team, w, prof, used, movedAny) {
   const tr = (op && op.triggers) || {};
   const tags = tr.tags || [];
   const pwr = parseWeaponRules(prof.wr);
+  const usedRep = used.includes('재배치');
+  const usedDash = used.includes('질주');
+  const usedCharge = used.includes('돌격');
+  const usedFall = used.includes('후퇴');
 
   if (w.type === 'ranged' && op.order === 'conceal' && !pwr.silent) {
     return '은폐 중 비소음 불가';
   }
   if (w.type === 'ranged' && pwr.heavyType) {
     // 2025 공식 에라타: Heavy 이동 제한 조건은 일반 활성화와 대응(Counteraction)에 동일하게 적용 (미이동 시 대응 사격 가능)
-    const usedRep = used.includes('재배치');
-    const usedDash = used.includes('질주') || (used.includes('질주') || used.includes('질주'));
-    const usedCharge = used.includes('돌격');
-    const usedFall = used.includes('후퇴');
     if (pwr.heavyType === 'heavy' && movedAny) return '이동 후 중화기 불가';
     if (pwr.heavyType === 'dash_only' && (usedRep || usedCharge || usedFall)) return '질주 외 이동 후 불가';
     if (pwr.heavyType === 'reposition_only' && (usedDash || usedCharge || usedFall)) return '재배치 외 이동 후 불가';
+  }
+  if (w.type === 'melee') {
+    if (usedFall) return '후퇴 후 근접 불가';
+    if (usedRep && usedDash) return '이동 후 근접 불가';
+    if (usedRep && !isPrecursorDropLandOnly(op, team, used)) return '재배치 후 근접 불가';
+    if (usedDash) return '질주 후 근접 불가';
   }
 
   // KT24 1활성화 1회 액션 제한 (사격·근접 중복 방지 + 팩션 예외 허용)
@@ -1730,19 +1746,23 @@ function renderOpControlModal() {
 
     const isAirborneOp = (team.factionId === 'tempestus_aquilons' && !op.dropped && !dead);
     const guardInterruptMode = !dead && !isAirborneOp && readOnlyTurn && hasGuard;
+    const precursorDropExempt = usedRep && isPrecursorDropLandOnly(op, team, used);
+    let hasRuleBlockedWeapon = false;
     const wRows = [];
     ws.forEach(w => {
       (w.profiles || []).forEach(p => {
         const lim = getWeaponRemUses(op, p);
         const exhausted = lim && lim.rem <= 0;
         const pwr = parseWeaponRules(p.wr);
-        const ruleReason = isAirborneOp
+        const baseRuleReason = isAirborneOp
           ? '공중 대기 중 (착지 필요)'
-          : (allowFree
-            ? ''
-            : (guardInterruptMode
-              ? ((w.type === 'ranged' && op.order === 'conceal' && !pwr.silent) ? '은폐 중 비소음 불가' : '')
-              : getWeaponAttackBlockReason(op, team, w, p, used, movedAny)));
+          : (guardInterruptMode
+            ? ((w.type === 'ranged' && op.order === 'conceal' && !pwr.silent) ? '은폐 중 비소음 불가' : '')
+            : getWeaponAttackBlockReason(op, team, w, p, used, movedAny));
+        if (!isAirborneOp && baseRuleReason && baseRuleReason !== '은폐 중 비소음 불가') {
+          hasRuleBlockedWeapon = true;
+        }
+        const ruleReason = isAirborneOp ? baseRuleReason : (allowFree ? '' : baseRuleReason);
         const apBlocked = !guardInterruptMode && (remAp < 1 && !hasGuard && !allowFree);
         const turnBlocked = readOnlyTurn && !guardInterruptMode;
         const concealOnlyBlocked = !dead && !turnBlocked && !exhausted && !apBlocked && (ruleReason === '은폐 중 비소음 불가');
@@ -1784,14 +1804,14 @@ function renderOpControlModal() {
           <span style="font-size:11px;color:var(--cyan);font-weight:800;display:inline-flex;align-items:center;gap:5px;">${ktTokenSvg('conceal', 17)}<span>은폐 명령 — 무성 무기만 사격 가능</span></span>
           <button class="btn btn-xs btn-orange shrink-0" style="display:inline-flex;align-items:center;gap:4px;${orderBlock&&!dead?'opacity:0.82;':''}" ${dead?'disabled':''} onclick="requestOrderChange('${op.id}','engage','${teamKey}')">${ktTokenSvg('engage', 16)}<span>교전 전환${orderBlock ? ' 🔒' : ''}</span></button>
         </div>` : ''}
-      ${!dead && ((remAp < 1 && !hasGuard) || used.includes('사격') || used.includes('근접')) ? `
+      ${!dead && ((remAp < 1 && !hasGuard) || used.includes('사격') || used.includes('근접') || hasRuleBlockedWeapon || allowFree) ? `
         <div class="flex items-center justify-between gap-2 card" style="padding:8px 10px;border-color:${allowFree?'var(--emerald)':'rgba(239,68,68,0.5)'};">
-          <span style="font-size:11px;color:${allowFree?'var(--emerald)':'#fca5a5'};font-weight:800;">${allowFree ? '특수 룰 예외 허용됨 (AP·횟수 제한 해제)' : 'KT24 1운용 1회 행동 · 잔여 AP 제한 적용 중'}</span>
+          <span style="font-size:11px;color:${allowFree?'var(--emerald)':'#fca5a5'};font-weight:800;">${allowFree ? '특수 룰 예외 허용됨 (AP·이동·횟수 제한 해제)' : ((usedRep || usedDash || usedFall) && remAp >= 1 && !used.includes('사격') && !used.includes('근접') ? '이동 후 근접·중화기 제한 적용 중 (문 너머 근접·인터럽트 시 예외 허용)' : 'KT24 1운용 1회 행동 · 이동·AP 제한 적용 중')}</span>
           <button class="btn btn-xs ${allowFree?'btn-ghost-emerald':'btn-ghost-orange'} shrink-0" onclick="toggleAllowFreeAttack()">${allowFree?'제한 복구':'예외 허용'}</button>
         </div>` : ''}
       <div class="rule-alert" style="font-size:11px;line-height:1.45;">
         <div>• <b>사격 (1 AP):</b> 교전 명령 필요(무성 무기는 은폐 가능) · 주사위를 굴릴 때 AP가 차감됩니다</div>
-        <div>• <b>근접 (1 AP):</b> 적 장악 범위(1") 이내 &amp; 시야 확보</div>
+        <div>• <b>근접 (1 AP):</b> 적 장악 범위(1") 이내 &amp; 시야 확보 (재배치·질주·후퇴 후 기본 잠금${precursorDropExempt ? ' · <span style="color:var(--emerald);font-weight:800;">프리커서 강하 착지 예외 적용</span>' : ''})</div>
         ${doubleAttack ? `<div style="color:var(--emerald);font-weight:800;margin-top:2px;">• ✓ 특수 화력 보유: 조건 충족 시 같은 운용에 2회 공격 가능!</div>` : ''}
       </div>
 
