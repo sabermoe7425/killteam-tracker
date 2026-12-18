@@ -1465,12 +1465,16 @@ function triggerServoThrall(teamKey, inControlRange = false) {
   renderTokenHub(); renderTracker();
 }
 
+function isPloyTargetOnBoard(op, teamKey) {
+  return typeof isOnBoardTargetable === 'function' ? isOnBoardTargetable(op, teamKey) : !!(op && op.currentWounds > 0);
+}
+
 function triggerMurderwingBoostDmg(teamKey, eqId) {
   const team = state.teams[teamKey];
   if (!hasSelectedTeamEquip(team, eqId)) return;
   const oppKey = teamKey === 'my' ? 'enemy' : 'my';
-  const aliveOpp = (state.teams[oppKey].operatives || []).filter(o => o.currentWounds > 0);
-  if (!aliveOpp.length) { toastWarn('생존 적 요원이 없습니다.'); return; }
+  const aliveOpp = (state.teams[oppKey].operatives || []).filter(o => isPloyTargetOnBoard(o, oppKey));
+  if (!aliveOpp.length) { toastWarn('지상에 배치된 대상 적 요원이 없습니다.'); return; }
   const isBlade = eqId === 'mw_e1';
   openChoiceModal(
     isBlade ? '블레이드핀: Slice From Above (1 AP)' : '클로 아머: Clawed Charge (0 AP)',
@@ -1493,8 +1497,8 @@ function triggerMurderwingVoxCasters(teamKey) {
   const team = state.teams[teamKey];
   if (!canUseTeamEquip(team, 'mw_e4')) { toastWarn('복스-캐스터가 미선택되었거나 이번 TP 사용 완료입니다.'); return; }
   const oppKey = teamKey === 'my' ? 'enemy' : 'my';
-  const aliveOpp = (state.teams[oppKey].operatives || []).filter(o => o.currentWounds > 0);
-  if (!aliveOpp.length) { toastWarn('생존 적 요원이 없습니다.'); return; }
+  const aliveOpp = (state.teams[oppKey].operatives || []).filter(o => isPloyTargetOnBoard(o, oppKey));
+  if (!aliveOpp.length) { toastWarn('지상에 배치된 대상 적 요원이 없습니다.'); return; }
   openChoiceModal('복스-캐스터 (TP당 1회 · 2" 적 3+ 시 APL -1)', '비은폐 아군 2" 이내 대상 적을 선택해 1D6(3+) 판정을 굴립니다.', [
     ...aliveOpp.map(o => ({
       label: `${o.name}`, cls: 'btn-orange',
@@ -1691,9 +1695,9 @@ function openUniversalMineDetonateModal(teamKey) {
   const team = state.teams[teamKey];
   if (!canUseTeamEquip(team, 'u_mines')) { toastWarn('지뢰가 미선택되었거나 이미 기폭되었습니다.'); return; }
   const oppKey = teamKey === 'my' ? 'enemy' : 'my';
-  const oppAlive = (state.teams[oppKey] && state.teams[oppKey].operatives || []).filter(o => o.currentWounds > 0);
-  const myAlive = (team.operatives || []).filter(o => o.currentWounds > 0);
-  if (!oppAlive.length && !myAlive.length) { toastWarn('피해를 적용할 생존 요원이 없습니다.'); return; }
+  const oppAlive = (state.teams[oppKey] && state.teams[oppKey].operatives || []).filter(o => isPloyTargetOnBoard(o, oppKey));
+  const myAlive = (team.operatives || []).filter(o => isPloyTargetOnBoard(o, teamKey));
+  if (!oppAlive.length && !myAlive.length) { toastWarn('지상에 배치된 대상 요원이 없습니다.'); return; }
   openChoiceModal('지뢰 기폭 (1x Mines · 장악 범위 1" 접촉 · D3+3 피해)', '지뢰 마커가 최초로 장악 범위(1")에 들어간 요원(피아 불문)을 선택하세요. 마커가 제거되고 즉시 D3+3 피해가 적용됩니다.', [
     ...oppAlive.map(o => ({
       label: `적: ${o.name} (${o.currentWounds}/${o.maxWounds}W)`, cls: 'btn-red',
@@ -2073,7 +2077,7 @@ function openGrandfathersGiftPicker(teamKey) {
 
 function openPoisonousDemisePicker(teamKey, onCommit = null) {
   const oppKey = teamKey === 'my' ? 'enemy' : 'my';
-  const enemies = (state.teams[oppKey] && state.teams[oppKey].operatives || []).filter(o => o.currentWounds > 0);
+  const enemies = (state.teams[oppKey] && state.teams[oppKey].operatives || []).filter(o => isPloyTargetOnBoard(o, oppKey));
   if (!enemies.length) { toastWarn('대상으로 선택할 생존 적 모델이 없습니다.'); return; }
   openChoiceModal('부패 파열 (Poisonous Demise · pm_f3)', '쓰러진 아군 3" 시야 내 적을 선택하세요. 독성 미보유 시 독성 부여, 이미 독성 보유 시 1 피해를 입힙니다.', [
     ...enemies.map(o => {
@@ -2101,8 +2105,8 @@ function openPoisonousDemisePicker(teamKey, onCommit = null) {
 
 function openPloyMarkEnemyPicker(teamKey, title) {
   const oppKey = teamKey === 'my' ? 'enemy' : 'my';
-  const enemies = (state.teams[oppKey] && state.teams[oppKey].operatives || []).filter(o => o.currentWounds > 0);
-  if (!enemies.length) return;
+  const enemies = (state.teams[oppKey] && state.teams[oppKey].operatives || []).filter(o => isPloyTargetOnBoard(o, oppKey));
+  if (!enemies.length) { toastWarn('지상에 배치된 대상 적 모델이 없습니다.'); return; }
   openChoiceModal(title, '정의의 표식(맹공)을 부여할 적 요원을 선택하세요.', [
     ...enemies.map(o => ({
       label: `${o.name}${o.statusTags && o.statusTags.marked ? ' (이미 표식)' : ''}`, cls: 'btn-cyan',
@@ -2872,8 +2876,8 @@ function openDwAuspicatorPicker(teamKey, onCommit = null) {
 
 function openCiSuspicionPicker(teamKey) {
   const oppKey = teamKey === 'my' ? 'enemy' : 'my';
-  const enemies = (state.teams[oppKey] && state.teams[oppKey].operatives || []).filter(o => o.currentWounds > 0);
-  if (!enemies.length) return;
+  const enemies = (state.teams[oppKey] && state.teams[oppKey].operatives || []).filter(o => isPloyTargetOnBoard(o, oppKey));
+  if (!enemies.length) { toastWarn('지상에 배치된 대상 적 모델이 없습니다.'); return; }
   openChoiceModal('의심과 처단 (Suspect & Eliminate · ci_s1)', '이번 TP 의심 토큰(응징 부여)을 찍을 적 요원을 선택하세요. (2" 시야 내 적도 추가 지정 가능)', [
     ...enemies.map(o => ({
       label: `${o.name}${o.statusTags && o.statusTags.suspicion ? ' (의심 적용됨)' : ''}`, cls: 'btn-orange',
@@ -2910,7 +2914,7 @@ function openCiUnshakeablePicker(teamKey, onCommit = null) {
 
 function openCiFaithFuryPicker(teamKey, onCommit = null) {
   const oppKey = teamKey === 'my' ? 'enemy' : 'my';
-  const enemies = (state.teams[oppKey] && state.teams[oppKey].operatives || []).filter(o => o.currentWounds > 0);
+  const enemies = (state.teams[oppKey] && state.teams[oppKey].operatives || []).filter(o => isPloyTargetOnBoard(o, oppKey));
   if (!enemies.length) { toastWarn('대상으로 선택할 생존 적 모델이 없습니다.'); return; }
   openChoiceModal('신앙과 분노 (Faith & Fury · ci_f3)', '근접 치명 타격 직후 2" 시야 내 다른 적에게 각각 D3 피해를 적용할 대상을 선택하세요.', [
     ...enemies.map(o => ({
@@ -3003,7 +3007,7 @@ function openNcReturnDarknessPicker(teamKey) {
 
 function openNcVoxScreamModal(teamKey, paidCost, onCommit = null) {
   const oppKey = teamKey === 'my' ? 'enemy' : 'my';
-  const enemies = (state.teams[oppKey] && state.teams[oppKey].operatives || []).filter(o => o.currentWounds > 0 && o.ready);
+  const enemies = (state.teams[oppKey] && state.teams[oppKey].operatives || []).filter(o => isPloyTargetOnBoard(o, oppKey) && o.ready);
   if (!enemies.length) { toastWarn('준비 상태인 적 모델이 없습니다.'); return; }
   openChoiceModal(`복스 비명 (Vox Scream · -${paidCost} CP)`, '시야 내 활성화 대상 적을 선택해 1D6 > 적 APL 판정을 굴립니다. (≤ APL 시 CP 환급 · 26.10 패치: 활성화 방해 인터럽트가 모두 해결된 뒤 적 오더 결정)', [
     ...enemies.map(o => ({
@@ -3052,8 +3056,8 @@ function openDkInLifeShamePicker(teamKey, onCommit = null) {
 
 function openAqDetectedPicker(teamKey) {
   const oppKey = teamKey === 'my' ? 'enemy' : 'my';
-  const enemies = (state.teams[oppKey] && state.teams[oppKey].operatives || []).filter(o => o.currentWounds > 0);
-  if (!enemies.length) return;
+  const enemies = (state.teams[oppKey] && state.teams[oppKey].operatives || []).filter(o => isPloyTargetOnBoard(o, oppKey));
+  if (!enemies.length) { toastWarn('지상에 배치된 대상 적 모델이 없습니다.'); return; }
   openChoiceModal('상공 관측 (Eye Above · aq_s3)', '이번 TP 탐지(Detected) 토큰을 부여할 적 요원(및 3" 내 적)을 선택하세요.', [
     ...enemies.map(o => ({
       label: `${o.name}${o.statusTags && o.statusTags.detected ? ' (탐지됨)' : ''}`, cls: 'btn-cyan',
@@ -3093,7 +3097,7 @@ function openAqProgenaPicker(teamKey, onCommit = null) {
 
 function openPloyAplMinusPicker(teamKey, title, desc, onCommit = null) {
   const oppKey = teamKey === 'my' ? 'enemy' : 'my';
-  const enemies = (state.teams[oppKey] && state.teams[oppKey].operatives || []).filter(o => o.currentWounds > 0);
+  const enemies = (state.teams[oppKey] && state.teams[oppKey].operatives || []).filter(o => isPloyTargetOnBoard(o, oppKey));
   if (!enemies.length) { toastWarn('대상으로 선택할 생존 적 모델이 없습니다.'); return; }
   openChoiceModal(title, desc, [
     ...enemies.map(o => ({
@@ -3135,7 +3139,7 @@ function openLegMutabilityPicker(teamKey, onCommit = null) {
 
 function openPmVirulentPoisonModal(teamKey, onCommit = null) {
   const oppKey = teamKey === 'my' ? 'enemy' : 'my';
-  const enemies = (state.teams[oppKey] && state.teams[oppKey].operatives || []).filter(o => o.currentWounds > 0);
+  const enemies = (state.teams[oppKey] && state.teams[oppKey].operatives || []).filter(o => isPloyTargetOnBoard(o, oppKey));
   if (!enemies.length) { toastWarn('대상으로 선택할 생존 적 모델이 없습니다.'); return; }
   openChoiceModal('치명적 맹독 (Virulent Poison · pm_f1)', '① 3" 내 적은 즉시 독성 부여, ② 7" 내 적은 2D6(7+) 판정으로 독성 토큰을 부여합니다.', [
     ...enemies.map(o => ({

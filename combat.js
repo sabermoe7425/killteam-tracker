@@ -7,6 +7,40 @@
 // ============================================================================
 // 8. 핵심 기능 1: 사격 & 근접 전투 해결기 + 9개 킬팀 특성 발동 확인 연동
 // ============================================================================
+function isOnBoardTargetable(op, teamKey) {
+  if (!op || op.currentWounds <= 0) return false;
+  const team = state && state.teams && state.teams[teamKey];
+  if (team && team.factionId === 'tempestus_aquilons' && !op.dropped) return false;
+  if (op.isRedTerror && op.rtUnderground) return false;
+  if (state && state.appMode === 'devlan' && teamKey === 'my') {
+    const escIds = (state.devlan && Array.isArray(state.devlan.escapedAllyIds)) ? state.devlan.escapedAllyIds : [];
+    if (op.escaped || escIds.includes(op.id)) return false;
+  }
+  return true;
+}
+
+function getOffBoardTargetSummary(teamKey) {
+  const team = state && state.teams && state.teams[teamKey];
+  const ops = (team && Array.isArray(team.operatives)) ? team.operatives : [];
+  const escIds = (state && state.appMode === 'devlan' && teamKey === 'my' && state.devlan && Array.isArray(state.devlan.escapedAllyIds))
+    ? state.devlan.escapedAllyIds
+    : [];
+  let air = 0;
+  let underground = 0;
+  let escaped = 0;
+  ops.forEach(o => {
+    if (!o || o.currentWounds <= 0) return;
+    if (team.factionId === 'tempestus_aquilons' && !o.dropped) air += 1;
+    else if (o.isRedTerror && o.rtUnderground) underground += 1;
+    else if (state && state.appMode === 'devlan' && teamKey === 'my' && (o.escaped || escIds.includes(o.id))) escaped += 1;
+  });
+  const parts = [];
+  if (air > 0) parts.push(`공중 대기 ${air}명`);
+  if (underground > 0) parts.push(`지하 ${underground}명`);
+  if (escaped > 0) parts.push(`탈출 ${escaped}명`);
+  return { totalHidden: air + underground + escaped, air, underground, escaped, text: parts.join(' · ') };
+}
+
 function parseHitVal(s) {
   const m = String(s || '4+').match(/\d+/);
   return m ? Math.max(2, Math.min(6, parseInt(m[0], 10))) : 4;
@@ -1770,7 +1804,7 @@ function openCombat(attackerId, mode, prefProfileName = '', teamKey = state.acti
     if (found >= 0) selIdx = found;
   }
 
-  const aliveTargets = state.teams[defTeam].operatives.filter(o => o.currentWounds > 0);
+  const aliveTargets = state.teams[defTeam].operatives.filter(o => isOnBoardTargetable(o, defTeam));
   const firstTarget = aliveTargets.length ? aliveTargets[0] : null;
   const firstWr = parseWeaponRules(flatProfiles[selIdx].wr);
   const atkTags = attacker.statusTags || {};
@@ -2078,7 +2112,14 @@ function renderCombat() {
   if (!combat) return;
   const body = document.getElementById('cb-body');
   const attacker = getOp(combat.attackerId, combat.atkTeam);
-  const target = combat.targetId ? getOp(combat.targetId, combat.defTeam) : null;
+  const aliveTargets = state.teams[combat.defTeam].operatives.filter(o => isOnBoardTargetable(o, combat.defTeam));
+  const offBoardInfo = getOffBoardTargetSummary(combat.defTeam);
+  let target = combat.targetId ? getOp(combat.targetId, combat.defTeam) : null;
+  if (target && !isOnBoardTargetable(target, combat.defTeam)) {
+    combat.targetId = aliveTargets.length ? aliveTargets[0].id : null;
+    target = combat.targetId ? getOp(combat.targetId, combat.defTeam) : null;
+    if (combat.mode === 'melee' && target) loadDefMeleeProfiles(target);
+  }
   const prof = combat.profiles[combat.selProfIdx] || combat.profiles[0];
   const wr = parseWeaponRules(prof.wr);
   const isNpoDef = (combat.defTeam === 'enemy' && state.npoMode);
@@ -2103,7 +2144,6 @@ function renderCombat() {
   const saturateActive = combat.mode === 'ranged' && (wr.saturate || combat.extraSaturate) && !(combat.ignoreSaturate || combat.ployIgnoreSaturate);
   const audits = auditWeaponRules(prof, wr, attacker, target, vFx);
 
-  const aliveTargets = state.teams[combat.defTeam].operatives.filter(o => o.currentWounds > 0);
   let html = '';
 
   // 1) 공격 전 7항목 체크리스트 + 활성 플로이·장비 요약
@@ -2172,7 +2212,7 @@ function renderCombat() {
       </div>
       <div>
         <div class="flex items-center justify-between gap-2" style="margin-bottom:4px;">
-          <span style="font-size:10px;color:var(--muted);">대상 선택 (${isNpoDef?'NPO':'상대 모델'} ${aliveTargets.length}명)</span>
+          <span style="font-size:10px;color:var(--muted);">대상 선택 (${isNpoDef?'NPO':'상대 모델'} ${aliveTargets.length}명${offBoardInfo.text ? ` · ${offBoardInfo.text} 제외` : ''})</span>
           ${target ? `<button type="button" class="kt-order-pill ${target.order==='engage'?'kt-order-engage':'kt-order-conceal'} ${target.ready===false?'is-expended':''}" style="cursor:pointer;" onclick="toggleCombatTargetOrder()" title="터치해 선택 대상 명령 즉시 변경">${ktTokenSvg(target.ready===false ? `${target.order}_expended` : target.order, 16)}<span>${target.order==='engage'?'선택 대상 교전 ⇄':'선택 대상 은폐 ⇄'}</span></button>` : ''}
         </div>
         ${aliveTargets.length ? `
@@ -2199,7 +2239,7 @@ function renderCombat() {
               </button>`;
             }).join('')}
           </div>
-        ` : `<div class="text-center" style="font-size:11.5px;color:var(--dim);padding:8px;border:1px dashed var(--border);border-radius:9px;">생존 대상 없음</div>`}
+        ` : `<div class="text-center" style="font-size:11.5px;color:${offBoardInfo.totalHidden > 0 ? '#fde68a' : 'var(--dim)'};padding:8px;border:1px dashed ${offBoardInfo.totalHidden > 0 ? 'rgba(245,158,11,0.55)' : 'var(--border)'};border-radius:9px;">${offBoardInfo.totalHidden > 0 ? `지상에 배치된 공격 가능 대상 없음 (${esc(offBoardInfo.text)})` : '생존 대상 없음'}</div>`}
       </div>
     </div>
     ${buildCombatFactionQuickHtml()}
@@ -2368,7 +2408,11 @@ function renderCombat() {
   const footEl = document.getElementById('cb-foot');
   if (footEl) {
     if (!combat.atkDice.length) {
-      footEl.innerHTML = `<button class="btn btn-orange w-full tut-pulse" style="min-height:46px;font-size:14px;" onclick="rollCombatAttack()">${combat.mode==='ranged'?'사격':'근접'} 공격 주사위 굴리기${combat.fromControl && !combat.apCommitted ? (combat.isFreeOverride ? ' (무료)' : (combat.usedGuard ? ' (엄호 소모)' : ' (-1 AP 차감)')) : ''}</button>`;
+      if (!target && offBoardInfo.totalHidden > 0) {
+        footEl.innerHTML = `<button class="btn w-full" style="min-height:46px;font-size:13.5px;" disabled>지상 공격 가능 대상 없음 (${esc(offBoardInfo.text)})</button>`;
+      } else {
+        footEl.innerHTML = `<button class="btn btn-orange w-full tut-pulse" style="min-height:46px;font-size:14px;" onclick="rollCombatAttack()">${combat.mode==='ranged'?'사격':'근접'} 공격 주사위 굴리기${combat.fromControl && !combat.apCommitted ? (combat.isFreeOverride ? ' (무료)' : (combat.usedGuard ? ' (엄호 소모)' : ' (-1 AP 차감)')) : ''}</button>`;
+      }
       footEl.classList.remove('hidden');
     } else if (combat.mode === 'ranged' && !combat.defRolled && target) {
       const ds = getShootingDefenseStats(target, prof, wr);
@@ -2579,14 +2623,15 @@ function renderRangedFocusModal() {
       </div>`;
   }
 
-  const defOpsAlive = ((state.teams[combat.defTeam] && state.teams[combat.defTeam].operatives) || []).filter(o => o.currentWounds > 0);
+  const defOpsAlive = ((state.teams[combat.defTeam] && state.teams[combat.defTeam].operatives) || []).filter(o => isOnBoardTargetable(o, combat.defTeam));
+  const offBoardInfoRf = getOffBoardTargetSummary(combat.defTeam);
   const vFxRf = getVantageEffects(target, wr);
   const seekIgnoresCoverRf = wr.seek || wr.indirect || ((wr.seekLight || combat.extraSeekLight) && combat.coverType === 'light');
   const rfTargetConcealWarn = !!(target && target.order === 'conceal' && combat.cover && !seekIgnoresCoverRf && !vFxRf.overridesConcealLight);
   const rfTargetChipsHtml = defOpsAlive.length ? `
     <div style="background:rgba(15,23,42,0.68);border:1px solid ${rfTargetConcealWarn?'rgba(239,68,68,0.65)':'var(--border)'};border-radius:10px;padding:6px 8px;">
       <div class="flex items-center justify-between gap-2" style="margin-bottom:4px;flex-wrap:wrap;">
-        <span class="mono" style="font-size:9.5px;color:var(--muted);font-weight:800;">사격 대상 선택 (생존 ${defOpsAlive.length}명 · 0W 숨김)</span>
+        <span class="mono" style="font-size:9.5px;color:var(--muted);font-weight:800;">사격 대상 선택 (전장 ${defOpsAlive.length}명${offBoardInfoRf.text ? ` · ${offBoardInfoRf.text} 제외` : ' · 0W 숨김'})</span>
         ${hasAtkDice
           ? `<span style="font-size:9.5px;color:#67e8f9;font-weight:800;">🔒 주사위 굴림 완료 · 대상 고정</span>`
           : (defOpsAlive.length >= 4 ? `<span style="font-size:9.5px;color:var(--dim);font-weight:700;">← 좌우 스와이프 →</span>` : '')}
@@ -2607,7 +2652,7 @@ function renderRangedFocusModal() {
         }).join('')}
       </div>
       ${rfTargetConcealWarn ? `<div style="margin-top:5px;font-size:10.5px;color:#fca5a5;font-weight:800;">⚠ 선택한 [${esc(target.name)}]은(는) 은폐 + 엄폐 상태입니다 (2" 이내 예외 또는 Seek/고지 저밀도 엄폐 확인).</div>` : ''}
-    </div>` : '';
+    </div>` : (offBoardInfoRf.totalHidden > 0 ? `<div style="background:rgba(245,158,11,0.1);border:1px dashed rgba(245,158,11,0.55);border-radius:10px;padding:7px 10px;text-align:center;font-size:11px;color:#fde68a;font-weight:800;">지상에 배치된 사격 가능 대상 없음 (${esc(offBoardInfoRf.text)})</div>` : '');
 
   const rfEquipBtns = Array.isArray(combat.ployActionBtns) ? combat.ployActionBtns : [];
   const rfEquipBarHtml = rfEquipBtns.length ? `
@@ -2636,10 +2681,14 @@ function renderRangedFocusModal() {
   const footEl = document.getElementById('rf-foot');
   if (footEl) {
     if (!hasAtkDice) {
-      const costSuffix = (combat.fromControl && !combat.apCommitted)
-        ? (combat.isFreeOverride ? ' (무료)' : (combat.usedGuard ? ' (엄호)' : ' (-1 AP)'))
-        : '';
-      footEl.innerHTML = `<button type="button" class="btn btn-orange w-full tut-pulse" style="height:50px;min-height:50px;font-size:14.5px;font-weight:900;" onclick="rollCombatAttack()">주사위 굴리기 · 공격${costSuffix}</button>`;
+      if (!target && offBoardInfoRf.totalHidden > 0) {
+        footEl.innerHTML = `<button type="button" class="btn w-full" style="height:50px;min-height:50px;font-size:13.5px;font-weight:800;" disabled>지상 공격 가능 대상 없음 (${esc(offBoardInfoRf.text)})</button>`;
+      } else {
+        const costSuffix = (combat.fromControl && !combat.apCommitted)
+          ? (combat.isFreeOverride ? ' (무료)' : (combat.usedGuard ? ' (엄호)' : ' (-1 AP)'))
+          : '';
+        footEl.innerHTML = `<button type="button" class="btn btn-orange w-full tut-pulse" style="height:50px;min-height:50px;font-size:14.5px;font-weight:900;" onclick="rollCombatAttack()">주사위 굴리기 · 공격${costSuffix}</button>`;
+      }
     } else if (target && !combat.defRolled) {
       const ds = getShootingDefenseStats(target, prof, wr);
       footEl.innerHTML = isNpoDef
@@ -2842,8 +2891,12 @@ function onCombatProfileChange(newIdx) {
 
 function onCombatTargetChange(newId) {
   if (!combat || combat.targetId === newId) return;
-  combat.targetId = newId;
   const t = getOp(newId, combat.defTeam);
+  if (t && !isOnBoardTargetable(t, combat.defTeam)) {
+    toastWarn('공중 대기·지하·탈출 상태의 요원은 공격 대상으로 선택할 수 없습니다.');
+    return;
+  }
+  combat.targetId = newId;
   const prof = combat.profiles[combat.selProfIdx];
   const wr = parseWeaponRules(prof && prof.wr);
   const isBlastSecondary = wr.blast > 0 && (combat.aoeShotCount || 0) > 0 && !!combat.aoePrimaryBlastState;
@@ -2957,6 +3010,16 @@ function applyObscuredModifier() {
 function rollCombatAttack() {
   const attacker = getOp(combat.attackerId, combat.atkTeam);
   const target = combat.targetId ? getOp(combat.targetId, combat.defTeam) : null;
+  const offBoardAtkChk = getOffBoardTargetSummary(combat.defTeam);
+  if (target && !isOnBoardTargetable(target, combat.defTeam)) {
+    toastWarn('선택된 대상이 전장 밖(공중 대기·지하·탈출) 상태여서 공격할 수 없습니다.');
+    renderCombat();
+    return;
+  }
+  if (!target && offBoardAtkChk.totalHidden > 0) {
+    toastWarn(`지상에 배치된 공격 가능 대상이 없습니다 (${offBoardAtkChk.text}).`);
+    return;
+  }
   const prof = combat.profiles[combat.selProfIdx];
   const wr = parseWeaponRules(prof.wr);
 
@@ -3541,7 +3604,7 @@ function applyCombatDamage() {
     // Blast / Torrent / Salvo* 연속 타겟 사격 제안
     if (savedAoeCombat) {
       const remEnemies = state.teams[defTeam].operatives.filter(
-        o => o.currentWounds > 0 && !savedAoeCombat.aoeHitTargetIds.includes(o.id)
+        o => isOnBoardTargetable(o, defTeam) && !savedAoeCombat.aoeHitTargetIds.includes(o.id)
       );
       if (remEnemies.length > 0) {
         const rangeLabel = wr.blast > 0 ? `폭발 ${wr.blast}"` : (wr.torrent >= 0 ? `격류 ${wr.torrent}"` : '연사*');
@@ -3569,7 +3632,7 @@ function applyCombatDamage() {
 
   const afterTargetApplied = () => {
     if (splashDmg > 0) {
-      const others = state.teams[defTeam].operatives.filter(o => o.id !== targetId && o.currentWounds > 0);
+      const others = state.teams[defTeam].operatives.filter(o => o.id !== targetId && isOnBoardTargetable(o, defTeam));
       if (others.length > 0) {
         const sChoices = others.slice(0, 4).map(en => ({
           label: `스플래시 ${splashDmg} DMG → ${en.name} (${en.currentWounds}/${en.maxWounds}W)`,
@@ -4269,7 +4332,7 @@ function applyMeleeDamage() {
     }
     if (savedPhaseSweep) {
       const remMeleeEnemies = state.teams[defTeam].operatives.filter(
-        o => o.currentWounds > 0 && !savedPhaseSweep.aoeHitTargetIds.includes(o.id)
+        o => isOnBoardTargetable(o, defTeam) && !savedPhaseSweep.aoeHitTargetIds.includes(o.id)
       );
       if (remMeleeEnemies.length > 0) {
         const mChoices = remMeleeEnemies.slice(0, 4).map(en => ({

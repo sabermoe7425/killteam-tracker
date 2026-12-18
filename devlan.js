@@ -1753,9 +1753,10 @@ function openM8BeaconDetonateModal(beaconId) {
   const dmg = d1 + d2;
   m8DetonateCtx = { beaconId: b.id, radius: rad, d1, d2, dmg };
 
+  const isM8OnBoard = (o, tk) => (typeof isOnBoardTargetable === 'function' ? isOnBoardTargetable(o, tk) : (o.currentWounds > 0 && !(o.isRedTerror && o.rtUnderground)));
   const allAlive = [
-    ...state.teams.enemy.operatives.filter(o => o.currentWounds > 0 && !(o.isRedTerror && o.rtUnderground)).map(o => ({ teamKey:'enemy', op:o })),
-    ...state.teams.my.operatives.filter(o => o.currentWounds > 0).map(o => ({ teamKey:'my', op:o }))
+    ...state.teams.enemy.operatives.filter(o => isM8OnBoard(o, 'enemy')).map(o => ({ teamKey:'enemy', op:o })),
+    ...state.teams.my.operatives.filter(o => isM8OnBoard(o, 'my')).map(o => ({ teamKey:'my', op:o }))
   ];
 
   document.getElementById('tr-title').textContent = `비콘 #${b.num} 궤도 폭격 폭발!`;

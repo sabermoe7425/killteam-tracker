@@ -877,7 +877,8 @@ let stunGrenadeCtx = { throwerTeam: 'my', oppTeam: 'enemy', targetId: '', isVali
 
 function openStunGrenadeModal(throwerTeam = 'my', opts = {}) {
   const oppTeam = throwerTeam === 'my' ? 'enemy' : 'my';
-  const aliveOpp = (state.teams[oppTeam] && state.teams[oppTeam].operatives || []).filter(o => o.currentWounds > 0);
+  const isTargetable = (o) => (typeof isOnBoardTargetable === 'function' ? isOnBoardTargetable(o, oppTeam) : (o.currentWounds > 0));
+  const aliveOpp = (state.teams[oppTeam] && state.teams[oppTeam].operatives || []).filter(isTargetable);
   stunGrenadeCtx = {
     throwerTeam,
     oppTeam,
@@ -892,7 +893,9 @@ function openStunGrenadeModal(throwerTeam = 'my', opts = {}) {
 
 function renderStunGrenadeModal() {
   const { oppTeam, targetId, isValidTarget } = stunGrenadeCtx;
-  const aliveOpp = (state.teams[oppTeam] && state.teams[oppTeam].operatives || []).filter(o => o.currentWounds > 0);
+  const isTargetable = (o) => (typeof isOnBoardTargetable === 'function' ? isOnBoardTargetable(o, oppTeam) : (o.currentWounds > 0));
+  const aliveOpp = (state.teams[oppTeam] && state.teams[oppTeam].operatives || []).filter(isTargetable);
+  const offBoardTxt = typeof getOffBoardTargetSummary === 'function' ? getOffBoardTargetSummary(oppTeam).text : '';
   const need = isValidTarget ? 2 : 3;
   document.getElementById('tr-title').textContent = '섬광탄 (26.12 패치)';
   document.getElementById('tr-body').innerHTML = `
@@ -905,7 +908,7 @@ function renderStunGrenadeModal() {
       <div>
         <div style="font-size:11px;color:var(--muted);margin-bottom:3px;">대상 적 모델</div>
         <select onchange="stunGrenadeCtx.targetId=this.value;" style="min-height:36px;font-size:12px;">
-          ${aliveOpp.length ? aliveOpp.map(o => `<option value="${o.id}" ${o.id===targetId?'selected':''}>${esc(o.name)} (${o.currentWounds}/${o.maxWounds}W)</option>`).join('') : '<option value="">생존 적 모델 없음</option>'}
+          ${aliveOpp.length ? aliveOpp.map(o => `<option value="${o.id}" ${o.id===targetId?'selected':''}>${esc(o.name)} (${o.currentWounds}/${o.maxWounds}W)</option>`).join('') : `<option value="">${offBoardTxt ? `지상 대상 없음 (${esc(offBoardTxt)})` : '생존 적 모델 없음'}</option>`}
         </select>
       </div>
       <div class="grid-2">
