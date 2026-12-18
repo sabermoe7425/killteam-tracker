@@ -2425,6 +2425,9 @@ function deployRoster() {
     damnationPts: 1,
     operatives: ops
   };
+  if (typeof runExtraFactionInitTeam === 'function') {
+    runExtraFactionInitTeam(state.teams[k]);
+  }
   if (k === 'enemy') state.npoMode = !!f.isNpo;
   state.activeTeam = k;
   if (!hasAnyOperativeActed()) {

@@ -216,6 +216,75 @@
     if (typeof toast === 'function') toast('어둠에서 죽음을 발동: 일반 성공 1개 → 결정적 성공 승격!');
   };
 
+  // 엑소다이트 드래곤 마스터: 예비대 배치 설정 · TP 1 가장자리 진입 · 기승 2회 운용 헬퍼
+  window.edmOpenDeployModal = function (teamKey = 'my') {
+    const team = state && state.teams && state.teams[teamKey];
+    if (!team || team.factionId !== 'exodite_dragon_masters') return;
+    const alive = (team.operatives || []).filter(o => o.currentWounds > 0);
+    const mounted = alive.filter(o => o.tplKey !== 'edm_drakolithe' && !String(o.name || '').includes('드레이콜리스'));
+    const resCnt = mounted.filter(o => !!o.inReserve).length;
+    openChoiceModal(
+      `엑소다이트 용기병 예비대 설정 (전장 ${alive.length - resCnt} · 예비대 ${resCnt})`,
+      '공식 규칙: 드레이콜리스 2기는 지상 초기 배치, 기승 드래곤 마스터 3기는 예비대 대기 후 TP 1 첫 활성화 시 아군 킬존 가장자리로 진입(Turn 1AP)합니다.',
+      [
+        ...mounted.map(o => ({
+          label: `${o.name} — ${o.inReserve ? '[예비대 대기] → 전장 진입' : '[전장 진입] → 예비대 되돌림'}`,
+          cls: o.inReserve ? 'btn-emerald' : 'btn-orange',
+          onClick: () => {
+            o.inReserve = !o.inReserve;
+            saveState();
+            renderTracker();
+            toast(`${o.name}: ${o.inReserve ? '예비대 대기' : '전장 진입'} 전환`);
+            setTimeout(() => edmOpenDeployModal(teamKey), 50);
+          }
+        })),
+        { label: '완료', cls: 'btn-cyan', onClick: () => {} }
+      ]
+    );
+  };
+
+  window.edmDeployFromReserve = function (teamKey, opId, spendAp = 1) {
+    const team = state && state.teams && state.teams[teamKey];
+    const op = team && (team.operatives || []).find(o => o.id === opId);
+    if (!op) return;
+    const rem = typeof getRemAp === 'function' ? getRemAp(op) : (op.remAp || 0);
+    if (spendAp > 0 && rem < spendAp) {
+      toastWarn(`잔여 AP가 부족합니다! (Turn ${spendAp} AP 필요)`);
+      return;
+    }
+    pushUndo(`${op.name} 예비대 전장 진입`);
+    op.inReserve = false;
+    if (spendAp > 0) {
+      op.remAp = Math.max(0, rem - spendAp);
+      if (!Array.isArray(op.actionsUsed)) op.actionsUsed = [];
+      op.actionsUsed.push('예비대 진입 (Turn)');
+    }
+    if (typeof addBattleLog === 'function') {
+      addBattleLog(`[${teamKey === 'my' ? '내 팀' : '상대'}] ${op.name} 아군 킬존 가장자리 예비대 진입${spendAp > 0 ? ' (Turn -1 AP)' : ''}`);
+    }
+    saveState();
+    renderTracker();
+    if (typeof renderOpControlModal === 'function' && typeof opControlCtx !== 'undefined' && opControlCtx) renderOpControlModal();
+    toast(`${op.name} 전장 진입 완료! 잔여 AP로 계속 운용하세요.`);
+  };
+
+  window.edmFinishFirstAct = function (teamKey, opId) {
+    const team = state && state.teams && state.teams[teamKey];
+    const op = team && (team.operatives || []).find(o => o.id === opId);
+    if (!op) return;
+    pushUndo(`${op.name} 1회차 운용 마침`);
+    op.edmActCount = 1;
+    op.ready = true;
+    op.actionsUsed = [];
+    if (typeof addBattleLog === 'function') {
+      addBattleLog(`[${teamKey === 'my' ? '내 팀' : '상대'}] ${op.name} 1/2회차 운용 종료 (잔여 ${typeof getRemAp === 'function' ? getRemAp(op) : op.remAp} AP · 2회차 준비 상태 유지)`);
+    }
+    saveState();
+    if (typeof closeOpControlModal === 'function') closeOpControlModal();
+    renderTracker();
+    toast(`${op.name} 1/2회차 종료! 이번 TP 2회차 운용 대기 상태로 유지됩니다.`);
+  };
+
   registerFactionPack({
     weapons: W_AEL,
 
@@ -1500,6 +1569,9 @@
         const curSpd = st.speedTier || '속도 4+';
         const speeds = ['속도 3-', '속도 4+', '속도 7+'];
         const sumTxt = (typeof FACTION_OPTION_SUMMARIES !== 'undefined' && FACTION_OPTION_SUMMARIES[curSpd]) || '';
+        const aliveOps = (team.operatives || []).filter(o => o.currentWounds > 0);
+        const resCnt = aliveOps.filter(o => !!o.inReserve).length;
+        const boardCnt = aliveOps.length - resCnt;
         return `
           <div class="space-y-1">
             <div class="flex items-center justify-between gap-1" style="background:rgba(22,163,74,0.16);border:1px solid rgba(22,163,74,0.55);border-radius:10px;padding:5px 8px;flex-wrap:wrap;">
@@ -1507,7 +1579,10 @@
                 <button type="button" class="rule-pill rule-pill-emerald" style="display:inline-flex;align-items:center;gap:4px;" onclick="openRulePopup('trait','수은의 속도',event)">${ktFactionTokenSvg('edm_speed', 15)}<span>수은의 속도 ?</span></button>
                 ${speeds.map(s => `<button type="button" class="status-chip ${curSpd === s ? 'on-orange' : ''}" onclick="extSetOption('${teamKey}','speedTier','${s}',false)">${s}</button>`).join('')}
               </div>
-              <button type="button" class="rule-pill rule-pill-cyan" onclick="openRulePopup('trait','드레이크스티드 기동',event)">기승 2회/TP ?</button>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" class="rule-pill rule-pill-cyan" onclick="openRulePopup('trait','드레이크스티드 기동',event)">전장 ${boardCnt} · 예비 ${resCnt}</button>
+                <button type="button" class="btn btn-xs btn-cyan" style="min-height:26px;padding:2px 8px;" onclick="edmOpenDeployModal('${teamKey}')">배치 설정</button>
+              </div>
             </div>
             ${sumTxt ? `<div style="font-size:10.5px;color:#cbd5e1;padding:0 4px;"><b>${curSpd}:</b> ${sumTxt}</div>` : ''}
           </div>`;
@@ -1568,6 +1643,7 @@
       exodite_dragon_masters: (team, nextTp, prescNotes, who) => {
         const st = extGetStore(team);
         st.speedTier = '속도 4+';
+        (team.operatives || []).forEach(o => { o.edmActCount = 0; });
         prescNotes.push(`${who} 기승 마스터 2회 운용 초기화`);
       },
       hand_of_the_archon: (team, nextTp, prescNotes, who) => {
@@ -1622,6 +1698,63 @@
       hand_of_the_archon: () => 0,
       exodite_dragon_masters: () => 0,
       mandrakes: () => 0
+    },
+
+    initTeam: {
+      exodite_dragon_masters: (team) => {
+        const st = extGetStore(team);
+        st.speedTier = '속도 3-';
+        (team.operatives || []).forEach(o => {
+          const isMounted = o.tplKey !== 'edm_drakolithe' && !String(o.name || '').includes('드레이콜리스');
+          o.inReserve = isMounted;
+          o.edmActCount = 0;
+        });
+      }
+    },
+
+    opPills: {
+      exodite_dragon_masters: (op, team, teamKey, livePills) => {
+        if (op.currentWounds <= 0) return;
+        const isMounted = op.tplKey !== 'edm_drakolithe' && !String(op.name || '').includes('드레이콜리스');
+        if (op.inReserve) {
+          livePills.push(`<button type="button" class="rule-pill pill-live-status rule-pill-orange" onclick="openRulePopup('trait','드레이크스티드 기동',event)">${ktFactionTokenSvg('edm_speed', 14)}<span>예비대 대기</span></button>`);
+        } else if (isMounted) {
+          const actN = Math.min(2, (op.edmActCount || 0) + 1);
+          livePills.push(`<button type="button" class="rule-pill pill-live-status rule-pill-cyan" onclick="openRulePopup('trait','드레이크스티드 기동',event)">${ktFactionTokenSvg('edm_speed', 14)}<span>기승 ${op.ready ? `${actN}/2회차` : '2/2완료'}</span></button>`);
+        }
+      }
+    },
+
+    opControlPanel: {
+      exodite_dragon_masters: (op, team, teamKey, readOnlyTurn, remAp) => {
+        const isMounted = op.tplKey !== 'edm_drakolithe' && !String(op.name || '').includes('드레이콜리스');
+        if (!isMounted) return '';
+        if (op.inReserve) {
+          return `
+            <div class="action-card" style="border-color:rgba(22,163,74,0.65);background:rgba(22,163,74,0.12);">
+              <div style="font-weight:900;font-size:13px;color:#86efac;">용기병 예비대 대기 중 (TP 1 전장 진입)</div>
+              <div style="font-size:11px;color:#e2e8f0;margin-top:2px;">공식 규칙: 첫 총력전 단계 활성화 시 아군 킬존 가장자리에 베이스를 맞대고 배치되며 <b>Turn(1 AP)</b> 수행으로 간주한 뒤 잔여 AP로 계속 운용합니다.</div>
+              <div class="grid-2 mt-2">
+                <button type="button" class="btn btn-xs btn-emerald" ${readOnlyTurn || remAp < 1 ? 'disabled' : ''} onclick="edmDeployFromReserve('${teamKey}','${op.id}',1)">가장자리 진입 · Turn (-1 AP)</button>
+                <button type="button" class="btn btn-xs" onclick="edmDeployFromReserve('${teamKey}','${op.id}',0)">AP 차감 없이 전장 전환</button>
+              </div>
+            </div>`;
+        }
+        const actDone = op.edmActCount || 0;
+        if (actDone < 1) {
+          return `
+            <div class="action-card" style="border-color:rgba(6,182,212,0.5);background:rgba(6,182,212,0.08);">
+              <div class="flex items-center justify-between gap-2" style="flex-wrap:wrap;">
+                <div>
+                  <div style="font-weight:800;font-size:12px;color:#67e8f9;">기승 마스터 2회 운용 (현재 1/2회차)</div>
+                  <div style="font-size:10.5px;color:var(--muted);">1회당 최대 3 AP · TP당 총 4 AP · 1회차 종료 후 2회차 준비 상태 유지</div>
+                </div>
+                <button type="button" class="btn btn-xs btn-cyan shrink-0" ${readOnlyTurn ? 'disabled' : ''} onclick="edmFinishFirstAct('${teamKey}','${op.id}')">1회차 마침 (2회차 대기)</button>
+              </div>
+            </div>`;
+        }
+        return '';
+      }
     },
 
     rosterCheck: {

@@ -1379,20 +1379,21 @@
       raveners: (team, teamKey) => {
         const st = extGetStore(team);
         const tun = typeof st.ravTunnel === 'number' ? st.ravTunnel : 0;
-        const ug = typeof st.ravUnderground === 'number' ? st.ravUnderground : 0;
+        const aliveOps = (team.operatives || []).filter(o => o.currentWounds > 0);
+        const ug = aliveOps.filter(o => !!o.burrowed).length;
+        const surf = aliveOps.length - ug;
         return `
           <div class="space-y-1">
-            <div class="flex items-center justify-between gap-2" style="background:rgba(162,28,175,0.16);border:1px solid rgba(162,28,175,0.52);border-radius:10px;padding:5px 8px;">
+            <div class="flex items-center justify-between gap-2" style="background:rgba(162,28,175,0.16);border:1px solid rgba(162,28,175,0.52);border-radius:10px;padding:5px 8px;flex-wrap:wrap;">
               <div class="flex items-center gap-1" style="flex-wrap:wrap;">
                 <button type="button" class="rule-pill rule-pill-purple" style="display:inline-flex;align-items:center;gap:4px;" onclick="openRulePopup('trait','땅굴망',event)">${ktFactionTokenSvg('rav_tunnel', 15)}<span>땅굴 #0~#${tun} ?</span></button>
-                <button type="button" class="rule-pill rule-pill-cyan" onclick="openRulePopup('trait','땅굴 잠복',event)">지하 ${ug}기 ?</button>
+                <button type="button" class="rule-pill rule-pill-cyan" onclick="openRulePopup('trait','땅굴 잠복',event)">지상 ${surf} · 지하 ${ug} ?</button>
                 <button type="button" class="rule-pill rule-pill-orange" onclick="openRulePopup('trait','포식 본능',event)">포식 본능 ?</button>
               </div>
               <div class="flex items-center gap-1 shrink-0">
                 <button type="button" class="btn btn-xs" style="min-height:26px;padding:2px 5px;" onclick="extAdjustCounter('${teamKey}','ravTunnel',-1,0,4,'땅굴 마커 번호')">굴-</button>
                 <button type="button" class="btn btn-xs btn-ghost-cyan" style="min-height:26px;padding:2px 5px;" onclick="extAdjustCounter('${teamKey}','ravTunnel',1,0,4,'땅굴 마커 번호')">굴+</button>
-                <button type="button" class="btn btn-xs" style="min-height:26px;padding:2px 5px;" onclick="extAdjustCounter('${teamKey}','ravUnderground',-1,0,5,'지하 잠복 기체')">지하-</button>
-                <button type="button" class="btn btn-xs btn-ghost-orange" style="min-height:26px;padding:2px 5px;" onclick="extAdjustCounter('${teamKey}','ravUnderground',1,0,5,'지하 잠복 기체')">지하+</button>
+                <button type="button" class="btn btn-xs btn-cyan" style="min-height:26px;padding:2px 8px;" onclick="ravOpenDeployModal('${teamKey}')">배치 설정</button>
               </div>
             </div>
           </div>`;
@@ -1548,6 +1549,55 @@
     svMod: {},
     moveMod: {},
 
+    initTeam: {
+      raveners: (team) => {
+        const st = extGetStore(team);
+        st.ravTunnel = 0;
+        (team.operatives || []).forEach((o, idx) => {
+          o.burrowed = idx >= 2;
+        });
+      }
+    },
+
+    opPills: {
+      raveners: (op, team, teamKey, livePills) => {
+        if (op.currentWounds <= 0) return;
+        const ug = !!op.burrowed;
+        livePills.push(`<button type="button" class="rule-pill pill-live-status ${ug ? 'rule-pill-purple' : 'rule-pill-emerald'}" onclick="openRulePopup('trait','땅굴 잠복',event)">${ktFactionTokenSvg('rav_tunnel', 14)}<span>${ug ? '지하 잠복' : '지상 배치'}</span></button>`);
+      }
+    },
+
+    opControlPanel: {
+      raveners: (op, team, teamKey, readOnlyTurn, remAp) => {
+        const ug = !!op.burrowed;
+        if (ug) {
+          return `
+            <div class="action-card" style="border-color:rgba(162,28,175,0.65);background:rgba(162,28,175,0.12);">
+              <div style="font-weight:900;font-size:13px;color:#f0abfc;">땅굴 잠복 중 (지하 대기)</div>
+              <div style="font-size:11px;color:#e2e8f0;margin-top:2px;">땅굴 잠복(1 AP)으로 땅굴망(#0~#${(extGetStore(team).ravTunnel || 0)}) 위에 출현합니다. 출현 운용은 이동력 -2" 적용(적 장악 범위 내 출현 가능).</div>
+              <div class="grid-2 mt-2">
+                <button type="button" class="btn btn-xs btn-orange" ${readOnlyTurn || remAp < 1 ? 'disabled' : ''} onclick="ravSetBurrow('${teamKey}','${op.id}',false,1,'engage')">교전 출현 (-1 AP)</button>
+                <button type="button" class="btn btn-xs btn-cyan" ${readOnlyTurn || remAp < 1 ? 'disabled' : ''} onclick="ravSetBurrow('${teamKey}','${op.id}',false,1,'conceal')">은폐 출현 (-1 AP)</button>
+              </div>
+              <button type="button" class="btn btn-xs w-full mt-1" onclick="ravSetBurrow('${teamKey}','${op.id}',false,0,'')">AP 차감 없이 지상 상태 전환</button>
+            </div>`;
+        }
+        return `
+          <div class="action-card" style="border-color:rgba(162,28,175,0.45);background:rgba(162,28,175,0.08);">
+            <div class="flex items-center justify-between gap-2" style="flex-wrap:wrap;">
+              <div>
+                <div style="font-weight:800;font-size:12px;color:#f0abfc;">땅굴 잠복 (지상 → 지하 복귀)</div>
+                <div style="font-size:10.5px;color:var(--muted);">땅굴망 위에서 1 AP(대응 시 무료)로 지하 잠복 가능</div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" class="btn btn-xs btn-ghost-orange" ${readOnlyTurn || remAp < 1 ? 'disabled' : ''} onclick="ravSetBurrow('${teamKey}','${op.id}',true,1,'')">잠복 (-1 AP)</button>
+                <button type="button" class="btn btn-xs btn-ghost-cyan" ${readOnlyTurn ? 'disabled' : ''} onclick="ravSetBurrow('${teamKey}','${op.id}',true,0,'')">무료 잠복</button>
+              </div>
+            </div>
+          </div>`;
+      }
+    },
+
     // =========================================================================
     // 로스터 편성 제한 검증 (EXTRA_FACTION_ROSTER_CHECK)
     // =========================================================================
@@ -1608,4 +1658,63 @@
       }
     }
   });
+
+  // 래브너 특수 배치 & 땅굴 출현/잠복 헬퍼
+  window.ravOpenDeployModal = function (teamKey = 'my') {
+    const team = state && state.teams && state.teams[teamKey];
+    if (!team || team.factionId !== 'raveners') return;
+    const alive = (team.operatives || []).filter(o => o.currentWounds > 0);
+    const ugCnt = alive.filter(o => !!o.burrowed).length;
+    const isSetup = (state && state.tp <= 1);
+    openChoiceModal(
+      `래브너 땅굴 배치 설정 (지상 ${alive.length - ugCnt} · 지하 ${ugCnt})`,
+      isSetup
+        ? '공식 규칙: 초기 배치 시 2기는 지상 배치, 최대 3기는 지하 잠복 상태로 시작합니다. 요원을 터치해 지상 ↔ 지하를 전환하세요.'
+        : '생존 래브너의 지상/지하 잠복 상태를 빠르게 전환할 수 있습니다.',
+      [
+        ...alive.map(o => ({
+          label: `${o.name} — ${o.burrowed ? '[지하 잠복] → 지상 전환' : '[지상 배치] → 지하 전환'}`,
+          cls: o.burrowed ? 'btn-cyan' : 'btn-orange',
+          onClick: () => {
+            if (!o.burrowed && isSetup && ugCnt >= 3) {
+              toastWarn('공식 규칙: 초기 배치 시 지하 잠복은 최대 3기까지만 가능합니다.');
+              return;
+            }
+            o.burrowed = !o.burrowed;
+            saveState();
+            renderTracker();
+            toast(`${o.name}: ${o.burrowed ? '지하 잠복 대기' : '지상 배치'} 전환`);
+            setTimeout(() => ravOpenDeployModal(teamKey), 50);
+          }
+        })),
+        { label: '완료', cls: 'btn-emerald', onClick: () => {} }
+      ]
+    );
+  };
+
+  window.ravSetBurrow = function (teamKey, opId, toBurrow, spendAp = 1, chosenOrder = '') {
+    const team = state && state.teams && state.teams[teamKey];
+    const op = team && (team.operatives || []).find(o => o.id === opId);
+    if (!op) return;
+    const rem = typeof getRemAp === 'function' ? getRemAp(op) : (op.remAp || 0);
+    if (spendAp > 0 && rem < spendAp) {
+      toastWarn(`잔여 AP가 부족합니다! (필요 ${spendAp} AP)`);
+      return;
+    }
+    pushUndo(`${op.name} ${toBurrow ? '땅굴 잠복' : '땅굴 출현'}`);
+    op.burrowed = !!toBurrow;
+    if (!toBurrow && chosenOrder) op.order = chosenOrder === 'conceal' ? 'conceal' : 'engage';
+    if (spendAp > 0) {
+      op.remAp = Math.max(0, rem - spendAp);
+      if (!Array.isArray(op.actionsUsed)) op.actionsUsed = [];
+      op.actionsUsed.push(toBurrow ? '땅굴 잠복' : '땅굴 출현');
+    }
+    if (typeof addBattleLog === 'function') {
+      addBattleLog(`[${teamKey === 'my' ? '내 팀' : '상대'}] ${op.name} ${toBurrow ? '땅굴 잠복 (지하 복귀)' : `땅굴 출현 (${op.order === 'conceal' ? '은폐' : '교전'} · 이번 운용 이동력 -2")`}${spendAp > 0 ? ` (-${spendAp} AP)` : ' (무료)'}`);
+    }
+    saveState();
+    renderTracker();
+    if (typeof renderOpControlModal === 'function' && typeof opControlCtx !== 'undefined' && opControlCtx) renderOpControlModal();
+    toast(`${op.name} ${toBurrow ? '지하 잠복 완료!' : '땅굴망 지상 출현! (이번 운용 이동 -2")'}`);
+  };
 })();

@@ -455,6 +455,9 @@ function buildOperativeCardHtml(op, team, teamKey) {
   if (team.factionId === 'celestian_insidiants' && op.inspiring) {
     livePills.push(`<button type="button" class="rule-pill pill-live-status rule-pill-orange" onclick="openRulePopup('trait','고무됨',event)">${ktFactionTokenSvg('ci_inspiring', 15)}<span>고무됨</span></button>`);
   }
+  if (typeof appendExtraFactionOpPills === 'function') {
+    appendExtraFactionOpPills(op, team, teamKey, livePills);
+  }
   if (op.isRedTerror) {
     livePills.push(`<span class="badge pill-live-status ${op.rtMode==='hunt'?'badge-orange':'badge-purple'}">${ktFactionTokenSvg(op.rtMode==='hunt'?'rt_hunt':'rt_lurk', 14)}<span>${op.rtMode==='hunt'?'HUNT':'LURK'}</span></span>`);
     livePills.push(`<span class="badge pill-live-status ${op.rtUnderground?'badge-cyan':'badge-soft-red'}">${op.rtUnderground?'지하':'지상'}</span>`);
@@ -1639,8 +1642,12 @@ function renderOpControlModal() {
     }
 
     const aqAirborneCardHtml = isAirborneOp ? buildAquilonAirbornePanelHtml(op, team, teamKey, readOnlyTurn, remAp) : '';
+    const extOpPanelHtml = (!dead && typeof renderExtraFactionOpControlPanel === 'function')
+      ? renderExtraFactionOpControlPanel(op, team, teamKey, readOnlyTurn, remAp)
+      : '';
     body.innerHTML = `
       ${aqAirborneCardHtml}
+      ${extOpPanelHtml}
       ${isCt ? `
         <div class="cond-check-box" style="padding:8px 10px;">
           <div class="cond-check-title">대응 수행 중 · 무료 1 AP · 이동 최대 2" 제한 (엄호 불가 · 중화기 이동제한 동일)</div>

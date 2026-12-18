@@ -12,6 +12,9 @@ const EXTRA_FACTION_GAMBIT_NOTES = {};
 const EXTRA_FACTION_SV_MOD = {};
 const EXTRA_FACTION_MOVE_MOD = {};
 const EXTRA_FACTION_ROSTER_CHECK = {};
+const EXTRA_FACTION_INIT_TEAM = {};
+const EXTRA_FACTION_OP_PILLS = {};
+const EXTRA_FACTION_OP_CONTROL_PANEL = {};
 
 function registerFactionPack(pack) {
   if (!pack || typeof pack !== 'object') return;
@@ -43,6 +46,9 @@ function registerFactionPack(pack) {
   if (pack.svMod) Object.assign(EXTRA_FACTION_SV_MOD, pack.svMod);
   if (pack.moveMod) Object.assign(EXTRA_FACTION_MOVE_MOD, pack.moveMod);
   if (pack.rosterCheck) Object.assign(EXTRA_FACTION_ROSTER_CHECK, pack.rosterCheck);
+  if (pack.initTeam) Object.assign(EXTRA_FACTION_INIT_TEAM, pack.initTeam);
+  if (pack.opPills) Object.assign(EXTRA_FACTION_OP_PILLS, pack.opPills);
+  if (pack.opControlPanel) Object.assign(EXTRA_FACTION_OP_CONTROL_PANEL, pack.opControlPanel);
 }
 
 function applyExtraFactionPloysAndEquipToCombat(ctx) {
@@ -125,6 +131,31 @@ function checkExtraFactionRosterLimit(f, tpl, key, draftObj, isAdd) {
   const fn = EXTRA_FACTION_ROSTER_CHECK[f.id];
   if (typeof fn === 'function') {
     try { return fn(f, tpl, key, draftObj, isAdd) || ''; } catch (e) { return ''; }
+  }
+  return '';
+}
+
+function runExtraFactionInitTeam(team) {
+  if (!team || !team.factionId) return;
+  const fn = EXTRA_FACTION_INIT_TEAM[team.factionId];
+  if (typeof fn === 'function') {
+    try { fn(team); } catch (e) {}
+  }
+}
+
+function appendExtraFactionOpPills(op, team, teamKey, livePills) {
+  if (!team || !team.factionId || !Array.isArray(livePills)) return;
+  const fn = EXTRA_FACTION_OP_PILLS[team.factionId];
+  if (typeof fn === 'function') {
+    try { fn(op, team, teamKey, livePills); } catch (e) {}
+  }
+}
+
+function renderExtraFactionOpControlPanel(op, team, teamKey, readOnlyTurn, remAp) {
+  if (!team || !team.factionId) return '';
+  const fn = EXTRA_FACTION_OP_CONTROL_PANEL[team.factionId];
+  if (typeof fn === 'function') {
+    try { return fn(op, team, teamKey, readOnlyTurn, remAp) || ''; } catch (e) { return ''; }
   }
   return '';
 }
