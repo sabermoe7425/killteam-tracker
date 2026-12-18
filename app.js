@@ -1404,10 +1404,13 @@ function renderGuideView() {
   const npoFactions = Object.values(FACTIONS).filter(f => f.isNpo);
   const curFilter = state.guideFilter || 'all';
 
+  const armyDefs = (typeof ARMY_CATEGORIES !== 'undefined' ? ARMY_CATEGORIES : [])
+    .filter(c => c.id !== 'all' && c.id !== 'npo')
+    .map(c => ({ id: c.id, name: c.name, icon: '', cnt: playableFactions.filter(f => f.army === c.id).length }))
+    .filter(c => c.cnt > 0);
   const filterCats = [
-    { id: 'all', name: '전체 12개', icon: '', cnt: playableFactions.length },
-    { id: 'imperium', name: '제국', icon: '', cnt: playableFactions.filter(f => f.army === 'imperium').length },
-    { id: 'chaos', name: '카오스', icon: '', cnt: playableFactions.filter(f => f.army === 'chaos').length },
+    { id: 'all', name: `전체 ${playableFactions.length}개`, icon: '', cnt: playableFactions.length },
+    ...armyDefs,
     { id: 'npo', name: 'NPO AI', icon: '', cnt: npoFactions.length }
   ];
 
@@ -2091,6 +2094,10 @@ function toggleDraftUnique(key) {
         return;
       }
     }
+    if (typeof checkExtraFactionRosterLimit === 'function') {
+      const errMsg = checkExtraFactionRosterLimit(f, tpl, key, draft, true);
+      if (errMsg) { toast(errMsg); return; }
+    }
     draft.counts[key] = 1;
   }
   renderRoster();
@@ -2103,6 +2110,10 @@ function adjustDraftDup(key, delta, e) {
   if (delta > 0 && tpl && tpl.maxCount && (draft.counts[key] || 0) >= tpl.maxCount) {
     toast(`${tpl.name}은(는) 최대 ${tpl.maxCount}명까지 선택 가능합니다.`);
     return;
+  }
+  if (delta > 0 && typeof checkExtraFactionRosterLimit === 'function') {
+    const errMsg = checkExtraFactionRosterLimit(f, tpl, key, draft, true);
+    if (errMsg) { toast(errMsg); return; }
   }
   draft.counts[key] = Math.max(0, (draft.counts[key] || 0) + delta);
   renderRoster();

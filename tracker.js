@@ -339,6 +339,8 @@ function buildFactionBannerHtml(team, teamKey) {
         <span style="font-size:11px;font-weight:800;color:#fca5a5;" class="truncate">NPO AI 활성 · 자동 방어/근접 대응</span>
         <button type="button" class="btn btn-xs btn-ghost-orange shrink-0" style="min-height:26px;" onclick="openNpoGuideModal()">자동/수동·이유</button>
       </div>`;
+  } else if (typeof renderExtraFactionRuleBanner === 'function') {
+    return renderExtraFactionRuleBanner(team, teamKey);
   }
   return '';
 }
@@ -2123,6 +2125,9 @@ function executeNextRound(openStrategy = true) {
         addBattleLog(`[${who} 강하 투입] TP 3 진입 — 마지막 강하 마커 제거, 미착지 상공 요원 ${airOps.length}명 자동 무력화`);
       }
     }
+    if (typeof runExtraFactionTpReset === 'function') {
+      runExtraFactionTpReset(team, nextTp, prescNotes, k === 'my' ? '내 팀' : '상대');
+    }
     team.operatives.forEach(o => {
       ensureOpStatusFields(o);
       o.aplMod = 0;
@@ -2407,6 +2412,9 @@ function renderStrategyPhaseModal() {
       } else if (state.tp === 2) {
         gambitNotes.push(`${who} 아퀼론 잔여 강하 마커(${aq.markersNow}개) <b>수평 최대 4" 전진</b> · 이번 TP 2 종료 전 상공 잔류 <b>${aq.airAlive}명 전원 착지 필수</b> (미착지 시 TP 3 무력화)`);
       }
+    }
+    if (typeof collectExtraFactionGambitNotes === 'function') {
+      collectExtraFactionGambitNotes(t, who, gambitNotes);
     }
   });
   const aqDeployStratBlock = (state.tp <= 2) ? ['my', 'enemy'].map(tk => {

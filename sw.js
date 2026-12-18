@@ -1,14 +1,21 @@
 /* ============================================================================
-   KILL TEAM TACTICAL TRACKER v6.68 - Offline PWA Service Worker (sw.js)
+   KILL TEAM TACTICAL TRACKER v6.70 - Offline PWA Service Worker (sw.js)
    네트워크 우선(JS/HTML 최신 반영) + 오프라인 폴백 지원 (GitHub Pages & PWABuilder TWA 호환)
    ============================================================================ */
-const CACHE_NAME = 'kt-tracker-v6.68';
+const CACHE_NAME = 'kt-tracker-v6.70';
 const CORE_ASSETS = [
   './',
   './index.html',
   './data.js',
   './ploy.js',
   './tokens.js',
+  './factions_ext_core.js',
+  './factions_imp1.js',
+  './factions_imp2.js',
+  './factions_chaos.js',
+  './factions_aeldari.js',
+  './factions_tau_votann.js',
+  './factions_tyranids_necrons.js',
   './app.js',
   './tracker.js',
   './combat.js',

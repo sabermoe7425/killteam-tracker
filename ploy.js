@@ -1612,10 +1612,11 @@ function checkRetreatBlockEquip(movingTeamKey, op, onProceedRetreat) {
     }
   };
 
-  const eqId = canUseTeamEquip(oppTeam, 'nc_e3') ? 'nc_e3' : (canUseTeamEquip(oppTeam, 'ex_e2') ? 'ex_e2' : '');
+  const retreatItem = Array.isArray(oppTeam.equip) ? oppTeam.equip.find(e => e && (e.id === 'nc_e3' || e.id === 'ex_e2' || e.handler === 'retreat') && canUseTeamEquip(oppTeam, e.id)) : null;
+  const eqId = retreatItem ? retreatItem.id : (canUseTeamEquip(oppTeam, 'nc_e3') ? 'nc_e3' : (canUseTeamEquip(oppTeam, 'ex_e2') ? 'ex_e2' : ''));
   if (!eqId) { wrapWithWarpFuel(); return; }
 
-  const label = eqId === 'nc_e3' ? '체인 스네어 (nc_e3)' : '수갑 (ex_e2)';
+  const label = retreatItem ? `${retreatItem.name} (${eqId})` : (eqId === 'nc_e3' ? '체인 스네어 (nc_e3)' : '수갑 (ex_e2)');
   window._pendingRetreatProceed = wrapWithWarpFuel;
   document.getElementById('tr-title').textContent = `${label} 후퇴 차단 판정`;
   document.getElementById('tr-body').innerHTML = `
@@ -1782,6 +1783,11 @@ function renderEquipmentManagerTabHtml(tk) {
     else if (eq.id === 'u_breaching_charge') actionBtns = `<button class="btn btn-xs btn-orange" ${!canUseTeamEquip(team,'u_breaching_charge')?'disabled':''} onclick="triggerBreachingCharge('${tk}')">돌파 AP-1</button>`;
     else if (eq.id === 'u_portable_barricade') actionBtns = `<span class="badge badge-emerald">교전 SV+1 연동</span><button class="btn btn-xs btn-ghost-cyan" onclick="logManualEquipConfirm('${tk}','${eq.id}')">✓ 확인</button>`;
     else if (eq.id === 'u_comms') actionBtns = `<span class="badge badge-cyan">통제 시 SUPPORT +3"</span><button class="btn btn-xs btn-ghost-cyan" onclick="logManualEquipConfirm('${tk}','${eq.id}')">✓ 확인</button>`;
+    else if (eq.isFaction && (eq.handler === 'grant_weapon' || eq.handler === 'weapon')) actionBtns = `<span class="badge badge-emerald">전투 해결기 무기 자동 추가</span>${!isPassive ? `<button class="btn btn-xs btn-orange" ${eq.count<=0?'disabled':''} onclick="adjustEquipCount('${tk}','${eq.id}',-1)">-1</button><button class="btn btn-xs" onclick="adjustEquipCount('${tk}','${eq.id}',1)">+1</button>` : ''}`;
+    else if (eq.isFaction && eq.handler === 'retreat') actionBtns = `<span class="badge badge-orange">적 후퇴 시 자동 판정</span>`;
+    else if (eq.isFaction && eq.handler === 'combat' && isPassive) actionBtns = `<span class="badge badge-emerald">교전 자동 적용 중</span><button class="btn btn-xs" onclick="logManualEquipConfirm('${tk}','${eq.id}')">✓ 확인</button>`;
+    else if (eq.isFaction && eq.handler === 'combat' && !isPassive) actionBtns = `<span class="badge badge-cyan">교전 창 버튼 연동</span><button class="btn btn-xs btn-orange" ${eq.count<=0?'disabled':''} onclick="adjustEquipCount('${tk}','${eq.id}',-1)">-1</button><button class="btn btn-xs" onclick="adjustEquipCount('${tk}','${eq.id}',1)">+1</button>`;
+    else if (eq.isFaction && ['ploy_discount','tp_reset','gambit'].includes(eq.handler)) actionBtns = `<span class="badge badge-cyan">전략·규칙 연동</span>${!isPassive ? `<button class="btn btn-xs btn-orange" ${eq.count<=0?'disabled':''} onclick="adjustEquipCount('${tk}','${eq.id}',-1)">-1</button><button class="btn btn-xs" onclick="adjustEquipCount('${tk}','${eq.id}',1)">+1</button>` : `<button class="btn btn-xs" onclick="logManualEquipConfirm('${tk}','${eq.id}')">✓ 확인</button>`}`;
     else if (eq.manualConfirm || isPassive) actionBtns = `<button class="btn btn-xs btn-ghost-cyan" onclick="logManualEquipConfirm('${tk}','${eq.id}')">✓ 수동 확인 기록</button>`;
     else if (eq.isExplosive) actionBtns = `<button class="btn btn-xs btn-orange" ${eq.count<=0?'disabled':''} onclick="useSpecialGrenade('${tk}','${eq.id}','frag')">프래그</button><button class="btn btn-xs btn-red" ${eq.count<=0?'disabled':''} onclick="useSpecialGrenade('${tk}','${eq.id}','krak')">크랙</button><button class="btn btn-xs" onclick="adjustEquipCount('${tk}','${eq.id}',1)">+1</button>`;
     else if (eq.isUtility) actionBtns = `<button class="btn btn-xs btn-cyan" ${eq.count<=0?'disabled':''} onclick="useSpecialGrenade('${tk}','${eq.id}','smoke')">연막</button><button class="btn btn-xs btn-orange" ${eq.count<=0?'disabled':''} onclick="useSpecialGrenade('${tk}','${eq.id}','stun')">섬광</button><button class="btn btn-xs" onclick="adjustEquipCount('${tk}','${eq.id}',1)">+1</button>`;
@@ -2631,6 +2637,10 @@ function getEffectiveSv(op) {
     const loadout = (op.slots || []).find(s => s.id === 'loadout');
     if (loadout && loadout.selected === 'shield') return '3+';
   }
+  if (typeof getExtraFactionSvMod === 'function') {
+    const extSv = getExtraFactionSvMod(op, ownerTeam, baseSv);
+    if (extSv) return extSv;
+  }
   return baseSv;
 }
 function getEffectiveMove(op) {
@@ -2648,6 +2658,9 @@ function getEffectiveMove(op) {
   }
   if (ownerTeam && ownerTeam.factionId === 'exaction_squad' && isMastiffOp(op) && getExMastiffPatterns(ownerTeam).includes('swift')) {
     bonus += 2;
+  }
+  if (typeof getExtraFactionMoveMod === 'function') {
+    bonus += getExtraFactionMoveMod(op, ownerTeam, base);
   }
   return `${base + bonus}"`;
 }

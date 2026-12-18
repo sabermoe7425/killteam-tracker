@@ -375,6 +375,7 @@ function resetCombatPloyModifiers() {
   combat.extraPunishing = false;
   combat.extraSaturate = false;
   combat.extraSeekLight = false;
+  combat.extraPiercing = 0;
   combat.rangedNormDmgBonus = 0;
   combat.rangedCritDmgBonus = 0;
   combat.meleePloyDmgBonus = 0;
@@ -1591,6 +1592,9 @@ function appendSelectedFactionEquipWeapons(list, teamKey, op, mode) {
       addIfMissing({ name: '프래그 수류탄 (공용 장비)', atk: 4, hit: '4+', dmg: '2/4', wr: '사거리 6", 폭발 2", 포화', _equipId: 'u_explosive', _isUniversalGrenade: true });
       addIfMissing({ name: '크랙 수류탄 (공용 장비)', atk: 4, hit: '4+', dmg: '4/5', wr: '사거리 6", 관통 1, 포화', _equipId: 'u_explosive', _isUniversalGrenade: true });
     }
+  }
+  if (typeof appendExtraFactionEquipWeapons === 'function') {
+    appendExtraFactionEquipWeapons(list, teamKey, op, mode, addIfMissing);
   }
 }
 

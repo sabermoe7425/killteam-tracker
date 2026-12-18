@@ -638,10 +638,12 @@ const ARMY_CATEGORIES = [
   { id: 'all', name: '전체', icon: '' },
   { id: 'imperium', name: '제국', icon: '' },
   { id: 'chaos', name: '카오스', icon: '' },
-  { id: 'orks', name: '오크', icon: '' },
   { id: 'aeldari', name: '엘다', icon: '' },
-  { id: 'tyranids', name: '타이라니드', icon: '' },
   { id: 'tau', name: '타우', icon: '' },
+  { id: 'tyranids', name: '타이라니드', icon: '' },
+  { id: 'necrons', name: '네크론', icon: '' },
+  { id: 'votann', name: '보탄', icon: '' },
+  { id: 'orks', name: '오크', icon: '' },
   { id: 'npo', name: 'NPO', icon: '' }
 ];
 
