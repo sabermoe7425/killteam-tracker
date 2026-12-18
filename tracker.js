@@ -1909,6 +1909,7 @@ function renderOpControlModal() {
   const devlanEndHint = (state.appMode === 'devlan' && teamKey === 'my') ? ' (→ NPO 카드 1장 자동 드로우)' : '';
   const teamReadyCnt = team.operatives.filter(o => o.currentWounds > 0 && o.ready).length;
   const canCounteract = !dead && !op.ready && !op.counteracting && !op.counteracted && teamReadyCnt === 0 && op.order === 'engage';
+  const isAirborneFooter = (team.factionId === 'tempestus_aquilons' && !op.dropped && !dead);
   document.getElementById('oc-foot').innerHTML = dead ? `
     <div class="grid-2">
       <button class="btn btn-emerald" onclick="healWounds('${op.id}',1,'${teamKey}');renderOpControlModal();">1W 부활</button>
@@ -1919,11 +1920,15 @@ function renderOpControlModal() {
       <button class="btn btn-ghost-red" onclick="closeOpControlModal();openManualHitModal('${op.id}','${teamKey}')">피격 처리</button>
       <button class="btn btn-cyan" onclick="closeOpControlModal()">확인 · 닫기</button>
     </div>
-  ` : (op.ready ? `
+  ` : (op.ready ? (isAirborneFooter ? `
+    <button class="btn w-full" style="min-height:46px;font-size:13.5px;border-color:rgba(6,182,212,0.55);color:#e2e8f0;" onclick="performAquilonExpend('${teamKey}','${op.id}')">
+      상공 소진 (공중 대기 유지 · 턴 종료)${devlanEndHint}
+    </button>
+  ` : `
     <button class="btn btn-emerald w-full ${remAp===0?'tut-pulse':''}" style="min-height:46px;font-size:14px;" onclick="finishOperativeActivation('${teamKey}','${op.id}')">
       ${remAp===0 ? '✓ 잔여 0 AP — 턴 종료 (운용 완료)' : '✓ 턴 종료 (운용 완료)'}${devlanEndHint}
     </button>
-  ` : (op.counteracting ? `
+  `) : (op.counteracting ? `
     <div class="space-y-2">
       <button class="btn btn-orange w-full ${remAp===0?'tut-pulse':''}" style="min-height:46px;font-size:14px;" onclick="finishCounteractActivation('${teamKey}','${op.id}')">대응 완료 → 턴 넘기기${devlanEndHint}</button>
       <button class="btn btn-xs btn-ghost-red w-full" onclick="cancelOpActivationAndClose('${teamKey}','${op.id}')">대응 취소 (1 AP 회수)</button>

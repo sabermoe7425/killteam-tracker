@@ -2401,6 +2401,15 @@ function renderCombat() {
 }
 
 
+function requestRangedFocusTargetChange(newId) {
+  if (!combat || combat.targetId === newId) return;
+  if (Array.isArray(combat.atkDice) && combat.atkDice.length > 0) {
+    toastWarn('공격 주사위를 굴린 뒤에는 대상을 변경할 수 없습니다.');
+    return;
+  }
+  onCombatTargetChange(newId);
+}
+
 function renderRangedFocusModal() {
   if (!combat || combat.mode !== 'ranged') return;
   const rf = document.getElementById('modal-ranged-focus');
@@ -2432,6 +2441,8 @@ function renderRangedFocusModal() {
   const atkCrits = activeAtk.filter(d => d.res === 'crit').length;
   const atkHits = activeAtk.filter(d => d.res === 'hit').length;
   const atkMisses = activeAtk.filter(d => d.res === 'miss').length;
+  const rfAtkMissRollCnt = hasAtkDice ? combat.atkDice.filter(d => !d.auto && !d.discarded && !d.used && d.res === 'miss').length : 0;
+  const rfAtkAbilCnt = collectMatchingAbilities(combat.atkTeam, attacker, 'attack', 'ranged', { target }).length;
   const effDev = wr.devastating + (combat.extraDevastating || 0) + (combat.ployDevastating || 0);
   const devDamage = effDev > 0 ? atkCrits * effDev : 0;
 
@@ -2463,6 +2474,11 @@ function renderRangedFocusModal() {
           ${(wr.balanced || combat.extraBalanced) ? `<button type="button" class="btn btn-xs btn-ghost-emerald" style="min-height:24px;padding:1px 6px;font-size:10px;" ${combat.balancedUsed?'disabled':''} onclick="rerollBalanced()">↻균형${combat.balancedUsed?'✓':''}</button>` : ''}
           ${(wr.ceaseless || combat.extraCeaseless) ? `<button type="button" class="btn btn-xs btn-ghost-cyan" style="min-height:24px;padding:1px 6px;font-size:10px;" ${combat.ceaselessUsed?'disabled':''} onclick="rerollCeaseless()">↻집요${combat.ceaselessUsed?'✓':''}</button>` : ''}
           ${(wr.relentless || combat.extraRelentless) ? `<button type="button" class="btn btn-xs btn-ghost-emerald" style="min-height:24px;padding:1px 6px;font-size:10px;" ${combat.relentlessUsed?'disabled':''} onclick="rerollRelentless()">↻혹독${combat.relentlessUsed?'✓':''}</button>` : ''}
+          ${(combat.aodPuritySealAvail && !combat.aodPuritySealUsedThisCombat && rfAtkMissRollCnt >= 2) ? `<button type="button" class="btn btn-xs btn-ghost-emerald tut-pulse" style="min-height:24px;padding:1px 6px;font-size:10px;" onclick="usePuritySealInCombat()">순결의 인장</button>` : ''}
+          ${(combat.ksRelicAvail && !combat.ksRelicUsedThisCombat && rfAtkMissRollCnt >= 2) ? `<button type="button" class="btn btn-xs btn-ghost-emerald tut-pulse" style="min-height:24px;padding:1px 6px;font-size:10px;" onclick="useKasrkinRelicInCombat()">카디아 성유물</button>` : ''}
+          ${(combat.legChaosTalismanAvail && !combat.legChaosTalismanUsedThisCombat && rfAtkMissRollCnt >= 2) ? `<button type="button" class="btn btn-xs btn-ghost-orange tut-pulse" style="min-height:24px;padding:1px 6px;font-size:10px;" onclick="useChaosTalismanInCombat()">카오스 부적</button>` : ''}
+          ${(combat.dwSanctifiedSealAvail && !combat.dwSanctifiedSealUsedThisCombat && rfAtkMissRollCnt >= 1) ? `<button type="button" class="btn btn-xs btn-ghost-emerald tut-pulse" style="min-height:24px;padding:1px 6px;font-size:10px;" onclick="useSanctifiedSealInCombat()">정화 인장</button>` : ''}
+          ${rfAtkAbilCnt > 0 ? `<button type="button" class="btn btn-xs btn-ghost-orange" style="min-height:24px;padding:1px 6px;font-size:10px;" onclick="manualCheckCombatAbilities('attack')">공격 특성</button>` : ''}
           <button type="button" class="btn btn-xs btn-ghost-orange" style="min-height:24px;padding:1px 6px;font-size:10px;" onclick="cpRerollAttack()">↻지휘(-1CP)</button>
         </div>
       ` : `
@@ -2489,6 +2505,10 @@ function renderRangedFocusModal() {
     const covLabel = (coverAutoCrit > 0 ? `결정엄폐${coverAutoCrit}` : '') + (coverAutoNorm > 0 ? `${coverAutoCrit>0?'+':''}엄폐${coverAutoNorm}` : '');
     const defCritCnt = (combat.defDice || []).filter(d => !d.discarded && d.res === 'crit').length + coverAutoCrit;
     const defHitCnt = (combat.defDice || []).filter(d => !d.discarded && d.res === 'hit').length + coverAutoNorm;
+    const rfDefFreeCnt = (combat.defFreeReroll || 0) + (combat.ployDefFreeReroll || 0);
+    const rfDefMissCnt = (combat.defDice || []).filter(d => !d.discarded && d.res === 'miss').length;
+    const rfDefHasCritRoll = (combat.defDice || []).some(d => !d.discarded && d.res === 'crit');
+    const rfDefAbilCnt = collectMatchingAbilities(combat.defTeam, target, 'defense', 'ranged', { attacker }).length;
 
     defDiceBoxHtml = `
       <div class="card space-y-2" style="padding:10px;border-color:rgba(6,182,212,0.45);">
@@ -2510,11 +2530,19 @@ function renderRangedFocusModal() {
           <div style="font-size:10.5px;color:#cbd5e1;text-align:center;">
             방어 성공: 결정 <b>${defCritCnt}</b> · 방호 <b>${defHitCnt}</b>
           </div>
-          ${!isNpoDef ? `<div class="flex justify-center mt-1"><button type="button" class="btn btn-xs btn-ghost-orange" style="min-height:24px;padding:1px 6px;font-size:10px;" onclick="cpRerollDefense()">↻지휘(-1CP)</button></div>` : ''}
+          <div class="flex justify-center gap-1 mt-1" style="flex-wrap:wrap;">
+            ${(rfDefFreeCnt > 0 && rfDefMissCnt > 0) ? `<button type="button" class="btn btn-xs btn-ghost-emerald tut-pulse" style="min-height:24px;padding:1px 6px;font-size:10px;" onclick="freeRerollDefense()">무료 재굴림(${rfDefFreeCnt})</button>` : ''}
+            ${(combat.aodIndomitusAvail && !combat.aodIndomitusUsedThisCombat && rfDefMissCnt >= 2) ? `<button type="button" class="btn btn-xs btn-ghost-cyan tut-pulse" style="min-height:24px;padding:1px 6px;font-size:10px;" onclick="useAodIndomitusInCombat()">인도미투스</button>` : ''}
+            ${(combat.legFickleDefAvail && !combat.legFickleUsedThisCombat && rfDefHasCritRoll && rfDefMissCnt >= 1) ? `<button type="button" class="btn btn-xs btn-ghost-cyan tut-pulse" style="min-height:24px;padding:1px 6px;font-size:10px;" onclick="useLegFickleDefInCombat()">변덕스러운 운명</button>` : ''}
+            ${(combat.dkRosaryAvail && !combat.dkRosaryUsedThisCombat && rfDefMissCnt >= 1) ? `<button type="button" class="btn btn-xs btn-ghost-cyan tut-pulse" style="min-height:24px;padding:1px 6px;font-size:10px;" onclick="useRosaryInCombat()">교단 묵주</button>` : ''}
+            ${rfDefAbilCnt > 0 ? `<button type="button" class="btn btn-xs btn-ghost-cyan" style="min-height:24px;padding:1px 6px;font-size:10px;" onclick="manualCheckCombatAbilities('defense')">방어 특성</button>` : ''}
+            ${!isNpoDef ? `<button type="button" class="btn btn-xs btn-ghost-orange" style="min-height:24px;padding:1px 6px;font-size:10px;" onclick="cpRerollDefense()">↻지휘(-1CP)</button>` : ''}
+          </div>
         ` : `
           <div class="text-center" style="padding:14px 4px;font-size:11.5px;color:var(--dim);">
             ${hasAtkDice ? '공격 주사위 확인 후 아래 버튼으로 방어 주사위를 굴리세요.' : '공격 주사위 굴림 후 방어 주사위를 굴립니다.'}
           </div>
+          ${(hasAtkDice && rfDefAbilCnt > 0) ? `<div class="flex justify-center"><button type="button" class="btn btn-xs btn-ghost-cyan" style="min-height:24px;padding:1px 6px;font-size:10px;" onclick="manualCheckCombatAbilities('defense')">방어 특성 확인</button></div>` : ''}
         `}
       </div>`;
   }
@@ -2559,15 +2587,18 @@ function renderRangedFocusModal() {
     <div style="background:rgba(15,23,42,0.68);border:1px solid ${rfTargetConcealWarn?'rgba(239,68,68,0.65)':'var(--border)'};border-radius:10px;padding:6px 8px;">
       <div class="flex items-center justify-between gap-2" style="margin-bottom:4px;flex-wrap:wrap;">
         <span class="mono" style="font-size:9.5px;color:var(--muted);font-weight:800;">사격 대상 선택 (생존 ${defOpsAlive.length}명 · 0W 숨김)</span>
-        ${hasAtkDice ? `<span style="font-size:9.5px;color:#fde68a;font-weight:800;">대상 변경 시 주사위 초기화</span>` : ''}
+        ${hasAtkDice
+          ? `<span style="font-size:9.5px;color:#67e8f9;font-weight:800;">🔒 주사위 굴림 완료 · 대상 고정</span>`
+          : (defOpsAlive.length >= 4 ? `<span style="font-size:9.5px;color:var(--dim);font-weight:700;">← 좌우 스와이프 →</span>` : '')}
       </div>
-      <div class="flex gap-1" style="flex-wrap:wrap;">
+      <div class="rf-target-strip">
         ${defOpsAlive.map(o => {
           const isSel = combat.targetId === o.id;
+          const lockedChip = hasAtkDice && !isSel;
           const ordTxt = o.order === 'engage' ? '교전' : '은폐';
           const ordClr = o.order === 'engage' ? '#fb923c' : '#22d3ee';
           const hasCov = !!(o.statusTags && o.statusTags.cover);
-          return `<button type="button" class="btn btn-xs ${isSel ? 'btn-orange' : ''}" style="min-height:28px;padding:2px 8px;display:inline-flex;align-items:center;gap:4px;font-size:10.5px;border-color:${isSel?'var(--orange)':'rgba(148,163,184,0.35)'};" onclick="onCombatTargetChange('${o.id}')">
+          return `<button type="button" class="btn btn-xs ${isSel ? 'btn-orange' : ''}" ${lockedChip ? 'disabled' : ''} style="min-height:28px;padding:2px 8px;display:inline-flex;align-items:center;gap:4px;font-size:10.5px;border-color:${isSel?'var(--orange)':'rgba(148,163,184,0.35)'};${lockedChip?'opacity:0.38;':''}" onclick="requestRangedFocusTargetChange('${o.id}')">
             <span style="font-weight:800;">${esc(o.name)}</span>
             <span class="mono" style="font-size:9.5px;opacity:0.9;">${o.currentWounds}/${o.maxWounds}W</span>
             <span style="font-size:9px;font-weight:900;color:${isSel?'#0f172a':ordClr};">[${ordTxt}]</span>
@@ -2578,6 +2609,12 @@ function renderRangedFocusModal() {
       ${rfTargetConcealWarn ? `<div style="margin-top:5px;font-size:10.5px;color:#fca5a5;font-weight:800;">⚠ 선택한 [${esc(target.name)}]은(는) 은폐 + 엄폐 상태입니다 (2" 이내 예외 또는 Seek/고지 저밀도 엄폐 확인).</div>` : ''}
     </div>` : '';
 
+  const rfEquipBtns = Array.isArray(combat.ployActionBtns) ? combat.ployActionBtns : [];
+  const rfEquipBarHtml = rfEquipBtns.length ? `
+    <div class="flex gap-1" style="flex-wrap:wrap;padding:5px 8px;border-radius:9px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.4);">
+      ${rfEquipBtns.map(b => `<button type="button" class="btn btn-xs btn-ghost-emerald" style="min-height:26px;font-size:10.5px;" onclick="${b.fn}">${esc(b.label)}</button>`).join('')}
+    </div>` : '';
+
   const bodyEl = document.getElementById('rf-body');
   if (bodyEl) {
     bodyEl.innerHTML = `
@@ -2586,6 +2623,7 @@ function renderRangedFocusModal() {
         <button type="button" class="btn btn-xs" style="min-height:24px;padding:1px 7px;" onclick="closeRangedFocusModal()">설정 변경</button>
       </div>
       ${rfTargetChipsHtml}
+      ${rfEquipBarHtml}
       <div class="rf-dual-grid">
         ${atkDiceBoxHtml}
         ${defDiceBoxHtml}
