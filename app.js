@@ -731,13 +731,17 @@ function renderOpModalPhotoPreview() {
 let isForceRefreshing = false;
 let swRegistration = null;
 
+function isOfflineCacheReady() {
+  return !!((swRegistration && swRegistration.active) || (navigator.serviceWorker && navigator.serviceWorker.controller));
+}
+
 function updateOfflinePillUi() {
   const pill = document.getElementById('home-offline-pill');
   if (!pill) return;
   if (!navigator.onLine) {
     pill.textContent = '오프라인 모드 실행 중 (와이파이 없이 정상 작동)';
     pill.className = 'home-offline-pill ready';
-  } else if (swRegistration || (navigator.serviceWorker && navigator.serviceWorker.controller)) {
+  } else if (isOfflineCacheReady()) {
     pill.textContent = '오프라인 모드 사용 가능 (인터넷 연결 없이 실행 가능)';
     pill.className = 'home-offline-pill ready';
   } else if (window.location.protocol === 'file:') {
@@ -749,15 +753,26 @@ function updateOfflinePillUi() {
   }
 }
 
+function trackSwWorkerActivation(worker) {
+  if (!worker) return;
+  worker.addEventListener('statechange', () => {
+    if (worker.state === 'activated') updateOfflinePillUi();
+  });
+}
+
 function registerOfflineServiceWorker() {
   if (!('serviceWorker' in navigator)) { updateOfflinePillUi(); return; }
   if (window.location.protocol !== 'https:' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
     updateOfflinePillUi();
     return;
   }
-  navigator.serviceWorker.register('./sw.js?v=6.54')
+  updateOfflinePillUi();
+  navigator.serviceWorker.addEventListener('controllerchange', updateOfflinePillUi);
+  navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
     .then((reg) => {
       swRegistration = reg;
+      trackSwWorkerActivation(reg.installing || reg.waiting);
+      reg.addEventListener('updatefound', () => trackSwWorkerActivation(reg.installing));
       updateOfflinePillUi();
     })
     .catch(() => { updateOfflinePillUi(); });
@@ -765,22 +780,32 @@ function registerOfflineServiceWorker() {
   window.addEventListener('offline', updateOfflinePillUi);
 }
 
-async function forceRefreshApp() {
-  isForceRefreshing = true;
-  saveState();
-  toast('오프라인 캐시를 비우고 최신 버전을 불러오는 중...');
-  try {
-    if ('caches' in window) {
-      const keys = await caches.keys();
-      await Promise.all(keys.map(k => caches.delete(k)));
+function forceRefreshApp() {
+  if (!navigator.onLine) {
+    toastWarn('오프라인 상태에서는 최신 버전을 갱신할 수 없습니다. 인터넷 연결 후 다시 시도해 주세요.');
+    return;
+  }
+  openConfirm(
+    '최신 버전 갱신',
+    '오프라인 캐시를 비우고 서버에서 최신 버전을 다시 불러올까요? (현재 전투·저장 슬롯·요원 사진은 그대로 유지됩니다)',
+    async () => {
+      isForceRefreshing = true;
+      saveState();
+      toast('오프라인 캐시를 비우고 최신 버전을 불러오는 중...');
+      try {
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        }
+        if ('serviceWorker' in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map(r => r.unregister()));
+        }
+      } catch (e) {}
+      const base = window.location.href.split('?')[0].split('#')[0];
+      window.location.replace(`${base}?u=${Date.now()}`);
     }
-    if ('serviceWorker' in navigator) {
-      const regs = await navigator.serviceWorker.getRegistrations();
-      await Promise.all(regs.map(r => r.unregister()));
-    }
-  } catch (e) {}
-  const base = window.location.href.split('?')[0].split('#')[0];
-  window.location.replace(`${base}?u=${Date.now()}`);
+  );
 }
 
 async function handleHeroBannerSelect(ev) {
@@ -3268,35 +3293,37 @@ function ensureFloorBackGuard() {
 
 function closeTopmostOpenPopup() {
   const modalQueue = [
-    ['modal-confirm', () => typeof closeConfirm === 'function' && closeConfirm()],
-    ['modal-choice', () => typeof closeChoiceModal === 'function' && closeChoiceModal()],
-    ['modal-rule-info', () => typeof closeRulePopup === 'function' && closeRulePopup()],
     ['modal-portrait-preview', () => typeof closePortraitPreview === 'function' && closePortraitPreview()],
+    ['modal-rule-info', () => typeof closeRulePopup === 'function' && closeRulePopup()],
+    ['modal-choice', () => typeof closeChoiceModal === 'function' && closeChoiceModal()],
+    ['modal-op-guide', () => typeof closeOperativeGuideDetailModal === 'function' && closeOperativeGuideDetailModal()],
+    ['modal-aq-deploy', () => typeof closeAquilonDeployModal === 'function' && closeAquilonDeployModal()],
+    ['modal-confirm', () => typeof closeConfirm === 'function' && closeConfirm()],
     ['modal-ability-confirm', () => typeof skipAllAbilityConfirms === 'function' ? skipAllAbilityConfirms() : document.getElementById('modal-ability-confirm').classList.add('hidden')],
-    ['modal-melee-focus', () => typeof closeMeleeFocusModal === 'function' && closeMeleeFocusModal()],
-    ['modal-trigger', () => typeof closeTriggerModal === 'function' && closeTriggerModal()],
-    ['modal-dice', () => typeof closeDiceTray === 'function' && closeDiceTray()],
-    ['modal-cw', () => typeof closeCwModal === 'function' && closeCwModal()],
-    ['modal-loadout', () => typeof closeLoadoutModal === 'function' && closeLoadoutModal()],
-    ['modal-op', () => typeof closeOpModal === 'function' && closeOpModal()],
-    ['modal-ploys', () => typeof closePloyModal === 'function' && closePloyModal()],
     ['modal-faction-lock', () => { const el = document.getElementById('modal-faction-lock'); if (el) el.classList.add('hidden'); }],
-    ['modal-pregame', () => typeof closePreGameModal === 'function' && closePreGameModal()],
-    ['modal-strategy', () => typeof closeStrategyPhaseModal === 'function' && closeStrategyPhaseModal()],
-    ['modal-combat', () => typeof requestCloseCombatModal === 'function' ? requestCloseCombatModal() : (typeof closeCombatModal === 'function' && closeCombatModal())],
-    ['modal-op-control', () => typeof requestCloseOpControlModal === 'function' ? requestCloseOpControlModal() : (typeof closeOpControlModal === 'function' && closeOpControlModal())],
-    ['modal-token-hub', () => typeof closeTokenHub === 'function' && closeTokenHub()],
+    ['modal-faction-guide', () => typeof closeFactionGuideModal === 'function' && closeFactionGuideModal()],
+    ['modal-ploys', () => typeof closePloyModal === 'function' && closePloyModal()],
     ['modal-npo-guide', () => typeof closeNpoGuideModal === 'function' && closeNpoGuideModal()],
     ['modal-battle-log', () => typeof closeBattleLogModal === 'function' && closeBattleLogModal()],
-    ['modal-op-guide', () => typeof closeOperativeGuideDetailModal === 'function' && closeOperativeGuideDetailModal()],
-    ['modal-faction-guide', () => typeof closeFactionGuideModal === 'function' && closeFactionGuideModal()],
+    ['modal-strategy', () => typeof closeStrategyPhaseModal === 'function' && closeStrategyPhaseModal()],
+    ['modal-pregame', () => typeof closePreGameModal === 'function' && closePreGameModal()],
     ['modal-portraits', () => typeof closePortraitModal === 'function' && closePortraitModal()],
+    ['modal-trigger', () => typeof closeTriggerModal === 'function' && closeTriggerModal()],
     ['modal-save-slots', () => typeof closeSaveSlotsModal === 'function' && closeSaveSlotsModal()],
-    ['modal-json', () => typeof closeJsonModal === 'function' && closeJsonModal()],
-    ['modal-custom-team', () => typeof closeCustomTeamModal === 'function' && closeCustomTeamModal()],
-    ['modal-devlan-deck', () => typeof closeDevlanDeckModal === 'function' && closeDevlanDeckModal()],
+    ['modal-ranged-focus', () => typeof closeRangedFocusModal === 'function' && closeRangedFocusModal()],
+    ['modal-melee-focus', () => typeof closeMeleeFocusModal === 'function' && closeMeleeFocusModal()],
+    ['modal-combat', () => typeof requestCloseCombatModal === 'function' ? requestCloseCombatModal() : (typeof closeCombatModal === 'function' && closeCombatModal())],
     ['modal-devlan-setup', () => typeof closeDevlanSetupModal === 'function' && closeDevlanSetupModal()],
-    ['modal-menu', () => typeof closeMenuModal === 'function' && closeMenuModal()]
+    ['modal-json', () => typeof closeJsonModal === 'function' && closeJsonModal()],
+    ['modal-devlan-deck', () => typeof closeDevlanDeckModal === 'function' && closeDevlanDeckModal()],
+    ['modal-cw', () => typeof closeCwModal === 'function' && closeCwModal()],
+    ['modal-dice', () => typeof closeDiceTray === 'function' && closeDiceTray()],
+    ['modal-custom-team', () => typeof closeCustomTeamModal === 'function' && closeCustomTeamModal()],
+    ['modal-op', () => typeof closeOpModal === 'function' && closeOpModal()],
+    ['modal-token-hub', () => typeof closeTokenHub === 'function' && closeTokenHub()],
+    ['modal-loadout', () => typeof closeLoadoutModal === 'function' && closeLoadoutModal()],
+    ['modal-menu', () => typeof closeMenuModal === 'function' && closeMenuModal()],
+    ['modal-op-control', () => typeof requestCloseOpControlModal === 'function' ? requestCloseOpControlModal() : (typeof closeOpControlModal === 'function' && closeOpControlModal())]
   ];
 
   for (let i = 0; i < modalQueue.length; i++) {
