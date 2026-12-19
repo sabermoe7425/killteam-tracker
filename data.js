@@ -643,8 +643,7 @@ const ARMY_CATEGORIES = [
   { id: 'tyranids', name: '타이라니드', icon: '' },
   { id: 'necrons', name: '네크론', icon: '' },
   { id: 'votann', name: '보탄', icon: '' },
-  { id: 'orks', name: '오크', icon: '' },
-  { id: 'npo', name: 'NPO', icon: '' }
+  { id: 'orks', name: '오크', icon: '' }
 ];
 
 const FACTIONS = {
@@ -999,23 +998,6 @@ const FACTIONS = {
       { key:'ks_gunner_grenade', name:'거너 (그레네이드)', role:'특수 ★', w:8, apl:2, sv:'4+', m:'6"', specLimit:true, triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['특수화기(최대 4)'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.ksGrenadeLauncher, W.spGunButt] },
       { key:'ks_gunner_flamer', name:'거너 (플레이머)', role:'특수 ★', w:8, apl:2, sv:'4+', m:'6"', specLimit:true, triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['특수화기(최대 4)'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.ncFlamer, W.spGunButt] },
       { key:'ks_trooper', name:'트루퍼', role:'보병', w:8, apl:2, sv:'4+', m:'6"', duplicate:true, triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['적응 장비(연막/섬광탄 무료)'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.ksHotshotLasgun, W.spGunButt] }
-    ]
-  },
-
-  npo_force: {
-    id:'npo_force', army:'npo', name:'NPO 적군 부대', eng:'Non-Player Operatives (AI)', tag:'솔로/협동 AI', color:'#ef4444',
-    minSize:1, maxSize:20, leaderMode:'none', isNpo:true,
-    ruleSummary:'AI 자동 방어 & 근접 대응 · 사격형/돌격형 행동 성향 지원',
-    ruleText:'원하는 수량만큼 자유롭게 추가하세요',
-    recommended:['npo_boss','npo_heavy','npo_marksman','npo_brawler','npo_brawler','npo_trooper','npo_trooper'],
-    leaders:[],
-    pool:[
-      { key:'npo_trooper', name:'NPO 트루퍼', role:'사격형', w:7, apl:2, sv:'5+', m:'6"', duplicate:true, aiType:'사격형', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['사격형'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.npoAutogun, W.npoBlade] },
-      { key:'npo_brawler', name:'NPO 브롤러', role:'돌격형', w:8, apl:2, sv:'5+', m:'6"', duplicate:true, aiType:'돌격형', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['돌격형'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.npoPistol, W.npoBrawlerAxe] },
-      { key:'npo_marksman', name:'NPO 마크스맨', role:'사격형', w:8, apl:2, sv:'4+', m:'6"', duplicate:true, aiType:'사격형', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['사격형'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.npoMarksmanRifle, W.npoBlade] },
-      { key:'npo_tough', name:'NPO 터프 워리어', role:'돌격형', w:10, apl:2, sv:'4+', m:'6"', duplicate:true, aiType:'돌격형', triggers:{ fnp:0, dr:1, deathCheck:false, ignoreInj:false, tags:['돌격형','피해 경감 -1'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.npoAutogun, W.npoBrawlerAxe] },
-      { key:'npo_heavy', name:'NPO 헤비 거너', role:'중화기', w:10, apl:2, sv:'4+', m:'5"', duplicate:true, aiType:'사격형', triggers:{ fnp:0, dr:0, deathCheck:false, ignoreInj:false, tags:['사격형'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.npoHeavyStubber, W.npoBlade] },
-      { key:'npo_boss', name:'NPO 보스 / 엘리트', role:'엘리트', w:14, apl:3, sv:'3+', m:'6"', duplicate:true, aiType:'돌격형', triggers:{ fnp:5, dr:0, deathCheck:true, ignoreInj:true, tags:['돌격형','FNP 5+','부상 무시'], customAlert:'', customCond:'' }, slots:[], fixedWeapons:[W.npoBossGun, W.npoBossMelee] }
     ]
   },
   legionaries: {
@@ -2016,7 +1998,6 @@ const FACTION_ARCHETYPES = {
   legionaries:          ['security', 'seek_destroy'],
   plague_marines:       ['security', 'seek_destroy'],
   exaction_squad:       ['security', 'seek_destroy'],
-  npo_force:            ['recon', 'seek_destroy', 'security', 'infiltration'],
   custom:               ['recon', 'seek_destroy', 'security', 'infiltration']
 };
 
@@ -2386,12 +2367,6 @@ const FACTION_GUIDES = {
     strengths: '[서브덕터] 방패병과 군견으로 근접 강습 팀의 발을 묶은 뒤 [무자비한 효율]로 근접 교전 중인 적에게 바깥에서 샷건을 꽂을 수 있어, 근접 돌격 팀을 받아치는 수성·반격에 강합니다.',
     caution: '샷건·방패 중심의 단거리 설계라 탁 트인 장거리 사격전에서는 접근 자체가 부담스럽고, 근접을 피하며 거리를 벌리는 사격 팀 상대로는 핵심 연계 각이 잘 안 나옵니다.',
     recommend: '방패 진압과 군견 체포로 적을 꽁꽁 묶고 샷건으로 제압하는, 색다른 진압 특수경찰(SWAT) 스타일을 원하시는 분께 추천합니다.'
-  },
-  npo_force: {
-    tags: ['#솔로협동AI', '#연습상대', '#자유구성'],
-    concept: '혼자 연습하거나 협동전을 즐길 때 자동으로 방어·근접 대응을 계산해 주는 비플레이어(NPO) 적군 부대.',
-    tactics: '사격형(사격형)은 엄폐 뒤 사격 우선, 돌격형(돌격형)은 최단 경로 돌격·타격 우선 규칙으로 자동 행동합니다. 원하는 모델 수만큼 자유롭게 편성해 내 킬팀의 화력과 룰을 실전처럼 테스트해 보세요.',
-    recommend: '혼자 킬팀 룰을 익히거나, 친구와 2인 협동전(Joint Ops)으로 AI 적군을 상대하고 싶을 때 선택하세요.'
   }
 };
 

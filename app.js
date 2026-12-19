@@ -1399,48 +1399,134 @@ function previewRosterFromGuide(fid) {
   openRosterPicker(fid);
 }
 
+// ============================================================================
+// 보유 킬팀 북마크 (전투 초기화와 완전 분리 · 영구 저장)
+// ============================================================================
+const OWNED_FACTIONS_KEY = 'kt_owned_factions_v1';
+let ownedFactionsCache = null;
+
+function getOwnedFactionIds() {
+  if (!Array.isArray(ownedFactionsCache)) {
+    try {
+      const raw = localStorage.getItem(OWNED_FACTIONS_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      ownedFactionsCache = Array.isArray(arr) ? arr.filter(id => typeof id === 'string') : [];
+    } catch (e) {
+      ownedFactionsCache = [];
+    }
+  }
+  return ownedFactionsCache.filter(id => typeof FACTIONS !== 'undefined' && !!FACTIONS[id]);
+}
+
+function saveOwnedFactionIds(ids) {
+  ownedFactionsCache = Array.from(new Set((Array.isArray(ids) ? ids : []).filter(id => typeof id === 'string')));
+  try {
+    localStorage.setItem(OWNED_FACTIONS_KEY, JSON.stringify(ownedFactionsCache));
+  } catch (e) {}
+}
+
+function isOwnedFaction(fid) {
+  return !!fid && getOwnedFactionIds().includes(fid);
+}
+
+function toggleOwnedFaction(fid, ev) {
+  if (ev) ev.stopPropagation();
+  if (!fid || !FACTIONS[fid]) return;
+  const cur = getOwnedFactionIds();
+  const exists = cur.includes(fid);
+  const next = exists ? cur.filter(x => x !== fid) : [...cur, fid];
+  saveOwnedFactionIds(next);
+  if (currentActiveView === 'guide') renderGuideView();
+  else renderFactions();
+  toast(exists ? `[${FACTIONS[fid].name}] 보유 킬팀에서 해제됨` : `★ [${FACTIONS[fid].name}] 보유 킬팀으로 북마크됨`);
+}
+
+function sortFactionsOwnedFirst(list) {
+  const ownedSet = new Set(getOwnedFactionIds());
+  if (ownedSet.size === 0) return list;
+  const top = [];
+  const rest = [];
+  list.forEach(f => {
+    if (ownedSet.has(f.id)) top.push(f);
+    else rest.push(f);
+  });
+  return [...top, ...rest];
+}
+
+function renderOwnedStarBtnHtml(fid) {
+  const owned = isOwnedFaction(fid);
+  const starSvg = owned
+    ? `<svg viewBox="0 0 20 20" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M10 1.8l2.47 5.01 5.53.8-4 3.9.94 5.5L10 14.4l-4.94 2.6.94-5.5-4-3.9 5.53-.8L10 1.8z"/></svg>`
+    : `<svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.2l2.35 4.76 5.25.76-3.8 3.7.9 5.23L10 14.18l-4.7 2.47.9-5.23-3.8-3.7 5.25-.76L10 2.2z"/></svg>`;
+  return `<button type="button" class="owned-star-btn ${owned ? 'is-owned' : ''}" title="${owned ? '보유 킬팀 해제' : '보유 킬팀 북마크'}" aria-label="${owned ? '보유 킬팀 해제' : '보유 킬팀 북마크'}" onclick="toggleOwnedFaction('${fid}',event)">${starSvg}</button>`;
+}
+
 function renderGuideView() {
   const playableFactions = Object.values(FACTIONS).filter(f => !f.isNpo);
-  const npoFactions = Object.values(FACTIONS).filter(f => f.isNpo);
-  const curFilter = state.guideFilter || 'all';
+  const ownedCnt = getOwnedFactionIds().length;
+  let curFilter = state.guideFilter || 'all';
 
   const armyDefs = (typeof ARMY_CATEGORIES !== 'undefined' ? ARMY_CATEGORIES : [])
     .filter(c => c.id !== 'all' && c.id !== 'npo')
     .map(c => ({ id: c.id, name: c.name, icon: '', cnt: playableFactions.filter(f => f.army === c.id).length }))
     .filter(c => c.cnt > 0);
+
+  if (curFilter !== 'all' && curFilter !== 'owned' && !armyDefs.some(c => c.id === curFilter)) {
+    curFilter = 'all';
+    state.guideFilter = 'all';
+  }
+
   const filterCats = [
     { id: 'all', name: `전체 ${playableFactions.length}개`, icon: '', cnt: playableFactions.length },
-    ...armyDefs,
-    { id: 'npo', name: 'NPO AI', icon: '', cnt: npoFactions.length }
+    { id: 'owned', name: '★ 보유', icon: '', cnt: ownedCnt, isOwnedPill: true },
+    ...armyDefs
   ];
 
   const fBar = document.getElementById('guide-filter-bar');
   if (fBar) {
     fBar.innerHTML = filterCats.map(c =>
-      `<button type="button" class="army-pill ${curFilter === c.id ? 'active' : ''}" onclick="setGuideFilter('${c.id}')">${c.name}<span class="army-cnt mono">${c.cnt}</span></button>`
+      `<button type="button" class="army-pill ${c.isOwnedPill ? 'owned-pill ' : ''}${curFilter === c.id ? 'active' : ''}" onclick="setGuideFilter('${c.id}')">${c.name}<span class="army-cnt mono">${c.cnt}</span></button>`
     ).join('');
   }
 
-  const list = curFilter === 'npo'
-    ? npoFactions
+  const rawList = curFilter === 'owned'
+    ? playableFactions.filter(f => isOwnedFaction(f.id))
     : (curFilter === 'all' ? playableFactions : playableFactions.filter(f => f.army === curFilter));
+  const list = curFilter === 'owned' ? rawList : sortFactionsOwnedFirst(rawList);
 
   const root = document.getElementById('guide-list');
   if (!root) return;
+  if (curFilter === 'owned' && list.length === 0) {
+    root.innerHTML = `
+      <div class="card text-center space-y-2" style="padding:20px 14px;border-style:dashed;">
+        <div style="font-weight:800;font-size:13px;color:#fcd34d;">아직 보유 표시(★)한 킬팀이 없습니다</div>
+        <div style="font-size:11.5px;color:var(--muted);line-height:1.45;">각 팩션 카드 우측의 <b>☆ 버튼</b>을 누르면 내가 소장한 킬팀으로 북마크되며, 전체 목록에서도 항상 맨 위에 먼저 표시됩니다.</div>
+        <div><button type="button" class="btn btn-xs btn-ghost-orange" onclick="setGuideFilter('all')">전체 팩션 보기</button></div>
+      </div>`;
+    return;
+  }
+
   root.innerHTML = list.map(f => {
+    const owned = isOwnedFaction(f.id);
     const fImg = portraitCache[`faction__${f.id}`];
     const iconHtml = fImg
       ? `<img class="faction-portrait-img" src="${fImg}" alt="${esc(f.name)}">`
       : getFactionIconHtml(f.id, false);
 
     return `
-      <button type="button" class="guide-card w-full text-left" style="border-left:3px solid ${f.color};padding:12px 14px;cursor:pointer;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;" onclick="openFactionGuideModal('${f.id}', event, 'operatives')">
+      <div role="button" tabindex="0" class="guide-card ${owned ? 'is-owned' : ''} w-full text-left" style="border-left:3px solid ${f.color};padding:12px 14px;cursor:pointer;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;" onclick="openFactionGuideModal('${f.id}', event, 'operatives')">
         <div class="flex items-center gap-3 flex-1" style="min-width:0;">
           <div class="shrink-0">${iconHtml}</div>
-          <div style="font-weight:900;font-size:15.5px;color:#fff;" class="truncate">${esc(f.name)}</div>
+          <div class="flex items-center gap-2 flex-1" style="min-width:0;">
+            <div style="font-weight:900;font-size:15.5px;color:#fff;" class="truncate">${esc(f.name)}</div>
+            ${owned ? '<span class="badge badge-orange shrink-0">★ 보유</span>' : ''}
+          </div>
         </div>
-        <span class="mono shrink-0" style="font-size:14px;font-weight:900;color:var(--cyan);">→</span>
-      </button>`;
+        <div class="flex items-center gap-2 shrink-0">
+          ${renderOwnedStarBtnHtml(f.id)}
+          <span class="mono shrink-0" style="font-size:14px;font-weight:900;color:var(--cyan);">→</span>
+        </div>
+      </div>`;
   }).join('');
 }
 
@@ -1860,14 +1946,14 @@ function renderFactions() {
       subEl.textContent = '1/2단계 // 내 킬팀';
       titleEl.textContent = '나의 킬팀 선택';
     } else if (isNewMatch && state.pickerTarget === 'enemy') {
-      subEl.textContent = '2/2단계 // 상대 킬팀·비플레이어 요원';
-      titleEl.textContent = '상대 킬팀 / NPO 선택';
+      subEl.textContent = '2/2단계 // 상대 킬팀';
+      titleEl.textContent = '상대 킬팀 선택';
     } else if (state.matchFlow === 'devlan') {
       subEl.textContent = '테러 온 데블란 // 내 킬팀';
       titleEl.textContent = '데블란 투입 킬팀 선택';
     } else {
       subEl.textContent = '1단계 // 킬팀 선택';
-      titleEl.textContent = state.pickerTarget === 'my' ? '내 킬팀 선택' : '상대 킬팀 / NPO 선택';
+      titleEl.textContent = state.pickerTarget === 'my' ? '내 킬팀 선택' : '상대 킬팀 선택';
     }
   }
   if (flowBanner) {
@@ -1878,7 +1964,7 @@ function renderFactions() {
     } else if (isNewMatch && state.pickerTarget === 'enemy') {
       flowBanner.className = 'step-flow-banner';
       flowBanner.innerHTML = `
-        <span>내 팀(${esc(state.teams.my.label)}) 확정! 이제 상대 킬팀 또는 NPO를 고르세요.</span>
+        <span>내 팀(${esc(state.teams.my.label)}) 확정! 이제 상대 킬팀을 고르세요.</span>
         <button type="button" class="btn btn-xs btn-emerald shrink-0" onclick="skipEnemyAndStartTracker()">상대 생략하고 바로 시작 →</button>`;
     } else {
       flowBanner.className = 'hidden';
@@ -1894,13 +1980,24 @@ function renderFactions() {
   }
 
   const allFactions = Object.values(FACTIONS);
-  const curArmy = state.armyFilter || 'all';
+  const ownedCnt = getOwnedFactionIds().length;
+  let curArmy = state.armyFilter || 'all';
+  const activeArmies = (typeof ARMY_CATEGORIES !== 'undefined' ? ARMY_CATEGORIES : [])
+    .filter(cat => cat.id !== 'all' && allFactions.some(f => f.army === cat.id));
+  if (curArmy !== 'all' && curArmy !== 'owned' && !activeArmies.some(cat => cat.id === curArmy)) {
+    curArmy = 'all';
+    state.armyFilter = 'all';
+  }
+  const filterPills = [
+    { id: 'all', name: '전체', cnt: allFactions.length },
+    { id: 'owned', name: '★ 보유', cnt: ownedCnt, isOwnedPill: true },
+    ...activeArmies.map(cat => ({ id: cat.id, name: cat.name, cnt: allFactions.filter(f => f.army === cat.id).length }))
+  ];
   const filterBar = document.getElementById('army-filter-bar');
-  if (filterBar && typeof ARMY_CATEGORIES !== 'undefined') {
-    filterBar.innerHTML = ARMY_CATEGORIES.map(cat => {
-      const cnt = cat.id === 'all' ? allFactions.length : allFactions.filter(f => f.army === cat.id).length;
-      return `<button type="button" class="army-pill ${curArmy === cat.id ? 'active' : ''}" onclick="setArmyFilter('${cat.id}')">${cat.name}${cnt > 0 ? `<span class="army-cnt mono">${cnt}</span>` : ''}</button>`;
-    }).join('');
+  if (filterBar) {
+    filterBar.innerHTML = filterPills.map(cat =>
+      `<button type="button" class="army-pill ${cat.isOwnedPill ? 'owned-pill ' : ''}${curArmy === cat.id ? 'active' : ''}" onclick="setArmyFilter('${cat.id}')">${cat.name}<span class="army-cnt mono">${cat.cnt}</span></button>`
+    ).join('');
   }
 
   const myLen = state.teams.my.operatives.length;
@@ -1909,14 +2006,18 @@ function renderFactions() {
   if (myLen > 0 || enLen > 0) {
     resBtn.classList.remove('hidden');
     document.getElementById('resume-desc').textContent =
-      `TP ${state.tp} · ${state.teams.my.label}(${myLen}) vs ${state.teams.enemy.label}(${enLen})${state.npoMode ? ' [NPO AI]' : ''}`;
+      `TP ${state.tp} · ${state.teams.my.label}(${myLen}) vs ${state.teams.enemy.label}(${enLen})`;
   } else {
     resBtn.classList.add('hidden');
   }
 
-  const filtered = curArmy === 'all' ? allFactions : allFactions.filter(f => f.army === curArmy);
+  const rawFiltered = curArmy === 'owned'
+    ? allFactions.filter(f => isOwnedFaction(f.id))
+    : (curArmy === 'all' ? allFactions : allFactions.filter(f => f.army === curArmy));
+  const filtered = curArmy === 'owned' ? rawFiltered : sortFactionsOwnedFirst(rawFiltered);
   const list = document.getElementById('faction-list');
   const cards = filtered.map(f => {
+    const owned = isOwnedFaction(f.id);
     const fImg = portraitCache[`faction__${f.id}`];
     const iconHtml = fImg
       ? `<img class="faction-portrait-img" src="${fImg}" alt="${esc(f.name)}">`
@@ -1924,7 +2025,7 @@ function renderFactions() {
     const g = (typeof FACTION_GUIDES !== 'undefined' && FACTION_GUIDES[f.id]) || null;
     const tagsHtml = (g && g.tags) ? renderFactionGuideTagsHtml(g.tags, 'mt-2') : '';
     return `
-    <div class="faction-card" style="cursor:pointer;" onclick="openRosterPicker('${f.id}')">
+    <div class="faction-card ${owned ? 'is-owned' : ''}" style="cursor:pointer;" onclick="openRosterPicker('${f.id}')">
       <div class="faction-stripe" style="background:${f.color};"></div>
       <div class="faction-body">
         <div class="flex items-center justify-between gap-2">
@@ -1934,11 +2035,13 @@ function renderFactions() {
               <div class="flex items-center gap-2" style="flex-wrap:wrap;">
                 <span style="font-weight:900;font-size:15px;">${f.name}</span>
                 <span class="badge">${f.tag}</span>
+                ${owned ? '<span class="badge badge-orange">★ 보유</span>' : ''}
               </div>
               <div class="mono" style="font-size:10px;color:var(--dim);margin-top:2px;">${f.eng}</div>
             </div>
           </div>
           <div class="flex items-center gap-1 shrink-0">
+            ${renderOwnedStarBtnHtml(f.id)}
             <button type="button" class="btn btn-xs btn-ghost-cyan" style="min-height:30px;" onclick="openFactionGuideModal('${f.id}',event)">소개</button>
             <span style="color:var(--muted);font-weight:800;padding-left:2px;">→</span>
           </div>
@@ -1951,11 +2054,16 @@ function renderFactions() {
   }).join('');
 
   const curCatObj = (typeof ARMY_CATEGORIES !== 'undefined') ? ARMY_CATEGORIES.find(c => c.id === curArmy) : null;
-  const emptyArmyCard = filtered.length === 0 ? `
+  const emptyArmyCard = filtered.length === 0 ? (curArmy === 'owned' ? `
+    <div class="card text-center space-y-2" style="padding:20px 14px;border-style:dashed;">
+      <div style="font-weight:800;font-size:13px;color:#fcd34d;">아직 보유 표시(★)한 킬팀이 없습니다</div>
+      <div style="font-size:11.5px;color:var(--muted);line-height:1.45;">각 팩션 카드 우측의 <b>☆ 버튼</b>을 눌러 소장 중인 킬팀을 북마크해 두면, 전체 목록 맨 위에 고정되고 이 탭에서 한 번에 모아 볼 수 있습니다.</div>
+      <div><button type="button" class="btn btn-xs btn-ghost-orange" onclick="setArmyFilter('all')">전체 킬팀 보기</button></div>
+    </div>` : `
     <div class="card text-center" style="padding:20px 14px;border-style:dashed;">
       <div style="font-weight:800;font-size:13px;color:var(--muted);">${curCatObj ? `${curCatObj.name}` : '해당 진영'} 킬팀이 아직 등록되지 않았습니다</div>
       <div style="font-size:11px;color:var(--dim);margin-top:4px;">추후 팩션 추가 시 이 카테고리에 자동 표시되며, 아래 [자유 편성]으로도 바로 만들 수 있습니다.</div>
-    </div>` : '';
+    </div>`) : '';
 
   const customCard = `
     <button class="faction-card" style="border-style:dashed;" onclick="openCustomTeamModal()">
@@ -2372,7 +2480,7 @@ function finishDeployNavigation(k, f, ops) {
     state.pickerTarget = 'enemy';
     saveState();
     goToView('factions');
-    toast(`내 킬팀 [${f.name}] 확정! 바로 상대 킬팀(또는 NPO)을 선택하세요.`);
+    toast(`내 킬팀 [${f.name}] 확정! 바로 상대 킬팀을 선택하세요.`);
   } else {
     state.matchFlow = '';
     saveState();
@@ -2381,7 +2489,7 @@ function finishDeployNavigation(k, f, ops) {
     if (maybeTriggerTp1StrategyPhase()) {
       toast(`양 팀 편성 완료! 전투 준비 후 TP 1 주도권을 시작하세요.`);
     } else if (!bothReady) {
-      const otherLabel = k === 'my' ? '상대 킬팀(또는 NPO)' : '내 킬팀';
+      const otherLabel = k === 'my' ? '상대 킬팀' : '내 킬팀';
       toast(`${f.name} (${ops.length}명) 투입 완료! ${otherLabel}도 편성하면 전투 준비가 자동으로 열립니다.`);
     } else {
       toast(f.id === 'nemesis_claw' ? `${f.name} 투입 완료! 비저너리 예지 ${state.teams[k].prescience} pt 획득 (TP 1)` : `${f.name} (${ops.length}명) 전장 투입 완료!`);
@@ -2799,7 +2907,8 @@ function toggleNpoMode() {
 
 function openJsonModal() {
   closeMenuModal();
-  document.getElementById('json-area').value = JSON.stringify(state, null, 2);
+  const payload = { ...state, ownedFactions: getOwnedFactionIds() };
+  document.getElementById('json-area').value = JSON.stringify(payload, null, 2);
   document.getElementById('modal-json').classList.remove('hidden');
 }
 function closeJsonModal() { document.getElementById('modal-json').classList.add('hidden'); }
@@ -2813,6 +2922,9 @@ function importJson() {
   try {
     const parsed = JSON.parse(document.getElementById('json-area').value);
     if (!parsed || !parsed.teams || !parsed.teams.my || !parsed.teams.enemy) throw new Error('invalid');
+    if (Array.isArray(parsed.ownedFactions)) {
+      saveOwnedFactionIds([...getOwnedFactionIds(), ...parsed.ownedFactions]);
+    }
     state = normalizeState(parsed);
     saveState();
     closeJsonModal();
