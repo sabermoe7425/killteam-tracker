@@ -1461,10 +1461,240 @@ function renderOwnedStarBtnHtml(fid) {
   return `<button type="button" class="owned-star-btn ${owned ? 'is-owned' : ''}" title="${owned ? '보유 킬팀 해제' : '보유 킬팀 북마크'}" aria-label="${owned ? '보유 킬팀 해제' : '보유 킬팀 북마크'}" onclick="toggleOwnedFaction('${fid}',event)">${starSvg}</button>`;
 }
 
+// ============================================================================
+// 팩션별 내 조립 로스터 프리셋 (최대 3슬롯 · 진입 시 기본 프리셋 자동 적용)
+// ============================================================================
+const ROSTER_PRESETS_KEY = 'kt_roster_presets_v1';
+let rosterPresetsCache = null;
+let activeRosterPresetIdx = -1;
+
+function loadAllRosterPresets() {
+  if (!rosterPresetsCache || typeof rosterPresetsCache !== 'object') {
+    try {
+      const raw = localStorage.getItem(ROSTER_PRESETS_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      rosterPresetsCache = (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : {};
+    } catch (e) {
+      rosterPresetsCache = {};
+    }
+  }
+  return rosterPresetsCache;
+}
+
+function persistAllRosterPresets() {
+  try {
+    localStorage.setItem(ROSTER_PRESETS_KEY, JSON.stringify(loadAllRosterPresets()));
+  } catch (e) {}
+}
+
+function getFactionPresetEntry(fid) {
+  const all = loadAllRosterPresets();
+  const entry = all[fid];
+  if (!entry || !Array.isArray(entry.slots)) {
+    return { defaultSlot: 0, slots: [null, null, null] };
+  }
+  const slots = [0, 1, 2].map(i => (entry.slots[i] && typeof entry.slots[i] === 'object') ? entry.slots[i] : null);
+  const defIdx = (typeof entry.defaultSlot === 'number' && entry.defaultSlot >= 0 && entry.defaultSlot <= 2 && slots[entry.defaultSlot])
+    ? entry.defaultSlot
+    : slots.findIndex(s => !!s);
+  return { defaultSlot: defIdx >= 0 ? defIdx : 0, slots };
+}
+
+function hasSavedFactionPreset(fid) {
+  return getFactionPresetEntry(fid).slots.some(s => !!s);
+}
+
+function applyPresetSlotToDraft(fid, slotObj) {
+  const f = FACTIONS[fid];
+  if (!f || !slotObj) return false;
+  if (f.leaders.length > 0) {
+    const validL = f.leaders.some(l => l.key === slotObj.leaderKey);
+    draft.leaderKey = validL ? slotObj.leaderKey : f.leaders[0].key;
+  } else {
+    draft.leaderKey = null;
+  }
+  draft.counts = {};
+  const validPoolKeys = new Set((f.pool || []).map(p => p.key));
+  Object.entries(slotObj.counts || {}).forEach(([k, v]) => {
+    const num = Number(v) || 0;
+    if (num > 0 && validPoolKeys.has(k)) draft.counts[k] = num;
+  });
+  [...(f.leaders || []), ...(f.pool || [])].forEach(tpl => {
+    if (tpl.slots && tpl.slots.length) {
+      if (!draft.slotSelections[tpl.key]) draft.slotSelections[tpl.key] = {};
+      const savedMap = (slotObj.slotSelections && slotObj.slotSelections[tpl.key]) || {};
+      tpl.slots.forEach(s => {
+        const savedOpt = savedMap[s.id];
+        const ok = savedOpt && (s.options || []).some(o => o.id === savedOpt);
+        draft.slotSelections[tpl.key][s.id] = ok ? savedOpt : s.selected;
+      });
+    }
+  });
+  return true;
+}
+
+function saveRosterPresetSlot(slotIdx) {
+  if (!draft || !draft.factionId || slotIdx < 0 || slotIdx > 2) return;
+  const f = FACTIONS[draft.factionId];
+  if (!f) return;
+  const total = getDraftTotal();
+  if (total === 0) {
+    toastWarn('최소 1명 이상 편성한 뒤 저장해 주세요.');
+    return;
+  }
+  const all = loadAllRosterPresets();
+  const entry = getFactionPresetEntry(f.id);
+  const label = `조립 ${slotIdx + 1}`;
+  entry.slots[slotIdx] = {
+    label,
+    leaderKey: draft.leaderKey,
+    counts: clone(draft.counts || {}),
+    slotSelections: clone(draft.slotSelections || {}),
+    total,
+    savedAt: Date.now()
+  };
+  entry.defaultSlot = slotIdx;
+  all[f.id] = entry;
+  activeRosterPresetIdx = slotIdx;
+  persistAllRosterPresets();
+  renderRoster();
+  toast(`★ [${f.name}] ${label} (${total}명 · 무장 포함) 저장 완료! 다음부터 자동 적용됩니다.`);
+}
+
+function selectRosterPresetSlot(slotIdx) {
+  if (!draft || !draft.factionId || slotIdx < 0 || slotIdx > 2) return;
+  const f = FACTIONS[draft.factionId];
+  if (!f) return;
+  const all = loadAllRosterPresets();
+  const entry = getFactionPresetEntry(f.id);
+  const slotObj = entry.slots[slotIdx];
+  if (!slotObj) {
+    saveRosterPresetSlot(slotIdx);
+    return;
+  }
+  applyPresetSlotToDraft(f.id, slotObj);
+  entry.defaultSlot = slotIdx;
+  all[f.id] = entry;
+  activeRosterPresetIdx = slotIdx;
+  persistAllRosterPresets();
+  renderRoster();
+  toast(`[${slotObj.label}] 로스터·무장 구성 불러오기 완료 (기본 자동 적용 ★)`);
+}
+
+function deleteRosterPresetSlot(slotIdx, ev) {
+  if (ev) ev.stopPropagation();
+  if (!draft || !draft.factionId || slotIdx < 0 || slotIdx > 2) return;
+  const f = FACTIONS[draft.factionId];
+  const all = loadAllRosterPresets();
+  const entry = getFactionPresetEntry(f.id);
+  if (!entry.slots[slotIdx]) return;
+  entry.slots[slotIdx] = null;
+  const nextDef = entry.slots.findIndex(s => !!s);
+  entry.defaultSlot = nextDef >= 0 ? nextDef : 0;
+  if (entry.slots.every(s => !s)) delete all[f.id];
+  else all[f.id] = entry;
+  if (activeRosterPresetIdx === slotIdx) activeRosterPresetIdx = -1;
+  persistAllRosterPresets();
+  renderRoster();
+  toast(`조립 ${slotIdx + 1} 프리셋이 삭제되었습니다.`);
+}
+
+function buildRosterPresetBarHtml(f) {
+  const entry = getFactionPresetEntry(f.id);
+  const hasAny = entry.slots.some(s => !!s);
+  const slotCards = [0, 1, 2].map(idx => {
+    const sl = entry.slots[idx];
+    const isDef = sl && entry.defaultSlot === idx;
+    const isAct = sl && activeRosterPresetIdx === idx;
+    if (!sl) {
+      return `
+        <div class="preset-slot-box">
+          <button type="button" class="btn btn-xs w-full" style="min-height:30px;border-style:dashed;color:var(--muted);" onclick="saveRosterPresetSlot(${idx})">+ 조립 ${idx + 1} 저장</button>
+        </div>`;
+    }
+    return `
+      <div class="preset-slot-box ${isAct ? 'is-active' : ''}">
+        <button type="button" class="btn btn-xs ${isAct ? 'btn-emerald' : 'btn-ghost-emerald'} w-full" style="min-height:28px;padding:2px 6px;" onclick="selectRosterPresetSlot(${idx})" title="클릭해 불러오기 및 기본 프리셋 지정">${isDef ? '★ ' : ''}조립 ${idx + 1} (${sl.total}명)</button>
+        <div class="grid-2" style="gap:3px;">
+          <button type="button" class="btn btn-xs" style="min-height:22px;padding:1px 4px;font-size:10px;" onclick="saveRosterPresetSlot(${idx})" title="현재 화면의 인원·무장으로 덮어쓰기">덮어쓰기</button>
+          <button type="button" class="btn btn-xs btn-ghost-red" style="min-height:22px;padding:1px 4px;font-size:10px;" onclick="deleteRosterPresetSlot(${idx},event)" title="프리셋 삭제">삭제</button>
+        </div>
+      </div>`;
+  }).join('');
+
+  return `
+    <div class="preset-bar-card space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <div style="min-width:0;">
+          <div class="mono" style="font-size:9.5px;color:var(--emerald);font-weight:800;">내 조립 로스터 프리셋 // 무장 옵션 영구 저장</div>
+          <div style="font-size:11px;color:#cbd5e1;margin-top:1px;">${hasAny ? '★ 표시된 조립 프리셋이 팩션 선택 시 <b>자동 세팅</b>됩니다.' : '조립해 둔 인원·무기를 맞춰두고 아래 슬롯에 저장하면 다음부터 자동 적용됩니다.'}</div>
+        </div>
+      </div>
+      <div class="grid-3" style="gap:6px;">${slotCards}</div>
+    </div>`;
+}
+
+// ============================================================================
+// 팩션 · 가이드 한 줄 빠른 검색 (한글 조합 끊김 없는 즉시 필터링)
+// ============================================================================
+let factionSearchQuery = '';
+let guideSearchQuery = '';
+
+function matchesFactionSearch(f, rawQuery) {
+  const q = String(rawQuery || '').trim().toLowerCase();
+  if (!q) return true;
+  const armyObj = (typeof ARMY_CATEGORIES !== 'undefined') ? ARMY_CATEGORIES.find(c => c.id === f.army) : null;
+  const g = (typeof FACTION_GUIDES !== 'undefined' && FACTION_GUIDES[f.id]) || null;
+  const hay = [
+    f.name, f.eng, f.tag, f.army,
+    armyObj ? armyObj.name : '',
+    f.ruleSummary || '',
+    g && Array.isArray(g.tags) ? g.tags.join(' ') : ''
+  ].join(' ').toLowerCase();
+  return q.split(/\s+/).every(tok => hay.includes(tok));
+}
+
+function onFactionSearchInput(val) {
+  factionSearchQuery = String(val || '');
+  const clr = document.getElementById('faction-search-clear');
+  if (clr) clr.classList.toggle('hidden', !factionSearchQuery.trim());
+  renderFactions();
+}
+
+function clearFactionSearch() {
+  factionSearchQuery = '';
+  const inp = document.getElementById('faction-search-input');
+  if (inp) inp.value = '';
+  const clr = document.getElementById('faction-search-clear');
+  if (clr) clr.classList.add('hidden');
+  renderFactions();
+}
+
+function onGuideSearchInput(val) {
+  guideSearchQuery = String(val || '');
+  const clr = document.getElementById('guide-search-clear');
+  if (clr) clr.classList.toggle('hidden', !guideSearchQuery.trim());
+  renderGuideView();
+}
+
+function clearGuideSearch() {
+  guideSearchQuery = '';
+  const inp = document.getElementById('guide-search-input');
+  if (inp) inp.value = '';
+  const clr = document.getElementById('guide-search-clear');
+  if (clr) clr.classList.add('hidden');
+  renderGuideView();
+}
+
 function renderGuideView() {
   const playableFactions = Object.values(FACTIONS).filter(f => !f.isNpo);
   const ownedCnt = getOwnedFactionIds().length;
   let curFilter = state.guideFilter || 'all';
+  const q = guideSearchQuery.trim();
+  const inp = document.getElementById('guide-search-input');
+  if (inp && inp.value !== guideSearchQuery) inp.value = guideSearchQuery;
+  const clr = document.getElementById('guide-search-clear');
+  if (clr) clr.classList.toggle('hidden', !q);
 
   const armyDefs = (typeof ARMY_CATEGORIES !== 'undefined' ? ARMY_CATEGORIES : [])
     .filter(c => c.id !== 'all' && c.id !== 'npo')
@@ -1485,18 +1715,28 @@ function renderGuideView() {
   const fBar = document.getElementById('guide-filter-bar');
   if (fBar) {
     fBar.innerHTML = filterCats.map(c =>
-      `<button type="button" class="army-pill ${c.isOwnedPill ? 'owned-pill ' : ''}${curFilter === c.id ? 'active' : ''}" onclick="setGuideFilter('${c.id}')">${c.name}<span class="army-cnt mono">${c.cnt}</span></button>`
+      `<button type="button" class="army-pill ${c.isOwnedPill ? 'owned-pill ' : ''}${!q && curFilter === c.id ? 'active' : ''}" onclick="if(guideSearchQuery)clearGuideSearch();setGuideFilter('${c.id}')">${c.name}<span class="army-cnt mono">${c.cnt}</span></button>`
     ).join('');
   }
 
-  const rawList = curFilter === 'owned'
-    ? playableFactions.filter(f => isOwnedFaction(f.id))
-    : (curFilter === 'all' ? playableFactions : playableFactions.filter(f => f.army === curFilter));
-  const list = curFilter === 'owned' ? rawList : sortFactionsOwnedFirst(rawList);
+  const rawList = q
+    ? playableFactions.filter(f => matchesFactionSearch(f, q))
+    : (curFilter === 'owned'
+      ? playableFactions.filter(f => isOwnedFaction(f.id))
+      : (curFilter === 'all' ? playableFactions : playableFactions.filter(f => f.army === curFilter)));
+  const list = (!q && curFilter === 'owned') ? rawList : sortFactionsOwnedFirst(rawList);
 
   const root = document.getElementById('guide-list');
   if (!root) return;
-  if (curFilter === 'owned' && list.length === 0) {
+  if (q && list.length === 0) {
+    root.innerHTML = `
+      <div class="card text-center space-y-2" style="padding:20px 14px;border-style:dashed;">
+        <div style="font-weight:800;font-size:13px;color:var(--muted);">'${esc(q)}' 검색 결과가 없습니다</div>
+        <div><button type="button" class="btn btn-xs btn-ghost-cyan" onclick="clearGuideSearch()">검색어 초기화</button></div>
+      </div>`;
+    return;
+  }
+  if (!q && curFilter === 'owned' && list.length === 0) {
     root.innerHTML = `
       <div class="card text-center space-y-2" style="padding:20px 14px;border-style:dashed;">
         <div style="font-weight:800;font-size:13px;color:#fcd34d;">아직 보유 표시(★)한 킬팀이 없습니다</div>
@@ -1993,10 +2233,16 @@ function renderFactions() {
     { id: 'owned', name: '★ 보유', cnt: ownedCnt, isOwnedPill: true },
     ...activeArmies.map(cat => ({ id: cat.id, name: cat.name, cnt: allFactions.filter(f => f.army === cat.id).length }))
   ];
+  const q = factionSearchQuery.trim();
+  const fInp = document.getElementById('faction-search-input');
+  if (fInp && fInp.value !== factionSearchQuery) fInp.value = factionSearchQuery;
+  const fClr = document.getElementById('faction-search-clear');
+  if (fClr) fClr.classList.toggle('hidden', !q);
+
   const filterBar = document.getElementById('army-filter-bar');
   if (filterBar) {
     filterBar.innerHTML = filterPills.map(cat =>
-      `<button type="button" class="army-pill ${cat.isOwnedPill ? 'owned-pill ' : ''}${curArmy === cat.id ? 'active' : ''}" onclick="setArmyFilter('${cat.id}')">${cat.name}<span class="army-cnt mono">${cat.cnt}</span></button>`
+      `<button type="button" class="army-pill ${cat.isOwnedPill ? 'owned-pill ' : ''}${!q && curArmy === cat.id ? 'active' : ''}" onclick="if(factionSearchQuery)clearFactionSearch();setArmyFilter('${cat.id}')">${cat.name}<span class="army-cnt mono">${cat.cnt}</span></button>`
     ).join('');
   }
 
@@ -2011,13 +2257,16 @@ function renderFactions() {
     resBtn.classList.add('hidden');
   }
 
-  const rawFiltered = curArmy === 'owned'
-    ? allFactions.filter(f => isOwnedFaction(f.id))
-    : (curArmy === 'all' ? allFactions : allFactions.filter(f => f.army === curArmy));
-  const filtered = curArmy === 'owned' ? rawFiltered : sortFactionsOwnedFirst(rawFiltered);
+  const rawFiltered = q
+    ? allFactions.filter(f => matchesFactionSearch(f, q))
+    : (curArmy === 'owned'
+      ? allFactions.filter(f => isOwnedFaction(f.id))
+      : (curArmy === 'all' ? allFactions : allFactions.filter(f => f.army === curArmy)));
+  const filtered = (!q && curArmy === 'owned') ? rawFiltered : sortFactionsOwnedFirst(rawFiltered);
   const list = document.getElementById('faction-list');
   const cards = filtered.map(f => {
     const owned = isOwnedFaction(f.id);
+    const presetSaved = hasSavedFactionPreset(f.id);
     const fImg = portraitCache[`faction__${f.id}`];
     const iconHtml = fImg
       ? `<img class="faction-portrait-img" src="${fImg}" alt="${esc(f.name)}">`
@@ -2036,6 +2285,7 @@ function renderFactions() {
                 <span style="font-weight:900;font-size:15px;">${f.name}</span>
                 <span class="badge">${f.tag}</span>
                 ${owned ? '<span class="badge badge-orange">★ 보유</span>' : ''}
+                ${presetSaved ? '<span class="badge badge-emerald">조립 저장됨</span>' : ''}
               </div>
               <div class="mono" style="font-size:10px;color:var(--dim);margin-top:2px;">${f.eng}</div>
             </div>
@@ -2054,7 +2304,11 @@ function renderFactions() {
   }).join('');
 
   const curCatObj = (typeof ARMY_CATEGORIES !== 'undefined') ? ARMY_CATEGORIES.find(c => c.id === curArmy) : null;
-  const emptyArmyCard = filtered.length === 0 ? (curArmy === 'owned' ? `
+  const emptyArmyCard = filtered.length === 0 ? (q ? `
+    <div class="card text-center space-y-2" style="padding:20px 14px;border-style:dashed;">
+      <div style="font-weight:800;font-size:13px;color:var(--muted);">'${esc(q)}' 검색 결과가 없습니다</div>
+      <div><button type="button" class="btn btn-xs btn-ghost-cyan" onclick="clearFactionSearch()">검색어 초기화</button></div>
+    </div>` : (curArmy === 'owned' ? `
     <div class="card text-center space-y-2" style="padding:20px 14px;border-style:dashed;">
       <div style="font-weight:800;font-size:13px;color:#fcd34d;">아직 보유 표시(★)한 킬팀이 없습니다</div>
       <div style="font-size:11.5px;color:var(--muted);line-height:1.45;">각 팩션 카드 우측의 <b>☆ 버튼</b>을 눌러 소장 중인 킬팀을 북마크해 두면, 전체 목록 맨 위에 고정되고 이 탭에서 한 번에 모아 볼 수 있습니다.</div>
@@ -2063,7 +2317,7 @@ function renderFactions() {
     <div class="card text-center" style="padding:20px 14px;border-style:dashed;">
       <div style="font-weight:800;font-size:13px;color:var(--muted);">${curCatObj ? `${curCatObj.name}` : '해당 진영'} 킬팀이 아직 등록되지 않았습니다</div>
       <div style="font-size:11px;color:var(--dim);margin-top:4px;">추후 팩션 추가 시 이 카테고리에 자동 표시되며, 아래 [자유 편성]으로도 바로 만들 수 있습니다.</div>
-    </div>`) : '';
+    </div>`)) : '';
 
   const customCard = `
     <button class="faction-card" style="border-style:dashed;" onclick="openCustomTeamModal()">
@@ -2158,6 +2412,13 @@ function openRosterPicker(fid) {
       tpl.slots.forEach(s => { draft.slotSelections[tpl.key][s.id] = s.selected; });
     }
   });
+  activeRosterPresetIdx = -1;
+  const pEntry = getFactionPresetEntry(fid);
+  const defSlot = pEntry.slots[pEntry.defaultSlot];
+  if (defSlot && applyPresetSlotToDraft(fid, defSlot)) {
+    activeRosterPresetIdx = pEntry.defaultSlot;
+    toast(`★ 내 조립 프리셋 [${defSlot.label}] 자동 세팅됨!`);
+  }
   goToView('roster');
 }
 
@@ -2228,6 +2489,7 @@ function adjustDraftDup(key, delta, e) {
 }
 function applyRecommended() {
   const f = FACTIONS[draft.factionId];
+  activeRosterPresetIdx = -1;
   draft.counts = {};
   f.recommended.forEach(k => {
     if (f.leaders.some(l => l.key === k)) draft.leaderKey = k;
@@ -2238,6 +2500,7 @@ function applyRecommended() {
 }
 function resetDraft() {
   const f = FACTIONS[draft.factionId];
+  activeRosterPresetIdx = -1;
   draft.leaderKey = f.leaders.length ? f.leaders[0].key : null;
   draft.counts = {};
   renderRoster();
@@ -2256,6 +2519,9 @@ function renderRoster() {
 
   document.getElementById('r-faction-name').innerHTML = `${getFactionIconHtml(f.id, true)}${esc(f.name)}`;
   document.getElementById('r-rule-text').textContent = f.ruleText;
+
+  const presetEl = document.getElementById('r-preset-bar');
+  if (presetEl) presetEl.innerHTML = buildRosterPresetBarHtml(f);
 
   const briefEl = document.getElementById('r-guide-briefing');
   if (briefEl) {
@@ -2907,7 +3173,7 @@ function toggleNpoMode() {
 
 function openJsonModal() {
   closeMenuModal();
-  const payload = { ...state, ownedFactions: getOwnedFactionIds() };
+  const payload = { ...state, ownedFactions: getOwnedFactionIds(), rosterPresets: loadAllRosterPresets() };
   document.getElementById('json-area').value = JSON.stringify(payload, null, 2);
   document.getElementById('modal-json').classList.remove('hidden');
 }
@@ -2924,6 +3190,10 @@ function importJson() {
     if (!parsed || !parsed.teams || !parsed.teams.my || !parsed.teams.enemy) throw new Error('invalid');
     if (Array.isArray(parsed.ownedFactions)) {
       saveOwnedFactionIds([...getOwnedFactionIds(), ...parsed.ownedFactions]);
+    }
+    if (parsed.rosterPresets && typeof parsed.rosterPresets === 'object' && !Array.isArray(parsed.rosterPresets)) {
+      rosterPresetsCache = { ...loadAllRosterPresets(), ...parsed.rosterPresets };
+      persistAllRosterPresets();
     }
     state = normalizeState(parsed);
     saveState();
@@ -3421,6 +3691,7 @@ function closeTopmostOpenPopup() {
   const modalQueue = [
     ['modal-portrait-preview', () => typeof closePortraitPreview === 'function' && closePortraitPreview()],
     ['modal-rule-info', () => typeof closeRulePopup === 'function' && closeRulePopup()],
+    ['modal-aoe-wounds', () => typeof closeAoeWoundModal === 'function' && closeAoeWoundModal()],
     ['modal-choice', () => typeof closeChoiceModal === 'function' && closeChoiceModal()],
     ['modal-op-guide', () => typeof closeOperativeGuideDetailModal === 'function' && closeOperativeGuideDetailModal()],
     ['modal-aq-deploy', () => typeof closeAquilonDeployModal === 'function' && closeAquilonDeployModal()],

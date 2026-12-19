@@ -1783,6 +1783,33 @@ function useExecShellInCombat() {
 
 let pendingReturnToControl = null;
 
+function rememberAttackerCombatChoice() {
+  if (!combat || !combat.attackerId || !combat.atkTeam) return;
+  const attacker = getOp(combat.attackerId, combat.atkTeam);
+  if (!attacker) return;
+  const prof = combat.profiles && combat.profiles[combat.selProfIdx];
+  if (!attacker._lastCombat || typeof attacker._lastCombat !== 'object') attacker._lastCombat = {};
+  attacker._lastCombat[combat.mode] = {
+    profName: prof ? prof.name : '',
+    targetId: combat.targetId || '',
+    tp: state ? state.tp : 1
+  };
+}
+
+function isProfileSelectableOnRepeat(attacker, prof) {
+  if (!attacker || !prof) return false;
+  const pWr = parseWeaponRules(prof.wr);
+  if (pWr.limited > 0) {
+    const used = (attacker.limitedUsed && attacker.limitedUsed[prof.name]) || 0;
+    if (used >= pWr.limited) return false;
+  }
+  if (/은폐\s*초탄|concealed\s+position/i.test(String(prof.wr || ''))) {
+    const used = (attacker.limitedUsed && attacker.limitedUsed[prof.name]) || 0;
+    if (used >= 1) return false;
+  }
+  return true;
+}
+
 function openCombat(attackerId, mode, prefProfileName = '', teamKey = state.activeTeam, opts = {}) {
   try {
   const atkTeam = teamKey || state.activeTeam;
@@ -1802,14 +1829,21 @@ function openCombat(attackerId, mode, prefProfileName = '', teamKey = state.acti
     return false;
   }
 
+  const mem = (attacker._lastCombat && attacker._lastCombat[mode]) || null;
   let selIdx = 0;
   if (prefProfileName) {
     const found = flatProfiles.findIndex(p => p.name === prefProfileName);
     if (found >= 0) selIdx = found;
+  } else if (mem && mem.profName) {
+    const found = flatProfiles.findIndex(p => p.name === mem.profName && isProfileSelectableOnRepeat(attacker, p));
+    if (found >= 0) selIdx = found;
   }
 
   const aliveTargets = state.teams[defTeam].operatives.filter(o => isOnBoardTargetable(o, defTeam));
-  const firstTarget = aliveTargets.length ? aliveTargets[0] : null;
+  const rememberedTarget = (mem && mem.tp === state.tp && mem.targetId)
+    ? aliveTargets.find(o => o.id === mem.targetId)
+    : null;
+  const firstTarget = rememberedTarget || (aliveTargets.length ? aliveTargets[0] : null);
   const firstWr = parseWeaponRules(flatProfiles[selIdx].wr);
   const atkTags = attacker.statusTags || {};
   const defTags = (firstTarget && firstTarget.statusTags) || {};
@@ -1965,6 +1999,7 @@ function openRangedFocusModal() {
 }
 
 function closeCombatModal() {
+  rememberAttackerCombatChoice();
   const rf = document.getElementById('modal-ranged-focus');
   if (rf) rf.classList.add('hidden');
   const mf = document.getElementById('modal-melee-focus');
@@ -2886,6 +2921,7 @@ function renderMeleeClashSection(target, prof, wr, isNpoDef, audits = []) {
 function onCombatProfileChange(newIdx) {
   if (!combat) return;
   combat.selProfIdx = newIdx;
+  rememberAttackerCombatChoice();
   const prof = combat.profiles[newIdx];
   const wr = parseWeaponRules(prof && prof.wr);
   const t = combat.targetId ? getOp(combat.targetId, combat.defTeam) : null;
@@ -2904,6 +2940,7 @@ function onCombatTargetChange(newId) {
     return;
   }
   combat.targetId = newId;
+  rememberAttackerCombatChoice();
   const prof = combat.profiles[combat.selProfIdx];
   const wr = parseWeaponRules(prof && prof.wr);
   const isBlastSecondary = wr.blast > 0 && (combat.aoeShotCount || 0) > 0 && !!combat.aoePrimaryBlastState;

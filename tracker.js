@@ -75,6 +75,10 @@ function renderTracker() {
     cmpBtn.className = 'btn btn-xs ' + (state.compactCards ? 'btn-ghost-orange' : '');
     cmpBtn.textContent = state.compactCards ? '▤ 간편 ON' : '▤ 간편';
   }
+  const hudCmpBtn = document.getElementById('btn-hud-compact');
+  if (hudCmpBtn) {
+    hudCmpBtn.className = 'btn btn-sm ' + (state.compactCards ? 'btn-ghost-orange' : '');
+  }
 
   document.getElementById('hud-single-controls').classList.toggle('hidden', dualActive);
   document.getElementById('tracker-single-wrap').classList.toggle('hidden', dualActive);
@@ -125,6 +129,7 @@ function renderDualPane(teamKey) {
         <span class="badge mono">${alive}/${team.operatives.length}</span>
       </div>
       <div class="flex items-center gap-1 shrink-0">
+        <button class="btn btn-xs btn-ghost-red" onclick="openAoeWoundModal('${teamKey}')" title="폭발·격류·오라 광역 체력 정산">광역</button>
         ${isMy ? `<button class="btn btn-xs ${state.compactCards?'btn-ghost-orange':''}" onclick="toggleCompactCards()" title="간편 카드 모드 전환">▤ 간편</button>` : ''}
         <button class="btn btn-xs" onclick="state.matchFlow='single_edit';state.pickerTarget='${teamKey}';goToView('factions');">변경</button>
         <button class="btn btn-xs btn-ghost-cyan" onclick="openOpModal('','${teamKey}')">+ 모델</button>
@@ -3172,6 +3177,164 @@ function deleteOperative(id, teamKey = state.activeTeam) {
     renderTracker();
     toast(`'${o.name}' 삭제됨`);
   });
+}
+
+// ============================================================================
+// 폭발 · 격류 · 오라 다수 요원 광역 체력 일괄 정산 모달
+// ============================================================================
+let aoeWoundCtx = { teamKey: 'my', selectedIds: [] };
+
+function openAoeWoundModal(teamKey = state.activeTeam) {
+  const tk = (teamKey === 'enemy' || teamKey === 'my') ? teamKey : (state.activeTeam || 'my');
+  aoeWoundCtx = { teamKey: tk, selectedIds: [] };
+  const modal = document.getElementById('modal-aoe-wounds');
+  if (!modal) return;
+  modal.classList.remove('hidden');
+  renderAoeWoundModal();
+}
+
+function closeAoeWoundModal() {
+  const modal = document.getElementById('modal-aoe-wounds');
+  if (modal) modal.classList.add('hidden');
+}
+
+function setAoeWoundTeam(tk) {
+  aoeWoundCtx.teamKey = tk === 'enemy' ? 'enemy' : 'my';
+  aoeWoundCtx.selectedIds = [];
+  renderAoeWoundModal();
+}
+
+function toggleAoeWoundOp(opId) {
+  const idx = aoeWoundCtx.selectedIds.indexOf(opId);
+  if (idx >= 0) aoeWoundCtx.selectedIds.splice(idx, 1);
+  else aoeWoundCtx.selectedIds.push(opId);
+  renderAoeWoundModal();
+}
+
+function selectAllAoeWoundOps(selectAll) {
+  const team = state.teams[aoeWoundCtx.teamKey];
+  if (!team) return;
+  if (!selectAll) {
+    aoeWoundCtx.selectedIds = [];
+  } else {
+    aoeWoundCtx.selectedIds = (team.operatives || [])
+      .filter(o => o.currentWounds > 0 && !(team.factionId === 'tempestus_aquilons' && !o.dropped) && !o.burrowed && !o.inReserve)
+      .map(o => o.id);
+  }
+  renderAoeWoundModal();
+}
+
+function renderAoeWoundModal() {
+  const body = document.getElementById('aoe-wounds-body');
+  if (!body) return;
+  const tk = aoeWoundCtx.teamKey;
+  const team = state.teams[tk];
+  const aliveOps = ((team && team.operatives) || []).filter(o =>
+    o.currentWounds > 0 && !(team.factionId === 'tempestus_aquilons' && !o.dropped) && !o.burrowed && !o.inReserve
+  );
+  const validSet = new Set(aliveOps.map(o => o.id));
+  aoeWoundCtx.selectedIds = aoeWoundCtx.selectedIds.filter(id => validSet.has(id));
+  const selCnt = aoeWoundCtx.selectedIds.length;
+
+  const opRowsHtml = aliveOps.length ? aliveOps.map(o => {
+    const isSel = aoeWoundCtx.selectedIds.includes(o.id);
+    const inj = o.currentWounds < (o.maxWounds / 2);
+    return `
+      <button type="button" class="aoe-op-row ${isSel ? 'is-sel' : ''}" onclick="toggleAoeWoundOp('${o.id}')">
+        <div class="flex items-center gap-2 flex-1" style="min-width:0;">
+          <span class="badge ${isSel ? 'badge-orange' : ''}" style="min-width:22px;justify-content:center;">${isSel ? '✓' : '+'}</span>
+          <span style="font-weight:800;font-size:12.5px;color:#fff;" class="truncate">${esc(o.name)}</span>
+          ${inj ? '<span class="badge badge-soft-red">부상</span>' : ''}
+        </div>
+        <span class="mono shrink-0" style="font-size:12px;font-weight:900;color:${inj ? '#fca5a5' : '#6ee7b7'};">${o.currentWounds}/${o.maxWounds} W</span>
+      </button>`;
+  }).join('') : `<div class="card text-center" style="font-size:12px;color:var(--dim);padding:16px;">전장에 배치된 생존 요원이 없습니다.</div>`;
+
+  const dis = selCnt === 0 ? 'disabled' : '';
+  body.innerHTML = `
+    <div class="seg-control">
+      <button type="button" class="seg-btn ${tk === 'my' ? 'active-cyan' : ''}" onclick="setAoeWoundTeam('my')">내 킬팀 (${esc(state.teams.my.label)})</button>
+      <button type="button" class="seg-btn ${tk === 'enemy' ? 'active-orange' : ''}" onclick="setAoeWoundTeam('enemy')">상대 킬팀 (${esc(state.teams.enemy.label)})</button>
+    </div>
+
+    <div class="flex items-center justify-between gap-2">
+      <span class="mono" style="font-size:11px;color:var(--orange);font-weight:800;">대상 요원 선택 (${selCnt}/${aliveOps.length}명)</span>
+      <div class="flex items-center gap-1">
+        <button type="button" class="btn btn-xs" onclick="selectAllAoeWoundOps(true)">전원 선택</button>
+        <button type="button" class="btn btn-xs" onclick="selectAllAoeWoundOps(false)">선택 해제</button>
+      </div>
+    </div>
+
+    <div class="space-y-1" style="max-height:240px;overflow-y:auto;padding-right:2px;">${opRowsHtml}</div>
+
+    <div class="card space-y-2" style="padding:10px;background:var(--deep);">
+      <div class="mono" style="font-size:10px;color:#fca5a5;font-weight:800;">광역 피해 일괄 적용 (주사위는 선택 요원별 개별 자동 굴림)</div>
+      <div class="grid-4" style="gap:5px;">
+        <button type="button" class="btn btn-xs btn-ghost-red" ${dis} onclick="applyAoeWoundBatch('dmg_1')">-1 W</button>
+        <button type="button" class="btn btn-xs btn-ghost-red" ${dis} onclick="applyAoeWoundBatch('dmg_2')">-2 W</button>
+        <button type="button" class="btn btn-xs btn-ghost-red" ${dis} onclick="applyAoeWoundBatch('dmg_3')">-3 W</button>
+        <button type="button" class="btn btn-xs btn-red" ${dis} onclick="applyAoeWoundBatch('dmg_d3')">-D3 W</button>
+      </div>
+      <div class="grid-3" style="gap:5px;">
+        <button type="button" class="btn btn-xs btn-red" ${dis} onclick="applyAoeWoundBatch('dmg_d3_1')">-(D3+1) W</button>
+        <button type="button" class="btn btn-xs btn-red" ${dis} onclick="applyAoeWoundBatch('dmg_d3_2')">-(D3+2) W</button>
+        <button type="button" class="btn btn-xs btn-red" ${dis} onclick="applyAoeWoundBatch('dmg_d6')">-D6 W</button>
+      </div>
+      <div class="mono" style="font-size:10px;color:#6ee7b7;font-weight:800;padding-top:4px;border-top:1px solid var(--border);">광역 치유 일괄 적용</div>
+      <div class="grid-3" style="gap:5px;">
+        <button type="button" class="btn btn-xs btn-ghost-emerald" ${dis} onclick="applyAoeWoundBatch('heal_1')">+1 W 회복</button>
+        <button type="button" class="btn btn-xs btn-emerald" ${dis} onclick="applyAoeWoundBatch('heal_d3')">+D3 회복</button>
+        <button type="button" class="btn btn-xs btn-emerald" ${dis} onclick="applyAoeWoundBatch('heal_d3_1')">+(D3+1) 회복</button>
+      </div>
+    </div>
+  `;
+}
+
+function applyAoeWoundBatch(kind) {
+  const tk = aoeWoundCtx.teamKey;
+  const team = state.teams[tk];
+  if (!team || !aoeWoundCtx.selectedIds.length) return;
+  const targets = aoeWoundCtx.selectedIds.map(id => getOp(id, tk)).filter(o => o && o.currentWounds > 0);
+  if (!targets.length) return;
+
+  const isHeal = kind.startsWith('heal_');
+  pushUndo(`광역 ${isHeal ? '회복' : '피해'} (${targets.length}명)`);
+  const details = [];
+  let koCnt = 0;
+
+  targets.forEach(op => {
+    let amt = 1;
+    if (kind === 'dmg_1' || kind === 'heal_1') amt = 1;
+    else if (kind === 'dmg_2') amt = 2;
+    else if (kind === 'dmg_3') amt = 3;
+    else if (kind === 'dmg_d3' || kind === 'heal_d3') amt = rollD3();
+    else if (kind === 'dmg_d3_1' || kind === 'heal_d3_1') amt = rollD3() + 1;
+    else if (kind === 'dmg_d3_2') amt = rollD3() + 2;
+    else if (kind === 'dmg_d6') amt = rollD6();
+
+    if (isHeal) {
+      const before = op.currentWounds;
+      op.currentWounds = Math.min(op.maxWounds, op.currentWounds + amt);
+      details.push(`${op.name} +${op.currentWounds - before}W`);
+    } else {
+      op.currentWounds = Math.max(0, op.currentWounds - amt);
+      if (op.currentWounds === 0) {
+        op.ready = false;
+        op.remAp = 0;
+        koCnt += 1;
+        details.push(`${op.name} -${amt}W(무력화)`);
+      } else {
+        details.push(`${op.name} -${amt}W`);
+      }
+    }
+  });
+
+  const who = tk === 'my' ? '내 팀' : '상대';
+  addBattleLog(`[${who} 광역 ${isHeal ? '회복' : '피해'}] ${details.join(', ')}`);
+  saveState();
+  renderTracker();
+  renderAoeWoundModal();
+  toast(`${isHeal ? '광역 회복' : '광역 피해'} 적용 완료 (${targets.length}명${koCnt > 0 ? ` · 무력화 ${koCnt}명` : ''}) — ↺ 버튼으로 일괄 취소 가능`);
 }
 
 

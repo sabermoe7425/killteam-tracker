@@ -1432,6 +1432,85 @@
     border-color: rgba(245, 158, 11, 0.45);
     background-image: linear-gradient(90deg, rgba(245, 158, 11, 0.06) 0%, transparent 45%);
   }
+  .kt-search-bar {
+    position: relative;
+    display: flex;
+    align-items: center;
+    background: var(--deep);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0 10px;
+    height: 36px;
+    gap: 7px;
+    transition: border-color 0.15s ease;
+  }
+  .kt-search-bar:focus-within {
+    border-color: var(--cyan);
+    box-shadow: 0 0 0 2px rgba(6, 182, 212, 0.15);
+  }
+  .kt-search-bar input {
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-size: 12.5px;
+    font-family: inherit;
+    padding: 0;
+  }
+  .kt-search-bar input::placeholder { color: var(--dim); }
+  .kt-search-clear {
+    width: 22px;
+    height: 22px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.16);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    flex-shrink: 0;
+  }
+  .preset-bar-card {
+    background: rgba(16, 185, 129, 0.07);
+    border: 1px solid rgba(16, 185, 129, 0.38);
+    border-radius: 12px;
+    padding: 10px;
+  }
+  .preset-slot-box {
+    background: var(--deep);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 6px 7px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .preset-slot-box.is-active {
+    border-color: var(--emerald);
+    background: rgba(16, 185, 129, 0.14);
+  }
+  .aoe-op-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: var(--deep);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    text-align: left;
+    width: 100%;
+    color: var(--text);
+  }
+  .aoe-op-row.is-sel {
+    border-color: var(--orange);
+    background: rgba(245, 158, 11, 0.14);
+  }
 
   /* 요원 사진 (등록된 경우에만 표시 · 미등록 시 기존 UI 유지) */
   .op-portrait {
@@ -3039,7 +3118,7 @@
         <div id="home-offline-pill" class="home-offline-pill">오프라인 모드 사용 가능 (인터넷 연결 없이 실행 가능)</div>
       </div>
 
-      <div class="home-footer-note mono">v6.71 · 뒤로가기 오작동 방지 잠금 상시 가동 · 33개 킬팀 팩션 도감 탑재</div>
+      <div class="home-footer-note mono">v6.72 · 뒤로가기 오작동 방지 잠금 상시 가동 · 33개 킬팀 팩션 도감 탑재</div>
     </div>
   </main>
 </div>
@@ -3060,6 +3139,11 @@
           </div>
         </div>
         <button class="btn btn-xs btn-ghost-orange shrink-0" onclick="goToView('home')">← 홈으로</button>
+      </div>
+      <div class="kt-search-bar">
+        <span style="color:var(--dim);font-size:13px;">⌕</span>
+        <input id="guide-search-input" type="search" placeholder="팩션·진영·키워드 빠른 검색 (예: 아콘, 네크론, 브리처...)" oninput="onGuideSearchInput(this.value)" autocomplete="off">
+        <button id="guide-search-clear" type="button" class="kt-search-clear hidden" onclick="clearGuideSearch()" aria-label="검색어 지우기">✕</button>
       </div>
       <div id="guide-filter-bar" class="army-filter-bar"></div>
     </div>
@@ -3102,6 +3186,11 @@
         <button id="f-target-enemy" class="seg-btn" onclick="setPickerTarget('enemy')">상대 킬팀 편성</button>
       </div>
 
+      <div class="kt-search-bar">
+        <span style="color:var(--dim);font-size:13px;">⌕</span>
+        <input id="faction-search-input" type="search" placeholder="팩션·진영·키워드 빠른 검색 (예: 아콘, 네크론, 브리처...)" oninput="onFactionSearchInput(this.value)" autocomplete="off">
+        <button id="faction-search-clear" type="button" class="kt-search-clear hidden" onclick="clearFactionSearch()" aria-label="검색어 지우기">✕</button>
+      </div>
       <div id="army-filter-bar" class="army-filter-bar"></div>
     </div>
   </header>
@@ -3150,6 +3239,7 @@
   </header>
 
   <main class="container space-y-4" style="padding-top:14px;padding-bottom:130px;">
+    <section id="r-preset-bar"></section>
     <section id="r-guide-briefing"></section>
     <section id="r-leader-sec" class="space-y-2">
       <div class="flex items-center justify-between">
@@ -3199,6 +3289,7 @@
 
         <div class="flex items-center gap-1 hud-top-actions">
           <button id="btn-global-undo" class="btn btn-sm" style="min-width:36px;padding:0 8px;" onclick="performGlobalUndo()" title="직전 행동 1단계 되돌리기" disabled>↺</button>
+          <button id="btn-hud-compact" class="btn btn-sm" style="min-width:36px;padding:0 8px;" onclick="toggleCompactCards()" title="간편 2줄 카드 압축 보기 전환">▤</button>
           <button id="btn-fold-layout" class="btn btn-sm btn-ghost-orange unfolded-only" onclick="toggleFoldView()" title="대화면 레이아웃 전환">◫ 양팀 분할</button>
           <button id="btn-token-hub" class="btn btn-sm btn-ghost-emerald" onclick="openTokenHub('mission')" title="미션(Crit/Tac/Primary) · 점수판 · 장비 · 마커" style="display:inline-flex;align-items:center;gap:4px;"><svg viewBox="0 0 32 32" width="16" height="16" aria-hidden="true" style="display:inline-block;vertical-align:middle;"><circle cx="16" cy="16" r="15" fill="#172554"/><circle cx="16" cy="16" r="13.7" fill="#25638f" stroke="#93c5fd" stroke-width="1.2"/><path d="M16 4.4 A11.6 11.6 0 0 1 27.6 16 L16 16 Z" fill="#ffffff"/><path d="M16 27.6 A11.6 11.6 0 0 1 4.4 16 L16 16 Z" fill="#ffffff"/><circle cx="16" cy="16" r="2.6" fill="#172554" stroke="#ffffff" stroke-width="1"/></svg><span class="hide-mobile-sm">임무·승점</span></button>
           <button class="btn btn-sm btn-orange" onclick="handleNextRound()" title="다음 전환점">다음<span class="hide-mobile-sm"> 전환점</span> »</button>
@@ -3257,6 +3348,7 @@
       <div class="flex items-center justify-between gap-2">
         <div id="hud-team-name" class="flex-1 truncate" style="font-weight:800;font-size:13.5px;color:#fff;"></div>
         <div class="flex items-center gap-1 shrink-0">
+          <button class="btn btn-xs btn-ghost-red" onclick="openAoeWoundModal(state.activeTeam)" title="폭발·격류·오라 다수 요원 체력 일괄 정산">광역 정산</button>
           <button id="btn-compact-cards" class="btn btn-xs" onclick="toggleCompactCards()" title="다수 팩션용 간편 카드 보기">▤ 간편</button>
           <button class="btn btn-xs btn-ghost-cyan" onclick="openOpModal()">+ 모델</button>
         </div>
@@ -4202,21 +4294,35 @@
   </div>
 </div>
 
-<script src="./data.js?v=6.71"></script>
-<script src="./ploy.js?v=6.71"></script>
-<script src="./tokens.js?v=6.71"></script>
-<script src="./factions_ext_core.js?v=6.71"></script>
-<script src="./factions_imp1.js?v=6.71"></script>
-<script src="./factions_imp2.js?v=6.71"></script>
-<script src="./factions_chaos.js?v=6.71"></script>
-<script src="./factions_aeldari.js?v=6.71"></script>
-<script src="./factions_tau_votann.js?v=6.71"></script>
-<script src="./factions_tyranids_necrons.js?v=6.71"></script>
-<script src="./app.js?v=6.71"></script>
-<script src="./tracker.js?v=6.71"></script>
-<script src="./combat.js?v=6.71"></script>
-<script src="./ops.js?v=6.71"></script>
-<script src="./devlan.js?v=6.71"></script>
-<script src="./tutorial.js?v=6.71"></script>
+<!-- 모달: 폭발·격류·오라 광역 체력 일괄 정산 -->
+<div id="modal-aoe-wounds" class="modal-backdrop center hidden" style="z-index:78;" onclick="if(event.target===this)closeAoeWoundModal()">
+  <div class="modal-sheet" style="max-width:440px;">
+    <div class="modal-head">
+      <div>
+        <div class="mono" style="font-size:10px;color:#fca5a5;font-weight:800;">폭발 · 격류 · 오라 일괄 처리</div>
+        <div style="font-weight:900;font-size:15px;color:#fff;">광역 피해 / 회복 정산</div>
+      </div>
+      <button class="btn btn-xs" onclick="closeAoeWoundModal()">✕</button>
+    </div>
+    <div id="aoe-wounds-body" class="modal-body space-y-3"></div>
+  </div>
+</div>
+
+<script src="./data.js?v=6.72"></script>
+<script src="./ploy.js?v=6.72"></script>
+<script src="./tokens.js?v=6.72"></script>
+<script src="./factions_ext_core.js?v=6.72"></script>
+<script src="./factions_imp1.js?v=6.72"></script>
+<script src="./factions_imp2.js?v=6.72"></script>
+<script src="./factions_chaos.js?v=6.72"></script>
+<script src="./factions_aeldari.js?v=6.72"></script>
+<script src="./factions_tau_votann.js?v=6.72"></script>
+<script src="./factions_tyranids_necrons.js?v=6.72"></script>
+<script src="./app.js?v=6.72"></script>
+<script src="./tracker.js?v=6.72"></script>
+<script src="./combat.js?v=6.72"></script>
+<script src="./ops.js?v=6.72"></script>
+<script src="./devlan.js?v=6.72"></script>
+<script src="./tutorial.js?v=6.72"></script>
 </body>
 </html>
